@@ -15,11 +15,11 @@ The plan we build against (working agreement, spec, versioned contract) is in ou
 
 | Build | Who | Folder | Site |
 | --- | --- | --- | --- |
-| Combined | Matt + John | [builds/combined/](builds/combined/) | [Open combined build preview](https://ci-lab-activity-si-combined-2359b295664cfbc2.v0.build) |
+| Combined | Matt + John | [builds/combined/](builds/combined/) | [Open combined site](https://si-home-combined.vercel.app) |
 | Build A | Matt (Claude Code) | [builds/matt/](builds/matt/) | https://superintelligence-home-page.vercel.app |
 | Build B | John (v0) | [builds/john/](builds/john/) | https://si-homepage-build-b.vercel.app |
 
-The combined build link is a v0 development preview, not a permanent production deployment; availability depends on the workspace session.
+The combined site deploys from `v0/bakeoff-scoring` and is scheduled to refresh its feed daily at 12:00 UTC.
 
 Build B's stack, deploy settings and status are in [builds/john/README.md](builds/john/README.md#build-information).
 
