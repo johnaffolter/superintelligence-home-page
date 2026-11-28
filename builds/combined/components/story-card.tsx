@@ -135,6 +135,7 @@ export function StoryCard({
               <li key={t.id}>
                 <Link
                   href={`/?topic=${encodeURIComponent(t.id)}`}
+                  prefetch={false}
                   className="topic-pill root"
                   title={
                     t.matched.length > 0

@@ -149,14 +149,13 @@ export function FeedToolbar({
       </form>
 
       {/* Row 3: Canonical 9-Domain Superintelligence Taxonomy Index */}
-      <nav className="taxonomy-strip" aria-label="Filter by superintelligence topic">
+      <nav className="taxonomy-strip" aria-label="Filter by superintelligence topic; counts cover the full corpus">
         <Link
           href={serializeFeedQuery({ ...query, topic: "", preset: "", page: 1 })}
           className="taxonomy-chip"
           aria-current={!activeTopic ? "true" : undefined}
         >
           <span>All domains</span>
-          <span className="taxonomy-count">{totalMatching}</span>
         </Link>
         {topicCounts.map((t) => {
           const isCurrent = activeTopic === t.id;

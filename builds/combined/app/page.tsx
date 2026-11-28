@@ -5,7 +5,7 @@ import { StoryCard } from "@/components/story-card";
 import { getCurrentUser } from "@/lib/auth";
 import { TOPIC_LABEL_BY_ID } from "@/lib/ontology";
 import { parseFeedQuery, serializeFeedQuery } from "@/lib/schemas";
-import { listStories, normalizeTopicFilter } from "@/lib/stories";
+import { listStories, normalizeTopicFilter, PAGE_SIZE } from "@/lib/stories";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +51,7 @@ export default async function HomePage({
               ? `Verified empirical papers, frontier safety evaluations, and governance developments indexed under ${activeTopicLabel}—with every score, matched phrase, and rigor claim audited in the open.`
               : "A calm, reproducible research index synthesizing capabilities, automated AI R&D, alignment, mechanistic interpretability, scaling laws, and governance—explained from first principles to formal verification."}
           </p>
+          <a href="#results" className="feed-jump-link">Jump to results ↓</a>
         </div>
 
         <dl className="masthead-telemetry" aria-label="Live corpus telemetry">
@@ -63,7 +64,7 @@ export default async function HomePage({
             <dd>{activeKindCount}</dd>
           </div>
           <div className="telemetry-cell">
-            <dt>In-scope corpus</dt>
+            <dt>Matching stories</dt>
             <dd>{totalMatching}</dd>
           </div>
           <div className="telemetry-cell">
@@ -80,6 +81,14 @@ export default async function HomePage({
       <InteractiveSiAtlas topicCounts={topicCounts} defaultCollapsed />
 
       {/* Feed Corpus */}
+      <div id="results" className="feed-results-heading">
+        <h2>Research results</h2>
+        <p>
+          {stories.length > 0
+            ? `Showing ${(query.page - 1) * PAGE_SIZE + 1}–${(query.page - 1) * PAGE_SIZE + stories.length} of ${totalMatching} matching stories`
+            : `No stories on this page · ${totalMatching} matching stories`}
+        </p>
+      </div>
       {stories.length === 0 ? (
         <div className="empty-state">
           {activeTopicLabel || query.q ? (
