@@ -160,6 +160,11 @@ export function serializeFeedQuery(query: Partial<FeedQuery>): string {
   return qs ? `/?${qs}` : "/";
 }
 
+export function serializeAtomFeedQuery(query: FeedQuery): string {
+  const href = serializeFeedQuery({ ...query, preset: "", page: 1 });
+  return `/api/feed.atom${href === "/" ? "" : href.slice(1)}`;
+}
+
 // URL-state schema for `/analysis` (SIM Outer-Loop Lab + Worked Paper Examples + Live Inspector + Bake-Off Forensics)
 export const ANALYSIS_TABS = ["sim-loop", "worked-examples", "live-inspector", "forensics"] as const;
 export type AnalysisTab = (typeof ANALYSIS_TABS)[number];

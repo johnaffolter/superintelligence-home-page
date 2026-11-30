@@ -61,7 +61,7 @@ export function ShareMenu({
           </a>
           <a href={atomHref} className="share-menu-item" onClick={() => setOpen(false)}>
             <span>Atom feed</span>
-            <span className="share-menu-hint">Subscribe by topic</span>
+            <span className="share-menu-hint">Current filters, feed reader format</span>
           </a>
         </div>
       )}

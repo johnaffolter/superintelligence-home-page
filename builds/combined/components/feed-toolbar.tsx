@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { FEED_PRESETS, serializeFeedQuery, type FeedQuery } from "@/lib/schemas";
+import { FEED_PRESETS, serializeAtomFeedQuery, serializeFeedQuery, type FeedQuery } from "@/lib/schemas";
 import { normalizeTopicFilter, type TopicCount } from "@/lib/stories";
 import { ShareMenu } from "./share-menu";
+import { SubscribeMenu } from "./subscribe-menu";
 
 export function FeedToolbar({
   query,
@@ -15,7 +16,7 @@ export function FeedToolbar({
   const activeTopic = normalizeTopicFilter(query.topic);
   const currentHref = serializeFeedQuery(query);
   const jsonTwinHref = `/api/stories${currentHref === "/" ? "" : currentHref.slice(1)}`;
-  const atomHref = `/api/feed.atom${activeTopic ? `?topic=${encodeURIComponent(activeTopic)}` : ""}`;
+  const atomHref = serializeAtomFeedQuery({ ...query, topic: activeTopic });
 
   const hasAdvancedFilter =
     query.window !== "all" || query.evidence !== "all" || query.curation !== "all";
@@ -60,6 +61,7 @@ export function FeedToolbar({
               Reset
             </Link>
           )}
+          <SubscribeMenu atomHref={atomHref} />
           <ShareMenu currentHref={currentHref} jsonHref={jsonTwinHref} atomHref={atomHref} />
         </div>
       </div>

@@ -8,7 +8,10 @@ import { expandSearchToTopicIds, ROOT_TOPICS, TOPIC_LABEL_BY_ID } from "./ontolo
 import { evaluatePaperRigor } from "./paper-rigor";
 import {
   BriefSpecSchema,
+  parseFeedQuery,
   ROOT_TOPIC_IDS,
+  serializeAtomFeedQuery,
+  serializeFeedQuery,
   type AssessmentTrailStep,
   type BenchmarkHit,
   type BriefSpec,
@@ -938,25 +941,20 @@ function escapeXml(s: string): string {
     .replaceAll("'", "&apos;");
 }
 
-export async function buildAtomFeedXml(baseUrl: string, rawTopic = ""): Promise<string> {
-  const topic = normalizeTopicFilter(rawTopic);
-  const { stories } = await listStories({
-    topic,
-    q: "",
-    sort: "newest",
-    window: "all",
-    curation: "all",
-    evidence: "all",
-    preset: "",
-    page: 1,
-  });
+export async function buildAtomFeedXml(baseUrl: string, input: FeedQuery | string = ""): Promise<string> {
+  const parsed = typeof input === "string" ? parseFeedQuery({ topic: input }) : input;
+  const query = { ...parsed, topic: normalizeTopicFilter(parsed.topic), preset: "", page: 1 };
+  const { stories } = await listStories(query);
 
-  const topicLabel = topic ? TOPIC_LABEL_BY_ID.get(topic) : null;
-  const feedTitle = topicLabel
-    ? `Superintelligence Homepage — ${topicLabel}`
-    : "Superintelligence Homepage — All Topics";
-  const updated = stories[0]?.publishedAt.toISOString() ?? new Date().toISOString();
-  const selfHref = `${baseUrl}/api/feed.atom${topic ? `?topic=${encodeURIComponent(topic)}` : ""}`;
+  const topicLabel = query.topic ? TOPIC_LABEL_BY_ID.get(query.topic) : null;
+  const feedTitle = query.q
+    ? `Superintelligence Homepage — ${topicLabel ?? "Research"}: ${query.q}`
+    : `Superintelligence Homepage — ${topicLabel ?? "Research"}`;
+  const updated = stories.length
+    ? new Date(Math.max(...stories.map((story) => story.publishedAt.getTime()))).toISOString()
+    : new Date(0).toISOString();
+  const selfHref = `${baseUrl}${serializeAtomFeedQuery(query)}`;
+  const alternateHref = `${baseUrl}${serializeFeedQuery(query)}`;
 
   const entries = stories
     .map((s) => {
@@ -980,11 +978,11 @@ export async function buildAtomFeedXml(baseUrl: string, rawTopic = ""): Promise<
   return [
     '<?xml version="1.0" encoding="utf-8"?>',
     '<feed xmlns="http://www.w3.org/2005/Atom">',
-    `  <id>${escapeXml(baseUrl)}/</id>`,
+    `  <id>${escapeXml(selfHref)}</id>`,
     `  <title>${escapeXml(feedTitle)}</title>`,
     `  <updated>${updated}</updated>`,
     `  <link href="${escapeXml(selfHref)}" rel="self" type="application/atom+xml" />`,
-    `  <link href="${escapeXml(baseUrl)}/" rel="alternate" type="text/html" />`,
+    `  <link href="${escapeXml(alternateHref)}" rel="alternate" type="text/html" />`,
     entries,
     "</feed>",
   ].join("\n");
