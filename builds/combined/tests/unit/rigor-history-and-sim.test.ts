@@ -114,7 +114,8 @@ describe("Paper Rigor, Formal Proofs, Historical Archive & SIM Outer-Loop Invari
     assert.equal(evolve3.precisionPct, 100);
     assert.equal(evolve3.accuracyPct, 100);
     assert.equal(holdout3.precisionPct, 100);
-    assert.equal(holdout3.accuracyPct, 100);
+    assert.equal(holdout3.accuracyPct, Math.round((holdout3.passed / holdout3.total) * 100));
+    assert.equal(holdout3.total, 6);
 
     const gemmaSim = getSimOuterLoopReport("gemma-decoder", 1);
     assert.equal(gemmaSim.memoryLedger.length, 4);

@@ -86,10 +86,10 @@ export function FeedToolbar({
             <span className="field-caption">Sort ranking</span>
             <select name="sort" defaultValue={query.sort}>
               <option value="newest">Newest first</option>
-              <option value="best">Best stories (calibrated)</option>
+              <option value="best">Best stories (heuristic)</option>
               <option value="significance">Significance (0–100)</option>
               <option value="rigor">Empirical rigor (0–100)</option>
-              <option value="sources">Most corroborated</option>
+              <option value="sources">Most indexed feeds</option>
               <option value="votes">Community votes</option>
             </select>
           </label>
@@ -130,11 +130,11 @@ export function FeedToolbar({
             <label className="control-field">
               <span className="field-caption">Evidence &amp; verification rung</span>
               <select name="evidence" defaultValue={query.evidence}>
-                <option value="all">All verified in-scope ({totalMatching})</option>
+                <option value="all">All phrase-matched in-scope ({totalMatching})</option>
                 <option value="empirical">Empirical rigor (35+/100)</option>
                 <option value="safety-eval">Safety, scheming &amp; alignment evals</option>
-                <option value="multi-source">Multi-source corroborated (2+)</option>
-                <option value="formal">Machine-checked formal proof</option>
+                <option value="multi-source">Indexed in multiple feeds (2+)</option>
+                <option value="formal">Formal proof mentioned</option>
               </select>
             </label>
 

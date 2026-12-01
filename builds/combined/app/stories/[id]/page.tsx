@@ -153,7 +153,7 @@ export default async function StoryProvenancePage({
       <section className="panel-card slot-mb-lg" aria-labelledby="decision-heading">
         <span className="mono-kicker">SCORE AND EVIDENCE</span>
         <h2 id="decision-heading" className="slot-subcard-title">How this story was assessed</h2>
-        <p>Significance and rigor are heuristic scores out of 100; the assessment is out of 10. These are not proof that a claim is true.</p>
+        <p>Significance and rigor are heuristic scores out of 100; the assessment is out of 10. Topic tags are phrase matches, not semantic claim relationships. Scores, proof indicators and claim markers are not verification; check the original text. Legacy stored scores and assessments may reflect earlier rules.</p>
         <p><strong>Scope:</strong> {story.scopeReason || "No scope explanation recorded."}</p>
         {story.topics.length > 0 && <ul className="stack-list">{story.topics.filter((topic) => topic.matched.length > 0).map((topic) => (
           <li className="stack-row slot-text-sm" key={topic.id}><strong>{topic.label}</strong>: matched {topic.matched.join(", ")}{topic.via ? ` · via ${topic.via}` : ""}</li>
@@ -161,7 +161,7 @@ export default async function StoryProvenancePage({
         {story.why.length > 0 && <><h3>Significance contributions</h3><ul className="stack-list">{story.why.map((factor, index) => (
           <li className="stack-row slot-text-sm" key={`${factor.factor}-${index}`}><strong>{factor.points > 0 ? "+" : ""}{factor.points} · {factor.factor}</strong> — {factor.detail}</li>
         ))}</ul></>}
-        <p>Composite ranking also combines assessment, significance, rigor, source count and any hype discount. A missing assessment uses a neutral default.</p>
+        <p>Composite ranking combines available assessment, significance, rigor and a hype discount. Feed counts do not add points. Missing assessments contribute no assessment points; existing assessments may reflect older rules.</p>
       </section>
 
       {story.aiTrail.length > 0 && (
@@ -185,9 +185,10 @@ export default async function StoryProvenancePage({
 
       <section aria-labelledby="coverage-heading">
         <h2 id="coverage-heading" className="section-heading">
-          Cross-Source Corroboration Timeline ({story.sources.length}{" "}
+          Feed Indexing Timeline ({story.sources.length}{" "}
           {story.sources.length === 1 ? "source" : "sources"})
         </h2>
+        <p>Indexing in multiple feeds does not establish independent reporting or agreement on any claim. Source labels describe the feed, not verified independence for this story.</p>
         <ul className="stack-list">
           {story.sources.map((src, index) => (
             <li key={src.sourceId} className={`stack-row${index === 0 ? " highlighted" : ""}`}>

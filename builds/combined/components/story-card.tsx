@@ -7,8 +7,8 @@ import { cleanDisplaySummary, domainOf, formatRelativeTime } from "@/lib/text";
 const FORMAL_SHORT: Record<StoryView["formalRung"], string | null> = {
   none: null,
   claimed: "Proof Claimed",
-  "statement-checked": "Formalized Spec",
-  "outside-checked": "Machine-Checked Proof",
+  "statement-checked": "Reference Check Claimed",
+  "outside-checked": "Audit Claimed",
 };
 
 function toDecile(score: number): number {
@@ -43,7 +43,7 @@ export function StoryCard({
           {primarySource && <span className="story-source-lead">{primarySource.name}</span>}
           {extraSourceCount > 0 && (
             <span className="corroboration-badge" title={story.sources.map((s) => s.name).join(", ")}>
-              +{extraSourceCount} corroborating {extraSourceCount === 1 ? "feed" : "feeds"}
+              +{extraSourceCount} indexed {extraSourceCount === 1 ? "feed" : "feeds"}
             </span>
           )}
           <span className="kicker-sep" aria-hidden="true">·</span>
@@ -60,7 +60,7 @@ export function StoryCard({
           )}
         </div>
 
-        <div className="story-telemetry" aria-label="Calibrated research scores">
+        <div className="story-telemetry" aria-label="Heuristic research scores">
           {story.significanceScore >= 65 && (
             <span className="landmark-seal" title="Landmark tier: Significance ≥ 65">
               ★ Landmark
@@ -119,7 +119,7 @@ export function StoryCard({
       {(story.aiScore !== null || story.aiReason) && (
         <div className="ai-assessment">
           {story.aiScore !== null && (
-            <span className="ai-score-chip" title="Calibrated relevance & quality rating (0–10)">
+            <span className="ai-score-chip" title="Uncalibrated relevance and quality rating (0–10)">
               {story.aiScore.toFixed(1)} / 10
             </span>
           )}

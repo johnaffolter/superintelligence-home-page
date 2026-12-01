@@ -22,7 +22,7 @@ export default async function BriefPage() {
         <div>
           <h1 className="feed-heading">Executive Intelligence Brief</h1>
           <p className="feed-subtitle">
-            Structured synthesis of top landmark developments, 14-day topic velocity, single-source high-significance finds, and benchmark signals.
+            Heuristic summaries of topic activity, indexed feeds and benchmark mentions. Legacy scores may reflect earlier rules; indexing does not establish independent corroboration.
           </p>
         </div>
         <div className="utility-group">
@@ -46,7 +46,7 @@ export default async function BriefPage() {
         </div>
         <div className="stat-card">
           <div className="stat-value">{brief.totals.multiSourceCount}</div>
-          <div className="stat-label">Multi-source corroborated stories</div>
+          <div className="stat-label">Stories indexed in multiple feeds</div>
         </div>
         <div className="stat-card">
           <div className="stat-value">{brief.totals.avgSignificance}/100</div>

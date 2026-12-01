@@ -279,7 +279,7 @@ export function InteractivePaperFigure({
             INTERACTIVE FEATURE ATTRIBUTION · DETERMINISTIC ENGINE (ZERO LLM LATENCY)
           </span>
           <p className="paper-figure-sub">
-            Hover or click highlighted spans in the manuscript—or trigger a counterfactual perturbation below—to watch scope disambiguation, clause negation, and score calibration respond in real time.
+            Hover or click highlighted spans in the manuscript—or trigger a counterfactual perturbation below—to watch scope disambiguation, clause negation, and heuristic scores respond in real time. Matches are not semantic verification.
           </p>
         </div>
 
@@ -367,7 +367,7 @@ export function InteractivePaperFigure({
               </select>
             </label>
             <label className="control-field control-field-narrow">
-              <span className="field-caption">Corroborating Feeds</span>
+              <span className="field-caption">Indexed feeds (no score bonus)</span>
               <input
                 type="number"
                 name="sources"

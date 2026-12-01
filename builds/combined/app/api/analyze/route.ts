@@ -100,6 +100,7 @@ export async function GET(request: Request): Promise<Response> {
   return NextResponse.json({
     schemaVersion: "si-analysis-lab-v1",
     query: q,
+    evaluationNotice: "All cases are public regression fixtures, not a sealed holdout or evidence of generalization. Scores and confidence estimates are not empirically calibrated.",
     simOuterLoop: simReport,
     evolveVsHoldoutCases: SI_BENCHMARK_CASES.map((c) => ({
       ...c,

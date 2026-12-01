@@ -243,7 +243,7 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
     const detail = await getStoryById(grouped.id);
     assert.ok(detail);
     assert.equal(detail.sources.length, 3);
-    assert.ok(detail.why.some((w) => w.factor === "Cross-source coverage"));
+    assert.equal(detail.why.some((w) => w.factor === "Cross-source coverage"), false);
 
     const timelines = feed.stories.find((s) => s.title.includes("AGI Timelines"));
     assert.ok(timelines);
