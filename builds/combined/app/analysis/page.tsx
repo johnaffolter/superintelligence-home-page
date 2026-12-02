@@ -131,7 +131,11 @@ export default async function AnalysisLabPage({
       </nav>
 
       {q.tab === "sim-loop" && (
-        <section aria-labelledby="sim-heading">
+        <section aria-labelledby="harness-intro-heading">
+          <h2 id="harness-intro-heading" className="section-heading">How the assessment is tested</h2>
+          <p className="section-lede">The harness checks changes against public examples. Start with the <Link href={serializeAnalysisLabQuery({ ...q, tab: "worked-examples" })}>worked examples</Link> or <Link href={serializeAnalysisLabQuery({ ...q, tab: "live-inspector" })}>inspect a paper</Link>; the detailed development history is optional.</p>
+          <details className="advanced-filters-disclosure" open={raw.track !== undefined || raw.round !== undefined || raw.tab !== undefined}>
+            <summary>Explore the advanced evaluation harness and decoder replay</summary>
           <div className="workspace-toolbar slot-mb-lg">
             <div className="toolbar-top-bar">
               <div className="view-lenses" role="group" aria-label="Select SIM outer-loop domain track">
@@ -457,6 +461,7 @@ export default async function AnalysisLabPage({
               </div>
             </>
           )}
+          </details>
         </section>
       )}
 

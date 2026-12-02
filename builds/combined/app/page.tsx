@@ -64,10 +64,10 @@ export default async function HomePage({
       </div>
       {stories.length === 0 ? (
         <div className="empty-state">
-          {activeTopicLabel || query.q ? (
+          {activeTopicLabel || query.q || query.page > 1 || query.sort !== "newest" || query.window !== "all" || query.evidence !== "all" || query.curation !== "all" || query.preset ? (
             <>
               <p className="empty-state-copy">
-                No superintelligence stories match that filter combination yet.
+                No stories are shown on this page with these filters. Try resetting the research view.
               </p>
               <Link href="/" className="btn-secondary">
                 Reset to full research corpus

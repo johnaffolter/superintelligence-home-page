@@ -63,12 +63,12 @@ export default async function SourcesPage() {
                         [{s.roleLabel} · {s.reviewLabel} · {s.independence}]
                       </span>
                     </div>
-                    <span className={s.lastError ? "source-status-warn" : "source-status-ok"}>
+                    <span className={s.lastError || !s.lastOkAt ? "source-status-warn" : "source-status-ok"}>
                       {s.lastError
                         ? `Last fetch warning: ${s.lastError}`
                         : s.lastOkAt
                           ? `OK (${dateTimeFormat.format(s.lastOkAt)} UTC) · ${s.storyCount} stories`
-                          : `Configured · ${s.storyCount} stories`}
+                          : `Configured · no successful check recorded · ${s.storyCount} stories`}
                     </span>
                   </div>
                   <p className="stack-row-note">

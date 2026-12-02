@@ -34,45 +34,13 @@ export function FeedToolbar({
 
   return (
     <section className="workspace-toolbar" aria-label="Feed filters and presets">
-      {/* Row 1: Editorial View Lenses + Share/Syndication Utilities */}
-      <div className="toolbar-top-bar">
-        <div className="view-lenses" role="navigation" aria-label="Named view presets">
-          {FEED_PRESETS.map((preset) => {
-            const isSelected =
-              query.preset === preset.id ||
-              (!query.preset && !hasCustomState && preset.id === "all-si");
-            return (
-              <Link
-                key={preset.id}
-                href={`/?preset=${encodeURIComponent(preset.id)}`}
-                className="lens-tab"
-                aria-current={isSelected ? "true" : undefined}
-                title={preset.description}
-              >
-                {preset.label}
-              </Link>
-            );
-          })}
-        </div>
-
-        <div className="utility-group">
-          {hasCustomState && (
-            <Link href="/" className="btn-secondary btn-small">
-              Reset
-            </Link>
-          )}
-          <SubscribeMenu atomHref={atomHref} />
-          <ShareMenu currentHref={currentHref} jsonHref={jsonTwinHref} atomHref={atomHref} />
-        </div>
-      </div>
-
       {/* Row 2: Unclipped Primary Search + Sort + Progressive Advanced Filters (Hick's Law) */}
-      <form method="get" action="/" className="toolbar-search-zone" aria-label="Search, sort, era and rigor controls">
+      <form key={currentHref} method="get" action="/" className="toolbar-search-zone" aria-label="Search, sort, era and rigor controls">
         {activeTopic && <input type="hidden" name="topic" value={activeTopic} />}
 
         <div className="primary-controls-grid">
           <label className="control-field search-field">
-            <span className="field-caption">Search corpus, authors &amp; ontology concepts</span>
+            <span className="field-caption">Search research, authors and topics</span>
             <input
               type="search"
               name="q"
@@ -149,6 +117,23 @@ export function FeedToolbar({
           </div>
         </details>
       </form>
+
+      <div className="toolbar-top-bar">
+        <details className="advanced-filters-disclosure" open={Boolean(query.preset)}>
+          <summary>Research views {query.preset ? "· preset active" : ""}</summary>
+          <nav className="view-lenses" aria-label="Named view presets">
+            {FEED_PRESETS.map((preset) => {
+              const isSelected = query.preset === preset.id || (!query.preset && !hasCustomState && preset.id === "all-si");
+              return <Link key={preset.id} href={`/?preset=${encodeURIComponent(preset.id)}`} className="lens-tab" aria-current={isSelected ? "true" : undefined} title={preset.description}>{preset.label}</Link>;
+            })}
+          </nav>
+        </details>
+        <div className="utility-group">
+          {hasCustomState && <Link href="/" className="btn-secondary btn-small">Reset</Link>}
+          <SubscribeMenu atomHref={atomHref} />
+          <ShareMenu currentHref={currentHref} jsonHref={jsonTwinHref} atomHref={atomHref} />
+        </div>
+      </div>
 
       {/* Row 3: Canonical 9-Domain Superintelligence Taxonomy Index */}
       <nav className="taxonomy-strip" aria-label="Filter by superintelligence topic; counts cover the full corpus">
