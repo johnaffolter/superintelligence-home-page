@@ -302,8 +302,7 @@ a:hover {
   border-bottom: 1px solid var(--border-strong);
   background: color-mix(in srgb, var(--bg) 92%, var(--surface));
   backdrop-filter: blur(10px);
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 30;
   width: 100%;
 }
@@ -410,7 +409,26 @@ a:hover {
   min-width: 0;
 }
 
+@media (max-width: 34rem) {
+  .site-header-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nav-actions {
+    grid-column: 1;
+    grid-row: 2;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .nav-primary {
+    grid-row: 3;
+  }
+}
+
 @media (min-width: 68rem) {
+  .site-header {
+    position: sticky;
+    top: 0;
+  }
   .site-header-inner {
     grid-template-columns: auto minmax(0, 1fr) auto;
     padding-top: 0;
