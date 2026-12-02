@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FeedToolbar } from "@/components/feed-toolbar";
 import { InteractiveSiAtlas } from "@/components/interactive-si-atlas";
+import { ResearchMethods } from "@/components/research-methods";
 import { StoryCard } from "@/components/story-card";
 import { getCurrentUser } from "@/lib/auth";
 import { TOPIC_LABEL_BY_ID } from "@/lib/ontology";
@@ -39,17 +40,17 @@ export default async function HomePage({
           <div className="banner-eyebrow-row">
             <span className="editorial-section-tag">Open Research Observatory</span>
             <span className="atlas-divider-dot" aria-hidden="true">/</span>
-            <span className="editorial-section-meta">2015–Present · Reproducible Ontology &amp; Rigor Audit</span>
+            <span className="editorial-section-meta">Research index · Methods &amp; provenance</span>
           </div>
           <h1 className="feed-heading">
             {activeTopicLabel
               ? `${activeTopicLabel}`
-              : "Tracking the Trajectory Toward Bounded Superintelligence"}
+              : "Research on advanced AI and its risks"}
           </h1>
           <p className="feed-subtitle">
             {activeTopicLabel
-              ? `Verified empirical papers, frontier safety evaluations, and governance developments indexed under ${activeTopicLabel}—with every score, matched phrase, and rigor claim audited in the open.`
-              : "A calm, reproducible research index synthesizing capabilities, automated AI R&D, alignment, mechanistic interpretability, scaling laws, and governance—explained from first principles to formal verification."}
+              ? `Explore indexed research and reporting on ${activeTopicLabel}. Inspect the original source and the signals behind each assessment.`
+              : "An index of research and reporting on AI capabilities, alignment, interpretability, evaluations, and governance. Explore the evidence, inspect the methods, and follow each result to its source."}
           </p>
           <a href="#results" className="feed-jump-link">Jump to results ↓</a>
         </div>
@@ -68,14 +69,16 @@ export default async function HomePage({
             <dd>{totalMatching}</dd>
           </div>
           <div className="telemetry-cell">
-            <dt>Social noise</dt>
-            <dd>0</dd>
+            <dt>Scoring method</dt>
+            <dd className="telemetry-method">Heuristic</dd>
           </div>
         </dl>
       </div>
 
       {/* Clean Progressive-Disclosure Research Workspace Toolbar */}
       <FeedToolbar query={query} topicCounts={topicCounts} totalMatching={totalMatching} />
+
+      <ResearchMethods />
 
       {/* Anthropic-Style Interactive Multi-Level Field Guide & Sacred-Geometry Emblem Explorer */}
       <InteractiveSiAtlas topicCounts={topicCounts} defaultCollapsed />

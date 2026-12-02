@@ -190,6 +190,7 @@ export function StoryAuditDrawer({
           {audit && (
             <>
               <p className="audit-explanation-copy">{audit.levels[level]}</p>
+              <p className="field-hint">These are heuristic signals from indexed text, not verified findings. Consult the original source; older assessments may reflect earlier rules.</p>
 
               <div className="audit-columns">
                 <div className="audit-col">

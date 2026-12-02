@@ -128,7 +128,7 @@ export function FeedToolbar({
             </label>
 
             <label className="control-field">
-              <span className="field-caption">Evidence &amp; verification rung</span>
+              <span className="field-caption">Evidence signals (heuristic)</span>
               <select name="evidence" defaultValue={query.evidence}>
                 <option value="all">All phrase-matched in-scope ({totalMatching})</option>
                 <option value="empirical">Empirical rigor (35+/100)</option>

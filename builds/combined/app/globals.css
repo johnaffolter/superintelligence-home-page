@@ -611,6 +611,64 @@ a:hover {
   line-height: 1.62;
 }
 
+.research-methods {
+  display: grid;
+  gap: 1.5rem;
+  margin: 1.5rem 0;
+  padding: clamp(1.2rem, 3vw, 1.8rem);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.research-methods-intro h2 {
+  margin: 0.5rem 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.4rem, 2.5vw, 1.8rem);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.research-methods-intro p,
+.research-methods-list dd {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.research-methods-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.research-methods-list {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+}
+
+.research-methods-list div {
+  padding-left: 0.85rem;
+  border-left: 2px solid var(--border-strong);
+}
+
+.research-methods-list dt {
+  margin-bottom: 0.2rem;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+@media (min-width: 56rem) {
+  .research-methods {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 2.5rem;
+  }
+}
+
 .masthead-telemetry {
   margin: 0;
   max-width: 100%;
@@ -646,6 +704,11 @@ a:hover {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.telemetry-cell dd.telemetry-method {
+  font-size: clamp(0.9rem, 1.4vw, 1.1rem);
+  overflow-wrap: normal;
 }
 
 .telemetry-cell dd,

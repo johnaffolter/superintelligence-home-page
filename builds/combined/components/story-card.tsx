@@ -62,8 +62,8 @@ export function StoryCard({
 
         <div className="story-telemetry" aria-label="Heuristic research scores">
           {story.significanceScore >= 65 && (
-            <span className="landmark-seal" title="Landmark tier: Significance ≥ 65">
-              ★ Landmark
+            <span className="landmark-seal" title="Heuristic significance score of at least 65; not a verification">
+              High significance
             </span>
           )}
           {isHistoricalArchive && (
@@ -73,7 +73,7 @@ export function StoryCard({
           )}
           {formalLabel && (
             <span className="landmark-seal sage" title={story.paperRigor.formalProof.label}>
-              ✓ {formalLabel}
+              {formalLabel}
             </span>
           )}
           {story.hypeScore >= 35 && (
@@ -93,7 +93,7 @@ export function StoryCard({
           </span>
           <span
             className="metric-pill"
-            title={`Empirical Rigor ${story.rigorScore}/100 (${story.credibilityBand} credibility)`}
+            title={`Heuristic rigor signal ${story.rigorScore}/100; not an independent verification`}
           >
             <span className="metric-pill-label">Rigor</span>
             <span className="metric-pill-val">{story.rigorScore}</span>
