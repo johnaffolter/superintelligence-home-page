@@ -42,9 +42,9 @@ export const TIER_LIMITS: Record<Tier, Partial<Record<MeteredAction, ActionLimit
     analyze: { perDay: 40, perMinute: 6 },
     vote: { perDay: 300, perMinute: 30 },
     save: { perDay: 300, perMinute: 30 },
-    review_verdict: { perDay: 60, perMinute: 10 },
+    review_verdict: { perDay: 100, perMinute: 10 },
     review_flag: { perDay: 20, perMinute: 5 },
-    export: { perDay: 200, perMinute: 20 },
+    export: { perDay: 300, perMinute: 20 },
   },
   reviewer: {
     analyze: { perDay: 200, perMinute: 15 },

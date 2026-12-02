@@ -48,7 +48,7 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
 
       {!user && status === "open" ? (
         <p className="form-note">
-          <Link href="/signin">Sign in</Link> to vote. Anyone can read the queue.
+          <Link href="/signin?returnTo=%2Fqueue">Sign in</Link> to vote. Anyone can read the queue or <Link href="/reviewers?track=curator#practice">try a practice verdict</Link> without an account.
         </p>
       ) : null}
 

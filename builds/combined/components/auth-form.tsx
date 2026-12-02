@@ -36,8 +36,8 @@ export function AuthForm({
         <h1>{isSignUp ? "Create a free account" : "Sign in"}</h1>
         <p className="auth-lede">
           {isSignUp
-            ? "Free forever. We store your username, email and a salted password hash — nothing else."
-            : "Welcome back. Sign in to vote, save stories and review the queue."}
+            ? "A free account lets you vote, save and review stories. Your email is not shown publicly."
+            : "Sign in with your username to vote, save stories and review the queue."}
         </p>
 
         {isSignUp && (
@@ -130,6 +130,9 @@ export function AuthForm({
               Need an account? <Link href={`/signup?returnTo=${encodeURIComponent(returnTo)}`}>Create one free</Link>
             </>
           )}
+        </p>
+        <p className="auth-switch">
+          Reviewing the app? <Link href="/reviewers?track=operator#reviewer-access">Use a reviewer pass</Link> or <Link href="/reviewers">browse the free review tracks</Link>.
         </p>
         {isSignUp && (
           <p className="auth-switch">

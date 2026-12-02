@@ -11,6 +11,7 @@ const BASE_NAV_ITEMS: NavItem[] = [
   { href: "/brief", label: "Brief" },
   { href: "/sources", label: "Sources" },
   { href: "/review", label: "Method" },
+  { href: "/reviewers", label: "Review guide" },
 ];
 
 export function SiteHeader({

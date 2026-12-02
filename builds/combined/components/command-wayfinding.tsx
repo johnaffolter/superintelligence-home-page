@@ -87,6 +87,7 @@ export function CommandWayfinding({ isSignedIn }: { isSignedIn: boolean }) {
       { id: "nav-brief", group: "Navigate", label: "14-Day Executive Brief", subtitle: "Landmarks, topic velocity & single-source finds", href: "/brief" },
       { id: "nav-sources", group: "Navigate", label: "Public Sources & OPML", subtitle: "30+ open feeds, zero Twitter/X dependencies", href: "/sources" },
       { id: "nav-method", group: "Navigate", label: "Method & Audit Ledger", subtitle: "Every evaluated item, score band & 2015+ backfill status", href: "/review" },
+    { id: "nav-review-guide", group: "Navigate", label: "Review Guide", subtitle: "Guided tasks for readers, researchers, curators and moderation reviewers", href: "/reviewers" },
       { id: "nav-queue", group: "Navigate", label: "Human Review Queue", subtitle: "3-verdict quorum consensus on uncertain items", href: "/queue" },
       { id: "nav-compare", group: "Navigate", label: "Build Comparison", subtitle: "Provenance synthesis across Build A and Build B", href: "/compare" },
       { id: "nav-limits", group: "Navigate", label: "Spend & Quota Governance", subtitle: "Per-tier rate limits and daily AI unit caps", href: "/limits" },
