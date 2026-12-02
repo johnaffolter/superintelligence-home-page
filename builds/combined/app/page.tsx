@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DeepResearchProgress } from "@/components/deep-research-progress-clean";
 import { FeedToolbar } from "@/components/feed-toolbar";
 import { InteractiveSiAtlas } from "@/components/interactive-si-atlas";
 import { ResearchMethods } from "@/components/research-methods";
@@ -74,6 +75,19 @@ export default async function HomePage({
           </div>
         </dl>
       </div>
+
+      <section aria-labelledby="research-progress-preview">
+        <div className="feed-results-heading">
+          <h2 id="research-progress-preview">Deep research progress preview</h2>
+          <p>
+            Empty-state preview only; no research job has started. Reference: {" "}
+            <a href="https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html">
+              Scaling Monosemanticity
+            </a>.
+          </p>
+        </div>
+        <DeepResearchProgress question="Scaling Monosemanticity" status="idle" sources={[]} sections={[]} />
+      </section>
 
       {/* Clean Progressive-Disclosure Research Workspace Toolbar */}
       <FeedToolbar query={query} topicCounts={topicCounts} totalMatching={totalMatching} />

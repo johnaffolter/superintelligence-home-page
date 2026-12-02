@@ -62,8 +62,8 @@ export type DeepResearchProgressProps = {
   agent?: { id: string; name: string; model?: string; logo?: ReactNode };
   /** Seconds since it started */
   elapsed?: number;
-  /** running (default), done or stopped */
-  status?: "running" | "done" | "stopped";
+  /** running (default), done, stopped or not yet started */
+  status?: "running" | "done" | "stopped" | "idle";
   /** Shows Stop while it runs */
   onStop?: () => void;
   /** Shows Dig deeper on every section that isn't done */
@@ -414,6 +414,8 @@ export function DeepResearchProgress({
       ? `Report ready – ${sections.length} sections, ${fmt(words)} words, ${read} sources`
       : status === "stopped"
         ? "Research stopped"
+        : status === "idle"
+          ? "Research not started"
         : reading
           ? `Reading ${reading.title}`
           : writing
@@ -443,7 +445,7 @@ export function DeepResearchProgress({
           ) : null}
         </span>
         <span className="ui-rshc__state" data-status={status}>
-          {status === "done" ? "Ready" : status === "stopped" ? "Stopped" : clock(elapsed ?? 0)}
+          {status === "done" ? "Ready" : status === "stopped" ? "Stopped" : status === "idle" ? "Not started" : clock(elapsed ?? 0)}
         </span>
         {running && onStop ? (
           <button type="button" className="ui-rshc__btn" onClick={onStop}>
