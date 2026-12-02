@@ -1,4 +1,4 @@
-import { computeBestStoryScore } from "./analysis";
+import { computeBestStoryScore, detectBenchmarks } from "./analysis";
 import { dailyCap, FEED_TIME_ZONE, JUDGE_MIN_SCORE } from "./assess";
 export { computeBestStoryScore };
 import { ensureSchema, S, sql } from "./db";
@@ -8,7 +8,10 @@ import { expandSearchToTopicIds, ROOT_TOPICS, TOPIC_LABEL_BY_ID } from "./ontolo
 import { evaluatePaperRigor } from "./paper-rigor";
 import {
   BriefSpecSchema,
+  parseFeedQuery,
   ROOT_TOPIC_IDS,
+  serializeAtomFeedQuery,
+  serializeFeedQuery,
   type AssessmentTrailStep,
   type BenchmarkHit,
   type BriefSpec,
@@ -207,18 +210,16 @@ function hydrateStory(r: RawStoryRow): StoryView {
       return (ROOT_ORDER.get(a.id) ?? 99) - (ROOT_ORDER.get(b.id) ?? 99);
     });
 
-  const storedRigor = parseJsonColumn<Partial<PaperRigorSummary>>(r.paper_rigor as string, {});
-  const paperRigor: PaperRigorSummary =
-    storedRigor && typeof storedRigor.rigorScore === "number" && storedRigor.paperKind
-      ? (storedRigor as PaperRigorSummary)
-      : evaluatePaperRigor({
-          title: r.title,
-          summary: r.summary,
-          url: r.url,
-          sourceKinds: sources.map((s) => s.kind),
-        });
+  const paperRigor = evaluatePaperRigor({
+    title: r.title,
+    summary: r.summary,
+    url: r.url,
+    sourceKinds: sources.map((s) => s.kind),
+  });
 
-  const significanceScore = Number(r.significance_score ?? 0);
+  const storedWhy = parseJsonColumn<WhyFactor[]>(r.why_breakdown, []);
+  const coverageBonus = storedWhy.filter((factor) => factor.factor === "Cross-source coverage").reduce((sum, factor) => sum + factor.points, 0);
+  const significanceScore = Math.max(0, Number(r.significance_score ?? 0) - coverageBonus);
   const rigorScore = Number(r.rigor_score || paperRigor.rigorScore || 0);
   const hypeScore = Number(r.hype_score || paperRigor.hypeScore || 0);
   const aiScore = r.ai_score === null || r.ai_score === undefined ? null : Number(r.ai_score);
@@ -248,9 +249,9 @@ function hydrateStory(r: RawStoryRow): StoryView {
     }),
     updateType: r.update_type || "Research update",
     evidenceLevel: r.evidence_level || "Public source",
-    why: parseJsonColumn<WhyFactor[]>(r.why_breakdown, []),
+    why: storedWhy.filter((factor) => factor.factor !== "Cross-source coverage" && factor.factor !== "Machine-checked proof"),
     orgs: parseJsonColumn<EntityHit[]>(r.orgs, []),
-    benchmarks: parseJsonColumn<BenchmarkHit[]>(r.benchmarks, []),
+    benchmarks: detectBenchmarks(`${r.title}\n${r.summary}`),
     people: parseJsonColumn<EntityHit[]>(r.people, []),
     codeUrls: parseJsonColumn<string[]>(r.code_urls, []),
     aiScore,
@@ -364,19 +365,19 @@ export async function listStories(
           SELECT ranked.id FROM (
             SELECT st.id, row_number() OVER (
               PARTITION BY (st.published_at AT TIME ZONE ${FEED_TIME_ZONE})::date
-              ORDER BY COALESCE(st.ai_score, 8.0) DESC, st.significance_score DESC, st.rigor_score DESC,
-                (SELECT count(*) FROM ${S()}.story_sources c WHERE c.story_id = st.id) DESC,
-                st.published_at DESC
+              ORDER BY st.ai_score DESC NULLS LAST,
+                GREATEST(0, st.significance_score - COALESCE((SELECT sum((f->>'points')::numeric) FROM jsonb_array_elements(st.why_breakdown) f WHERE f->>'factor' = 'Cross-source coverage'), 0)) DESC,
+                st.rigor_score DESC, st.published_at DESC
             ) AS rk
             FROM ${S()}.stories st
-            WHERE st.in_scope = true AND COALESCE(st.ai_score, 8.0) >= ${JUDGE_MIN_SCORE}
+            WHERE st.in_scope = true AND st.ai_score >= ${JUDGE_MIN_SCORE}
           ) ranked
           WHERE ranked.rk <= ${dailyCap()}
         )`
       : query.curation === "high-signal"
         ? sql`AND (s.ai_verdict IS NULL OR s.ai_verdict <> 'reject')
-              AND COALESCE(s.ai_score, 8.0) >= 8.2
-              AND s.significance_score >= 50
+              AND s.ai_score >= 8.2
+              AND GREATEST(0, s.significance_score - COALESCE((SELECT sum((f->>'points')::numeric) FROM jsonb_array_elements(s.why_breakdown) f WHERE f->>'factor' = 'Cross-source coverage'), 0)) >= 50
               AND s.hype_score < 45`
         : sql`AND (s.ai_verdict IS NULL OR s.ai_verdict <> 'reject')`;
 
@@ -455,20 +456,20 @@ export async function listStories(
     : sql``;
 
   const compositeBestExpr = sql`(
-    GREATEST(0, LEAST(44, ((COALESCE(s.ai_score, 7.8) - 4.0) / 6.0) * 44.0))
-    + (s.significance_score::numeric * 0.32)
+    COALESCE(GREATEST(0, LEAST(44, ((s.ai_score - 4.0) / 6.0) * 44.0)), 0)
+    + (GREATEST(0, s.significance_score - COALESCE((SELECT sum((f->>'points')::numeric) FROM jsonb_array_elements(s.why_breakdown) f WHERE f->>'factor' = 'Cross-source coverage'), 0)) * 0.32)
     + (s.rigor_score::numeric * 0.14)
-    + LEAST(10, GREATEST(0, (SELECT count(*) FROM ${S()}.story_sources sc WHERE sc.story_id = s.id) - 1) * 4)
     - CASE WHEN s.hype_score >= 30 THEN ((s.hype_score - 25)::numeric / 75.0) * 18.0 ELSE 0 END
   )`;
 
+  const adjustedSignificance = sql`GREATEST(0, s.significance_score - COALESCE((SELECT sum((f->>'points')::numeric) FROM jsonb_array_elements(s.why_breakdown) f WHERE f->>'factor' = 'Cross-source coverage'), 0))`;
   const orderBy =
     query.sort === "best"
-      ? sql`${compositeBestExpr} DESC, s.significance_score DESC, s.published_at DESC, s.id DESC`
+      ? sql`${compositeBestExpr} DESC, ${adjustedSignificance} DESC, s.published_at DESC, s.id DESC`
       : query.sort === "significance"
-        ? sql`s.significance_score DESC, s.rigor_score DESC, s.published_at DESC, s.id DESC`
+        ? sql`${adjustedSignificance} DESC, s.rigor_score DESC, s.published_at DESC, s.id DESC`
         : query.sort === "rigor"
-          ? sql`s.rigor_score DESC, s.significance_score DESC, s.published_at DESC, s.id DESC`
+          ? sql`s.rigor_score DESC, ${adjustedSignificance} DESC, s.published_at DESC, s.id DESC`
           : query.sort === "sources"
             ? sql`(SELECT count(*) FROM ${S()}.story_sources sc WHERE sc.story_id = s.id) DESC, s.significance_score DESC, s.published_at DESC`
             : query.sort === "votes"
@@ -593,7 +594,7 @@ export async function getWeeklyBrief(windowDays = 14): Promise<BriefSpec> {
         count(*) FILTER (
           WHERE (SELECT count(*) FROM ${S()}.story_sources ss WHERE ss.story_id = s.id) >= 2
         )::text AS multi_source,
-        round(avg(significance_score))::text AS avg_sig
+        round(avg(GREATEST(0, s.significance_score - COALESCE((SELECT sum((f->>'points')::numeric) FROM jsonb_array_elements(s.why_breakdown) f WHERE f->>'factor' = 'Cross-source coverage'), 0))))::text AS avg_sig
       FROM ${S()}.stories s
       WHERE s.in_scope = true
     `,
@@ -614,9 +615,8 @@ export async function getWeeklyBrief(windowDays = 14): Promise<BriefSpec> {
       SELECT ${selectStoryColumns("0")}
       FROM ${S()}.stories s
       WHERE s.in_scope = true
-      ORDER BY s.significance_score DESC, s.rigor_score DESC,
-        (SELECT count(*) FROM ${S()}.story_sources ss WHERE ss.story_id = s.id) DESC,
-        s.published_at DESC
+      ORDER BY GREATEST(0, s.significance_score - COALESCE((SELECT sum((f->>'points')::numeric) FROM jsonb_array_elements(s.why_breakdown) f WHERE f->>'factor' = 'Cross-source coverage'), 0)) DESC,
+        s.rigor_score DESC, s.published_at DESC
       LIMIT 8
     `,
     sql<RawStoryRow[]>`
@@ -647,12 +647,12 @@ export async function getWeeklyBrief(windowDays = 14): Promise<BriefSpec> {
   const hydratedLandmarks = landmarkRows.map(hydrateStory);
   const hydratedSingles = singleSourceRows.map(hydrateStory);
 
-  const allRecent = await sql<{ benchmarks: BenchmarkHit[] | string }[]>`
-    SELECT benchmarks FROM ${S()}.stories WHERE in_scope = true ORDER BY published_at DESC LIMIT 120
+  const allRecent = await sql<{ title: string; summary: string }[]>`
+    SELECT title, summary FROM ${S()}.stories WHERE in_scope = true ORDER BY published_at DESC LIMIT 120
   `;
   const benchTally = new Map<string, { id: string; label: string; mentions: number; bestRawScore: string | null }>();
   for (const row of allRecent) {
-    const list = parseJsonColumn<BenchmarkHit[]>(row.benchmarks, []);
+    const list = detectBenchmarks(`${row.title}\n${row.summary}`);
     for (const b of list) {
       const prev = benchTally.get(b.id) ?? { id: b.id, label: b.label, mentions: 0, bestRawScore: null };
       prev.mentions += 1;
@@ -796,12 +796,12 @@ export async function getReviewLedger(filters: { q?: string; source?: string; st
     SELECT ranked.id FROM (
       SELECT st.id, row_number() OVER (
         PARTITION BY (st.published_at AT TIME ZONE ${FEED_TIME_ZONE})::date
-        ORDER BY COALESCE(st.ai_score, 8.0) DESC, st.significance_score DESC, st.rigor_score DESC,
-          (SELECT count(*) FROM ${S()}.story_sources c WHERE c.story_id = st.id) DESC,
-          st.published_at DESC
+        ORDER BY st.ai_score DESC NULLS LAST,
+          GREATEST(0, st.significance_score - COALESCE((SELECT sum((f->>'points')::numeric) FROM jsonb_array_elements(st.why_breakdown) f WHERE f->>'factor' = 'Cross-source coverage'), 0)) DESC,
+          st.rigor_score DESC, st.published_at DESC
       ) AS rk
       FROM ${S()}.stories st
-      WHERE st.in_scope = true AND COALESCE(st.ai_score, 8.0) >= ${JUDGE_MIN_SCORE}
+      WHERE st.in_scope = true AND st.ai_score >= ${JUDGE_MIN_SCORE}
     ) ranked
     WHERE ranked.rk <= ${dailyCap()}
   `;
@@ -938,25 +938,20 @@ function escapeXml(s: string): string {
     .replaceAll("'", "&apos;");
 }
 
-export async function buildAtomFeedXml(baseUrl: string, rawTopic = ""): Promise<string> {
-  const topic = normalizeTopicFilter(rawTopic);
-  const { stories } = await listStories({
-    topic,
-    q: "",
-    sort: "newest",
-    window: "all",
-    curation: "all",
-    evidence: "all",
-    preset: "",
-    page: 1,
-  });
+export async function buildAtomFeedXml(baseUrl: string, input: FeedQuery | string = ""): Promise<string> {
+  const parsed = typeof input === "string" ? parseFeedQuery({ topic: input }) : input;
+  const query = { ...parsed, topic: normalizeTopicFilter(parsed.topic), preset: "", page: 1 };
+  const { stories } = await listStories(query);
 
-  const topicLabel = topic ? TOPIC_LABEL_BY_ID.get(topic) : null;
-  const feedTitle = topicLabel
-    ? `Superintelligence Homepage — ${topicLabel}`
-    : "Superintelligence Homepage — All Topics";
-  const updated = stories[0]?.publishedAt.toISOString() ?? new Date().toISOString();
-  const selfHref = `${baseUrl}/api/feed.atom${topic ? `?topic=${encodeURIComponent(topic)}` : ""}`;
+  const topicLabel = query.topic ? TOPIC_LABEL_BY_ID.get(query.topic) : null;
+  const feedTitle = query.q
+    ? `Superintelligence Homepage — ${topicLabel ?? "Research"}: ${query.q}`
+    : `Superintelligence Homepage — ${topicLabel ?? "Research"}`;
+  const updated = stories.length
+    ? new Date(Math.max(...stories.map((story) => story.publishedAt.getTime()))).toISOString()
+    : new Date(0).toISOString();
+  const selfHref = `${baseUrl}${serializeAtomFeedQuery(query)}`;
+  const alternateHref = `${baseUrl}${serializeFeedQuery(query)}`;
 
   const entries = stories
     .map((s) => {
@@ -980,11 +975,11 @@ export async function buildAtomFeedXml(baseUrl: string, rawTopic = ""): Promise<
   return [
     '<?xml version="1.0" encoding="utf-8"?>',
     '<feed xmlns="http://www.w3.org/2005/Atom">',
-    `  <id>${escapeXml(baseUrl)}/</id>`,
+    `  <id>${escapeXml(selfHref)}</id>`,
     `  <title>${escapeXml(feedTitle)}</title>`,
     `  <updated>${updated}</updated>`,
     `  <link href="${escapeXml(selfHref)}" rel="self" type="application/atom+xml" />`,
-    `  <link href="${escapeXml(baseUrl)}/" rel="alternate" type="text/html" />`,
+    `  <link href="${escapeXml(alternateHref)}" rel="alternate" type="text/html" />`,
     entries,
     "</feed>",
   ].join("\n");

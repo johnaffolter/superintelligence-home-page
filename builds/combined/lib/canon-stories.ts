@@ -374,7 +374,7 @@ export const WORKED_EVALUATION_EXAMPLES: WorkedEvaluationExample[] = [
     sourceCount: 3,
     buildANote: "Kept by Claude Haiku judge (9.3/10), but card showed no quantitative rigor or claim-backing breakdown.",
     buildBNote: "High deterministic significance, but originally lacked calibrated 1–10 daily-cap parity with Build A.",
-    unifiedResolution: "Scores 90+ significance & High Empirical Rigor (numbers, baseline, method, sample, seeds, limitations, open code) + 3-source corroboration.",
+    unifiedResolution: "Heuristic significance and rigor signals; three feed entries do not establish independent corroboration.",
   },
   {
     id: "mesa-optimization-2019",

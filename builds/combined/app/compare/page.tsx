@@ -44,7 +44,7 @@ export default function ComparePage() {
         </div>
         <div className="stat-card">
           <div className="stat-value">{COMPARISON.length}</div>
-          <div className="stat-label">New additions in combined</div>
+          <div className="stat-label">Areas compared</div>
         </div>
       </section>
 

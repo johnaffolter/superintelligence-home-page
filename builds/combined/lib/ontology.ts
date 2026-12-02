@@ -9,6 +9,17 @@ import {
   type TopicDefinition,
 } from "./ontology-data";
 import { ROOT_TOPIC_IDS, type EntityHit, type RootTopicId } from "./schemas";
+import { isNegatedAt, splitSentences } from "./paper-rigor";
+
+function affirmativeMatch(text: string, re: RegExp): RegExpMatchArray | null {
+  for (const sentence of splitSentences(text.replace(/\n/g, ". "))) {
+    const matches = sentence.matchAll(new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`));
+    for (const match of matches) {
+      if (!isNegatedAt(sentence, match.index ?? 0, match[0])) return match;
+    }
+  }
+  return null;
+}
 
 // Hierarchical Ontology Tagger + Context-Disambiguated Scope & Alignment Gate
 // (REQ-003, REQ-005, AT-02, AT-04, AT-13, REQ-C01).
@@ -146,21 +157,21 @@ export function tagText(title: string, summary = ""): TagResult {
       if (phrase.toLowerCase() === "alignment" && !hasAiAlignmentContext) {
         continue;
       }
-      if (re.test(targetText)) {
+      if (affirmativeMatch(targetText, re)) {
         hits.push(phrase);
         canonicalHit = true;
-        if (re.test(targetTitle)) titleHit = true;
+        if (affirmativeMatch(targetTitle, re)) titleHit = true;
       }
     }
 
     for (const { re } of ct.extended) {
-      const m = targetText.match(re);
+      const m = affirmativeMatch(targetText, re);
       if (m?.[1]) {
         const found = m[1];
         if (!hits.some((h) => h.toLowerCase() === found.toLowerCase())) {
           hits.push(found);
         }
-        if (re.test(targetTitle)) titleHit = true;
+        if (affirmativeMatch(targetTitle, re)) titleHit = true;
       }
     }
 
@@ -274,7 +285,7 @@ export function tagText(title: string, summary = ""): TagResult {
       ? `In scope: matched canonical spec phrase (${rootTopics.map((t) => t.label).join(", ")}).`
       : rootTopics.length >= 2
         ? `In scope: spans ${rootTopics.length} superintelligence domains (${rootTopics.map((t) => t.label).join(", ")}).`
-        : `In scope: grounded in ${rootTopics[0].label} (${rootTopics[0].matched.join(", ")}).`
+        : `In scope by phrase match: ${rootTopics[0].label} (${rootTopics[0].matched.join(", ")}); semantic relevance is not verified.`
     : `Excluded: weak single sub-topic signal (${rootTopics[0].matched.join(", ")}) without frontier context (Constitution I).`;
 
   return {

@@ -130,47 +130,44 @@ export function StoryAuditDrawer({
         onFocus={() => triggerJitAuditFetch(storyId)}
         onClick={handleToggle}
         aria-expanded={open}
-        aria-label={`Explain "${storyTitle}" at 3 levels and audit score`}
+        aria-label={`Show assessment details for "${storyTitle}"`}
       >
         <span aria-hidden="true" className="disclosure-chevron" />
-        <span>{open ? "Hide explanation & score audit" : "Explain at 3 levels & audit score"}</span>
+        <span>{open ? "Hide assessment details" : "Show assessment details"}</span>
       </button>
 
       {open && (
         <div className="audit-drawer-panel">
-          <div className="audit-level-tabs" role="tablist" aria-label="Explanation reading level">
+          <div className="audit-level-tabs" role="group" aria-label="Explanation reading level">
             <button
               type="button"
-              role="tab"
-              aria-selected={level === "intuitive"}
+              aria-pressed={level === "intuitive"}
               className={`seg-btn${level === "intuitive" ? " active" : ""}`}
               onClick={() => setLevel("intuitive")}
             >
-              01 · Public Intuition
+              Overview
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={level === "technical"}
+              aria-pressed={level === "technical"}
               className={`seg-btn${level === "technical" ? " active" : ""}`}
               onClick={() => setLevel("technical")}
             >
-              02 · Technical Signal
+              Technical signals
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={level === "institutional"}
+              aria-pressed={level === "institutional"}
               className={`seg-btn${level === "institutional" ? " active" : ""}`}
               onClick={() => setLevel("institutional")}
             >
-              03 · Rigor &amp; Audit
+              Rigor &amp; assessment
             </button>
           </div>
 
           {snapshot.status === "loading" && !audit && (
             <div className="jit-audit-status" role="status" aria-live="polite">
-              <span className="mono-kicker brass-dot">Synthesizing 3-level audit on demand…</span>
+              <span className="mono-kicker brass-dot">Loading assessment details…</span>
             </div>
           )}
 
@@ -190,6 +187,7 @@ export function StoryAuditDrawer({
           {audit && (
             <>
               <p className="audit-explanation-copy">{audit.levels[level]}</p>
+              <p className="field-hint">These are heuristic signals from indexed text, not verified findings. Consult the original source; older assessments may reflect earlier rules.</p>
 
               <div className="audit-columns">
                 <div className="audit-col">
@@ -243,7 +241,7 @@ export function StoryAuditDrawer({
               </div>
 
               <div className="audit-drawer-links">
-                <Link href={`/stories/${storyId}?returnTo=${encodeURIComponent(returnTo)}`}>Full provenance &amp; judge trail →</Link>
+                <Link href={`/stories/${storyId}?returnTo=${encodeURIComponent(returnTo)}`}>Story evidence &amp; assessment →</Link>
                 <Link
                   href={`/analysis?tab=live-inspector&title=${encodeURIComponent(audit.title)}&url=${encodeURIComponent(audit.url)}&summary=${encodeURIComponent(audit.summary.slice(0, 360))}`}
                 >

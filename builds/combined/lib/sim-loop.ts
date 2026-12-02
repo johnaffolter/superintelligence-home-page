@@ -397,7 +397,7 @@ export function getSimOuterLoopReport(track: SimTrackId, activeRound = 3): {
         round: 0,
         harnessId: "H_0 (repetition_penalty=1.3)",
         checkpointOrPolicy: "Frozen Gemma v6 checkpoint · 6-tool QAST/graph catalog",
-        benchmarkSplit: "evolve-set (sealed holdout excluded)",
+        benchmarkSplit: "public evolve fixtures",
         rootCause:
           "Saved decoder applied global repetition_penalty=1.3 across structured JSON tool names, penalizing sub-tokens shared with prompt/context.",
         decisiveSignalTrace:
@@ -424,7 +424,7 @@ export function getSimOuterLoopReport(track: SimTrackId, activeRound = 3): {
         round: 1,
         harnessId: "H_1 (Constrained Tool-Name + Scoped Penalty)",
         checkpointOrPolicy: "Frozen Gemma v6 checkpoint (zero LoRA / weight changes)",
-        benchmarkSplit: "evolve-set (sealed holdout excluded)",
+        benchmarkSplit: "public evolve fixtures",
         rootCause:
           "Unconstrained repetition penalty mutates discrete tool-identifier tokens where exact schema symbols are required.",
         decisiveSignalTrace:
@@ -467,7 +467,7 @@ export function getSimOuterLoopReport(track: SimTrackId, activeRound = 3): {
         round: 2,
         harnessId: "H_1 + Regression Gate Suite",
         checkpointOrPolicy: "Frozen Gemma v6 checkpoint + H_1 decoder locked",
-        benchmarkSplit: "evolve-set (sealed holdout excluded)",
+        benchmarkSplit: "public evolve fixtures",
         rootCause:
           "Temptation to target a LoRA layer for the 7 inversions before verifying whether any direction error survives under H_1.",
         decisiveSignalTrace:
@@ -509,7 +509,7 @@ export function getSimOuterLoopReport(track: SimTrackId, activeRound = 3): {
         round: 3,
         harnessId: "H_3 (Fixed H_2 + Contrastive Executable Training Spec)",
         checkpointOrPolicy: "Extension: Source-backed Contrastive Corpus with H_2 Fixed",
-        benchmarkSplit: "evolve-set (sealed holdout excluded)",
+        benchmarkSplit: "public evolve fixtures",
         rootCause:
           "Residual errors after H_2 are semantic (multi-hop boundary shortcuts, cycle double-counting, or QAST that schema-validates yet alters executed rows).",
         decisiveSignalTrace:
@@ -581,13 +581,13 @@ export function getSimOuterLoopReport(track: SimTrackId, activeRound = 3): {
       memoryLedger: ledger,
       sealedHoldoutSummary: {
         isolationRule:
-          "Whole graph, schema, and template holdout families are sealed outside Evaluator evolve-rounds, Proposer prompts, and SIM M_t.",
+          "This case study reports historical numbers; its claimed isolation has not been independently verified here.",
         baselinePct: 43,
         retainedPct: 98,
         precisionPct: 100,
         recallPct: 97,
         detail:
-          "Decoder fix (H_1) is verified across full 6-tool completion + refusal checks before any checkpoint comparison.",
+          "Illustrative historical case-study figures; this page does not independently verify those results.",
       },
       residualTrainingRules: rules,
     };
@@ -606,7 +606,7 @@ export function getSimOuterLoopReport(track: SimTrackId, activeRound = 3): {
       round: 0,
       harnessId: "H_0 (Build A Baseline)",
       checkpointOrPolicy: "Frozen Tier-0/Gateway Judge Policy · Build A Flat Phrase Harness",
-      benchmarkSplit: "evolve-set (sealed holdout excluded)",
+      benchmarkSplit: "public evolve fixtures",
       rootCause:
         "Flat 9-topic phrase table misses sub-topic terminology (sparse autoencoders, mesa-optimization), lacks ?topic= UI filtering (AT-13), stops history at 2023-01-01, and has no deterministic injection/hype guard.",
       decisiveSignalTrace:
@@ -633,7 +633,7 @@ export function getSimOuterLoopReport(track: SimTrackId, activeRound = 3): {
       round: 1,
       harnessId: "H_1 -> Kept H_0 until Precision Gate Fixed",
       checkpointOrPolicy: "Frozen Judge Policy · Ontology Expansion Candidates",
-      benchmarkSplit: "evolve-set (sealed holdout excluded)",
+      benchmarkSplit: "public evolve fixtures",
       rootCause:
         "Expanding to a 28-topic tree rescues sub-topics, but unguarded wildcards ('alignment', 'self-improving*', bare 'AGI') pull CV, medical imaging, and NYSE:AGI stock noise.",
       decisiveSignalTrace:
@@ -675,7 +675,7 @@ export function getSimOuterLoopReport(track: SimTrackId, activeRound = 3): {
       round: 2,
       harnessId: "H_2 (Ontology + 8-Marker Rigor & Goodhart Guard)",
       checkpointOrPolicy: "Frozen Judge Policy · Evidence & Claim-Backing Harness",
-      benchmarkSplit: "evolve-set (sealed holdout excluded)",
+      benchmarkSplit: "public evolve fixtures",
       rootCause:
         "Keyword relevance alone cannot separate backed empirical breakthroughs from sweeping hype, negated baselines ('without a baseline'), Famous-Name inflation, or prompt injection.",
       decisiveSignalTrace:
@@ -716,7 +716,7 @@ export function getSimOuterLoopReport(track: SimTrackId, activeRound = 3): {
       round: 3,
       harnessId: "H_3 (Unified 2015–Present Canon + Calibrated Best-Story Ranker)",
       checkpointOrPolicy: "Frozen 3-Tier AI SDK 6 Gateway Cascade + Unified H_3 Harness",
-      benchmarkSplit: "evolve-set (sealed holdout excluded)",
+      benchmarkSplit: "public evolve fixtures",
       rootCause:
         "2023 archive cutoff omitted foundational alignment/scaling canon (2015–2022), missing arxiv-month/gnews-month runners, and FIFO judging starved older landmarks behind daily news.",
       decisiveSignalTrace:
@@ -739,7 +739,7 @@ export function getSimOuterLoopReport(track: SimTrackId, activeRound = 3): {
           id: "si-h3-unified",
           label: "Candidate H_3^(b): 2015–Present Canon + arxiv-month/GraphQL Backfill + Era-Fair Composite Ranker",
           proposedEdit:
-            "Extend archive to 2015-01-01, implement arxiv-month + forum-graphql + 2015–2025 Foundational Canon, judge by significance_score DESC before recency, and rank 'Best' via era-neutral judge+significance+rigor+corroboration-hype.",
+            "Extend archive to 2015-01-01, implement arxiv-month + forum-graphql + 2015–2025 Foundational Canon, judge by significance_score DESC before recency, and rank 'Best' via era-neutral judge, significance, rigor and hype signals.",
           predictedEffect: "Surfaces both 2016–2022 foundational landmarks and 2024–2026 empirical breakthroughs with 100% precision.",
           observedOutcome: `Evolve accuracy ${e3.accuracyPct}% (${e3.passed}/${e3.total} passed · Precision ${e3.precisionPct}% · Recall ${e3.recallPct}%).`,
           evolveScore: e3.accuracyPct,
@@ -775,7 +775,7 @@ export function getSimOuterLoopReport(track: SimTrackId, activeRound = 3): {
       examplesToPrioritize:
         "Pairs contrasting Lean/Coq theorems checked against mathlib/nanoda vs prose claims with statement-fidelity gaps or 'without held-out' negations.",
       whyItWorks: "Prevents syntactic 'Lean 4' or 'benchmark' mentions from inflating significance when the prose overclaims.",
-      verificationGate: "Exact formalProof.fidelityGap flag and negatedMarkers block verified on sealed holdout papers.",
+      verificationGate: "Check formalProof.fidelityGap and negatedMarkers against independently annotated examples.",
     },
   ].map((r) => ResidualTrainingRuleSchema.parse(r));
 
@@ -783,17 +783,17 @@ export function getSimOuterLoopReport(track: SimTrackId, activeRound = 3): {
     track,
     title: "Superintelligence Curation & Paper Rigor Harness Loop (Live Engine)",
     subtitle:
-      "Runs our actual TypeScript ontology, negation-aware paper rigor, and 2015–present archive harness stages (H_0 -> H_3) on an 8-case Evolve Set while verifying generalization on a 6-case Sealed Holdout Set excluded from SIM M_t.",
+      "Runs the TypeScript harness on public, repository-visible regression examples. These cases are not a sealed evaluation and cannot establish generalization.",
     activeRound: clampedRound,
     memoryLedger: siLedger,
     sealedHoldoutSummary: {
       isolationRule:
-        "6 unseen benchmark cases across 6 sealed families (CoT monitorability, 2018 Debate, 2026 SIM/CRSI, genomics alignment noise, video avatar noise, compute governance) never appear in Proposer/Selector prompts or M_t.",
+        "The six cases are committed to the repository and exposed by the API. They are public regression fixtures, not a sealed holdout; independent evaluation is still needed.",
       baselinePct: holdout0.accuracyPct,
       retainedPct: holdout3.accuracyPct,
       precisionPct: holdout3.precisionPct,
       recallPct: holdout3.recallPct,
-      detail: `Sealed Holdout jumped from ${holdout0.accuracyPct}% (Build A H_0) to ${holdout3.accuracyPct}% (Unified H_3: ${holdout3.passed}/${holdout3.total} exact, ${holdout3.precisionPct}% precision, ${holdout3.recallPct}% recall).`,
+      detail: `Public fixture accuracy: ${holdout0.accuracyPct}% (H_0) and ${holdout3.accuracyPct}% (H_3: ${holdout3.passed}/${holdout3.total} exact). These small, exposed examples do not demonstrate generalization.`,
     },
     residualTrainingRules: siRules,
   };

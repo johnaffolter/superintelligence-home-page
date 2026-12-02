@@ -134,7 +134,7 @@ const PILLARS: PillarSpec[] = [
         explanation:
           "Modern self-improvement separates frozen-policy outer-loop harness refinement (recording both retained and rejected edits in structured memory M_t) from inner-loop weight updates via verified synthetic trajectories.",
         exampleOrMechanism:
-          "Explore this live in our Lab tab: our SIM Outer-Loop Harness tracks H_0 -> H_3 while keeping sealed holdout families strictly outside M_t.",
+          "Explore public regression examples in our Lab tab. These repository-visible cases are not a sealed holdout.",
         openQuestion:
           "Under what conditions does self-generated training data expand capability frontiers rather than collapsing diversity?",
       },

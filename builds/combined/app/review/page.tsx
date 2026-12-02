@@ -31,13 +31,19 @@ export default async function ReviewPage({
         <div>
           <h1 className="feed-heading">How Stories Are Chosen</h1>
           <p className="feed-subtitle">
-            Public audit ledger combining Build A&apos;s transparency ledger and 2015–present archive backfill tracker with Build B&apos;s deterministic 0–100 significance, 8-marker empirical rigor, and 3-tier assessment cascade.
+            Search the audit ledger to see which stories were included or filtered. Scores and topic matches are heuristics, not independent verification; older assessments may use earlier rules.
           </p>
         </div>
-        <Link href="/analysis" className="btn-secondary">
-          Open SIM Outer-Loop &amp; Analysis Lab →
+        <Link href="/analysis?tab=worked-examples" className="btn-secondary">
+          Explore scoring examples →
         </Link>
       </div>
+
+      <section className="panel-card slot-mb-lg" aria-labelledby="method-intro">
+        <h2 id="method-intro" className="slot-subcard-title">From feed to research index</h2>
+        <p>We collect entries from configured public feeds, match their text to research topics, and apply rules and, where available, a model assessment to help readers find relevant material.</p>
+        <p>These signals can miss context or misclassify a story. A model rating is not a fact check, and multiple feeds do not prove independent corroboration. Read the original and use the ledger below to inspect selection decisions.</p>
+      </section>
 
       <section className="panel-grid" aria-label="Audit totals">
         <div className="stat-card">

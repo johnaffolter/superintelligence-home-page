@@ -63,7 +63,7 @@ describe("Plain-text Sanitizer, Identity Keys & 0-100 Significance Engine", () =
       sourceCount: 3,
     });
     assert.ok(analysis.significanceScore >= 60, `Expected high score, got ${analysis.significanceScore}`);
-    assert.ok(analysis.why.some((w) => w.factor === "Cross-source coverage"));
+    assert.equal(analysis.why.some((w) => w.factor === "Cross-source coverage"), false);
     assert.ok(analysis.why.some((w) => w.factor === "Benchmarks"));
   });
 });

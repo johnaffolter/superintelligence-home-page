@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { safeFeedReturn } from "@/lib/feed-return";
 import { SourceKindSchema } from "@/lib/schemas";
 import { getStoryById } from "@/lib/stories";
+import { cleanDisplaySummary } from "@/lib/text";
 
 const dateTimeFormat = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -66,17 +67,6 @@ export default async function StoryProvenancePage({
             </time>
           </div>
 
-          <div className="story-telemetry">
-            <span className="landmark-seal">Composite {story.bestScore}/100</span>
-            <span className="metric-pill">
-              <span className="metric-pill-label">Sig</span>
-              <strong className="metric-pill-val">{story.significanceScore}</strong>
-            </span>
-            <span className="metric-pill">
-              <span className="metric-pill-label">Rigor</span>
-              <strong className="metric-pill-val">{story.rigorScore}</strong>
-            </span>
-          </div>
         </div>
 
         <h1 className="provenance-headline">
@@ -86,17 +76,13 @@ export default async function StoryProvenancePage({
         </h1>
 
         {story.authors && <p className="provenance-authors">Authors: {story.authors}</p>}
-
-        {story.aiScore !== null && (
-          <div className="ai-assessment slot-mt-sm">
-            <span className="ai-score-chip">Assessment {story.aiScore}/10</span>
-            <span className="ai-reason-text">{story.aiReason}</span>
-          </div>
-        )}
+        <p className="story-summary">{cleanDisplaySummary(story.summary).text || "No summary was recorded. Consult the original publication."}</p>
+        <p><strong>Recorded scope:</strong> {story.scopeReason || "No scope explanation recorded."}</p>
+        {story.aiReason && <p><strong>Recorded assessment:</strong> {story.aiReason} {story.aiModel ? `(${story.aiModel})` : ""} This is not independently verified and may reflect older rules.</p>}
 
         <div className="provenance-primary-cta">
           <a href={story.url} target="_blank" rel="noopener noreferrer" className="btn-primary btn-small">
-            Read original publication ↗
+            Open source link ↗
           </a>
         </div>
 
@@ -106,6 +92,7 @@ export default async function StoryProvenancePage({
           initialVotes={story.votes}
           initialVoted={story.voted}
           initialSaved={story.saved}
+          showProvenanceLink={false}
         />
 
         {user ? (
@@ -133,35 +120,41 @@ export default async function StoryProvenancePage({
         ) : null}
       </article>
 
-      <section className="slot-mb-xl" aria-labelledby="interactive-audit-heading">
-        <h2 id="interactive-audit-heading" className="section-heading slot-mt-0">
-          Interactive Manuscript Attribution &amp; Rigor Audit
-        </h2>
-        <details className="advanced-filters-disclosure smooth-disclosure">
-          <summary>Explore the interactive audit</summary>
-          <InteractivePaperFigure
-            initialTitle={story.title}
-            initialSummary={story.summary}
-            initialUrl={story.url}
-            initialKind={leadKind}
-            initialSources={story.sources.length || 1}
-            editable={true}
-          />
-        </details>
+      <section aria-labelledby="coverage-heading">
+        <h2 id="coverage-heading" className="section-heading">Feed indexing ({story.sources.length} {story.sources.length === 1 ? "feed" : "feeds"})</h2>
+        <p>Indexing in multiple feeds does not establish independent reporting or agreement on any claim. Source labels describe the feed, not verified independence for this story.</p>
+        {story.sources.length === 0 ? <p>No indexing feed was recorded.</p> : (
+          <ul className="stack-list">
+            {story.sources.map((src, index) => (
+              <li key={src.sourceId} className={`stack-row${index === 0 ? " highlighted" : ""}`}>
+                <div className="provenance-source-row">
+                  <div>
+                    <a href={src.url} target="_blank" rel="noopener noreferrer" className="provenance-source-link">{src.outlet ? `${src.outlet} (via ${src.name})` : src.name} ↗</a>
+                    <span className="provenance-source-meta">[{src.roleLabel} · {src.reviewLabel} · {src.independence}]</span>
+                  </div>
+                  <span className="mono-kicker">{index === 0 ? `First indexed ${dateTimeFormat.format(src.firstSeenAt)} UTC` : `+${src.lagMinutes} min lag`}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="panel-card slot-mb-lg" aria-labelledby="decision-heading">
         <span className="mono-kicker">SCORE AND EVIDENCE</span>
         <h2 id="decision-heading" className="slot-subcard-title">How this story was assessed</h2>
-        <p>Significance and rigor are heuristic scores out of 100; the assessment is out of 10. These are not proof that a claim is true.</p>
-        <p><strong>Scope:</strong> {story.scopeReason || "No scope explanation recorded."}</p>
+        <p>Significance and rigor are heuristic scores out of 100; the assessment is out of 10. Topic tags are phrase matches, not semantic claim relationships. Scores, proof indicators and claim markers are not verification; check the original text. Legacy stored scores and assessments may reflect earlier rules.</p>
+        <details className="advanced-filters-disclosure">
+          <summary>Show recorded scores</summary>
+          <p>Composite {story.bestScore}/100 · Significance {story.significanceScore}/100 · Rigor {story.rigorScore}/100{story.aiScore !== null ? ` · Model rating ${story.aiScore}/10` : ""}</p>
+        </details>
         {story.topics.length > 0 && <ul className="stack-list">{story.topics.filter((topic) => topic.matched.length > 0).map((topic) => (
           <li className="stack-row slot-text-sm" key={topic.id}><strong>{topic.label}</strong>: matched {topic.matched.join(", ")}{topic.via ? ` · via ${topic.via}` : ""}</li>
         ))}</ul>}
         {story.why.length > 0 && <><h3>Significance contributions</h3><ul className="stack-list">{story.why.map((factor, index) => (
           <li className="stack-row slot-text-sm" key={`${factor.factor}-${index}`}><strong>{factor.points > 0 ? "+" : ""}{factor.points} · {factor.factor}</strong> — {factor.detail}</li>
         ))}</ul></>}
-        <p>Composite ranking also combines assessment, significance, rigor, source count and any hype discount. A missing assessment uses a neutral default.</p>
+        <p>Composite ranking combines available assessment, significance, rigor and a hype discount. Feed counts do not add points. Missing assessments contribute no assessment points; existing assessments may reflect older rules.</p>
       </section>
 
       {story.aiTrail.length > 0 && (
@@ -183,32 +176,12 @@ export default async function StoryProvenancePage({
         </section>
       )}
 
-      <section aria-labelledby="coverage-heading">
-        <h2 id="coverage-heading" className="section-heading">
-          Cross-Source Corroboration Timeline ({story.sources.length}{" "}
-          {story.sources.length === 1 ? "source" : "sources"})
-        </h2>
-        <ul className="stack-list">
-          {story.sources.map((src, index) => (
-            <li key={src.sourceId} className={`stack-row${index === 0 ? " highlighted" : ""}`}>
-              <div className="provenance-source-row">
-                <div>
-                  <a href={src.url} target="_blank" rel="noopener noreferrer" className="provenance-source-link">
-                    {src.outlet ? `${src.outlet} (via ${src.name})` : src.name} ↗
-                  </a>
-                  <span className="provenance-source-meta">
-                    [{src.roleLabel} · {src.reviewLabel} · {src.independence}]
-                  </span>
-                </div>
-                <span className="mono-kicker">
-                  {index === 0
-                    ? `First indexed ${dateTimeFormat.format(src.firstSeenAt)} UTC`
-                    : `+${src.lagMinutes} min lag`}
-                </span>
-              </div>
-            </li>
-          ))}
-        </ul>
+      <section className="slot-mb-xl" aria-labelledby="interactive-audit-heading">
+        <h2 id="interactive-audit-heading" className="section-heading">Explore the scoring signals</h2>
+        <details className="advanced-filters-disclosure smooth-disclosure">
+          <summary>Open interactive paper inspector</summary>
+          <InteractivePaperFigure initialTitle={story.title} initialSummary={story.summary} initialUrl={story.url} initialKind={leadKind} initialSources={story.sources.length || 1} editable />
+        </details>
       </section>
     </>
   );

@@ -32,9 +32,9 @@ export default async function SourcesPage() {
     <>
       <div className="feed-banner">
         <div>
-          <h1 className="feed-heading">Public Superintelligence Sources</h1>
+          <h1 className="feed-heading">Sources we index</h1>
           <p className="feed-subtitle">
-            {sources.length} open feeds across {kinds.length} source kinds ({healthyCount} healthy on last check). Zero Twitter/X dependencies. One failing feed never blocks the rest.
+            Explore {sources.length} public feeds across {kinds.length} categories. {healthyCount} were healthy on their last check. Feed listings do not establish independent corroboration.
           </p>
         </div>
         <div className="utility-group">
@@ -63,12 +63,12 @@ export default async function SourcesPage() {
                         [{s.roleLabel} · {s.reviewLabel} · {s.independence}]
                       </span>
                     </div>
-                    <span className={s.lastError ? "source-status-warn" : "source-status-ok"}>
+                    <span className={s.lastError || !s.lastOkAt ? "source-status-warn" : "source-status-ok"}>
                       {s.lastError
                         ? `Last fetch warning: ${s.lastError}`
                         : s.lastOkAt
                           ? `OK (${dateTimeFormat.format(s.lastOkAt)} UTC) · ${s.storyCount} stories`
-                          : `Configured · ${s.storyCount} stories`}
+                          : `Configured · no successful check recorded · ${s.storyCount} stories`}
                     </span>
                   </div>
                   <p className="stack-row-note">

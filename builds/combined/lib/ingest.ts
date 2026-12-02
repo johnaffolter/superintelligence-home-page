@@ -162,6 +162,7 @@ export async function ingestFeedItem(
       FROM ${schema}.story_sources ss
       JOIN ${schema}.sources src ON src.id = ss.source_id
       WHERE ss.story_id = ${storyId}
+      ORDER BY ss.first_seen_at, src.id
     `;
 
     const currentTag = tagText(storyRow.title, storyRow.summary);
@@ -171,8 +172,7 @@ export async function ingestFeedItem(
       authors: storyRow.authors,
       url: storyRow.url,
       topics: currentTag.topics,
-      sourceKinds: covRows.map((c) => c.kind),
-      sourceCount: covRows.length,
+      sourceKinds: covRows.slice(0, 1).map((c) => c.kind),
     });
 
     await tx`
@@ -231,16 +231,18 @@ export async function judgePendingStories(
           FROM ${S()}.story_sources ss
           JOIN ${S()}.sources src ON src.id = ss.source_id
           WHERE ss.story_id = s.id
-          ORDER BY src.name
+          ORDER BY ss.first_seen_at, src.id
         ),
         '{}'
       ) AS sources,
       COALESCE(
         ARRAY(
-          SELECT DISTINCT src.kind
+          SELECT src.kind
           FROM ${S()}.story_sources ss
           JOIN ${S()}.sources src ON src.id = ss.source_id
           WHERE ss.story_id = s.id
+          ORDER BY ss.first_seen_at, src.id
+          LIMIT 1
         ),
         '{}'
       ) AS source_kinds
@@ -266,7 +268,6 @@ export async function judgePendingStories(
             url: row.url,
             sources: row.sources,
             sourceKinds: row.source_kinds,
-            significanceScore: Number(row.significance_score),
           });
           await sql`
             UPDATE ${S()}.stories

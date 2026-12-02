@@ -1,3 +1,6 @@
+.story-reading-links { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin: 1rem 0; font-weight: 600; }
+.story-reading-links a { color: var(--text); text-underline-offset: 0.2em; }
+
 /*
  * Superintelligence Research & Alignment Index — Slotted Editorial & Instrumentation Stylesheet
  * Slotted Token Contract:
@@ -302,8 +305,7 @@ a:hover {
   border-bottom: 1px solid var(--border-strong);
   background: color-mix(in srgb, var(--bg) 92%, var(--surface));
   backdrop-filter: blur(10px);
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 30;
   width: 100%;
 }
@@ -410,7 +412,26 @@ a:hover {
   min-width: 0;
 }
 
+@media (max-width: 34rem) {
+  .site-header-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nav-actions {
+    grid-column: 1;
+    grid-row: 2;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .nav-primary {
+    grid-row: 3;
+  }
+}
+
 @media (min-width: 68rem) {
+  .site-header {
+    position: sticky;
+    top: 0;
+  }
   .site-header-inner {
     grid-template-columns: auto minmax(0, 1fr) auto;
     padding-top: 0;
@@ -593,6 +614,64 @@ a:hover {
   line-height: 1.62;
 }
 
+.research-methods {
+  display: grid;
+  gap: 1.5rem;
+  margin: 1.5rem 0;
+  padding: clamp(1.2rem, 3vw, 1.8rem);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.research-methods-intro h2 {
+  margin: 0.5rem 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.4rem, 2.5vw, 1.8rem);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.research-methods-intro p,
+.research-methods-list dd {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.research-methods-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.research-methods-list {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+}
+
+.research-methods-list div {
+  padding-left: 0.85rem;
+  border-left: 2px solid var(--border-strong);
+}
+
+.research-methods-list dt {
+  margin-bottom: 0.2rem;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+@media (min-width: 56rem) {
+  .research-methods {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 2.5rem;
+  }
+}
+
 .masthead-telemetry {
   margin: 0;
   max-width: 100%;
@@ -628,6 +707,11 @@ a:hover {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.telemetry-cell dd.telemetry-method {
+  font-size: clamp(0.9rem, 1.4vw, 1.1rem);
+  overflow-wrap: normal;
 }
 
 .telemetry-cell dd,
@@ -4363,9 +4447,11 @@ article.story h2 a:hover {
   .cmd-trigger-btn,
   .lens-tab,
   .taxonomy-chip,
+  .topic-pill,
+  .nav-link,
   .audit-trigger-btn,
   .perturb-chip {
-    min-height: 2.5rem;
+    min-height: 2.75rem;
   }
 
   .control-field input,
@@ -4486,6 +4572,34 @@ details[open] > summary > .disclosure-chevron,
   gap: 0.5rem;
 }
 
+.subscribe-menu > summary {
+  list-style: none;
+}
+
+.subscribe-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.subscribe-menu > summary:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.subscribe-menu[open] > summary > .disclosure-chevron {
+  transform: translateY(0.08rem) rotate(-135deg);
+}
+
+.subscribe-menu-panel {
+  width: min(19rem, calc(100vw - 2rem));
+}
+
+.subscribe-description {
+  margin: 0 0.45rem 0.4rem;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
 .share-menu-panel {
   position: absolute;
   right: 0;
@@ -4518,6 +4632,26 @@ details[open] > summary > .disclosure-chevron,
   min-height: 2.75rem;
 }
 
+.copy-link-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.5rem 0;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.copy-link-fallback input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1rem;
+}
+
 .share-menu-item {
   display: flex;
   flex-direction: column;
@@ -4542,8 +4676,88 @@ details[open] > summary > .disclosure-chevron,
   color: var(--muted);
 }
 
+.feed-jump-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 550;
+  text-underline-offset: 0.2em;
+}
+
+.feed-results-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.3rem 1rem;
+  margin: 0 0 0.5rem;
+  scroll-margin-top: 10rem;
+}
+
+.feed-results-heading h2 {
+  margin: 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 400;
+}
+
+.feed-results-heading p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
 /* Mobile: single-line swipeable lenses & domains instead of tall wrapped walls */
 @media (max-width: 44rem) {
+  .feed-banner {
+    gap: 0.8rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1.25rem;
+  }
+
+  .feed-subtitle {
+    line-height: 1.5;
+  }
+
+  .masthead-telemetry {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .telemetry-cell {
+    padding: 0.65rem 0.5rem;
+  }
+
+  .telemetry-cell dt {
+    white-space: normal;
+    overflow: visible;
+    font-size: 0.68rem;
+  }
+
+  .primary-controls-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .control-field input,
+  .control-field select {
+    font-size: 1rem;
+    min-height: 2.75rem;
+  }
+
+  .search-field {
+    grid-column: 1 / -1;
+  }
+
+  .apply-btn-cell .btn-primary {
+    min-height: 2.75rem;
+  }
+
+  .workspace-toolbar {
+    margin-bottom: 1.25rem;
+  }
   .toolbar-top-bar {
     flex-wrap: nowrap;
     flex-direction: column;
@@ -4583,8 +4797,13 @@ details[open] > summary > .disclosure-chevron,
   }
 
   .utility-group {
+    position: relative;
     justify-content: flex-end;
     padding-bottom: 0.35rem;
+  }
+
+  .subscribe-menu {
+    position: static;
   }
 
   .share-menu-panel {

@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { FEED_PRESETS, serializeFeedQuery, type FeedQuery } from "@/lib/schemas";
+import { FEED_PRESETS, serializeAtomFeedQuery, serializeFeedQuery, type FeedQuery } from "@/lib/schemas";
 import { normalizeTopicFilter, type TopicCount } from "@/lib/stories";
 import { ShareMenu } from "./share-menu";
+import { SubscribeMenu } from "./subscribe-menu";
 
 export function FeedToolbar({
   query,
@@ -15,7 +16,7 @@ export function FeedToolbar({
   const activeTopic = normalizeTopicFilter(query.topic);
   const currentHref = serializeFeedQuery(query);
   const jsonTwinHref = `/api/stories${currentHref === "/" ? "" : currentHref.slice(1)}`;
-  const atomHref = `/api/feed.atom${activeTopic ? `?topic=${encodeURIComponent(activeTopic)}` : ""}`;
+  const atomHref = serializeAtomFeedQuery({ ...query, topic: activeTopic });
 
   const hasAdvancedFilter =
     query.window !== "all" || query.evidence !== "all" || query.curation !== "all";
@@ -33,44 +34,13 @@ export function FeedToolbar({
 
   return (
     <section className="workspace-toolbar" aria-label="Feed filters and presets">
-      {/* Row 1: Editorial View Lenses + Share/Syndication Utilities */}
-      <div className="toolbar-top-bar">
-        <div className="view-lenses" role="navigation" aria-label="Named view presets">
-          {FEED_PRESETS.map((preset) => {
-            const isSelected =
-              query.preset === preset.id ||
-              (!query.preset && !hasCustomState && preset.id === "all-si");
-            return (
-              <Link
-                key={preset.id}
-                href={`/?preset=${encodeURIComponent(preset.id)}`}
-                className="lens-tab"
-                aria-current={isSelected ? "true" : undefined}
-                title={preset.description}
-              >
-                {preset.label}
-              </Link>
-            );
-          })}
-        </div>
-
-        <div className="utility-group">
-          {hasCustomState && (
-            <Link href="/" className="btn-secondary btn-small">
-              Reset
-            </Link>
-          )}
-          <ShareMenu currentHref={currentHref} jsonHref={jsonTwinHref} atomHref={atomHref} />
-        </div>
-      </div>
-
       {/* Row 2: Unclipped Primary Search + Sort + Progressive Advanced Filters (Hick's Law) */}
-      <form method="get" action="/" className="toolbar-search-zone" aria-label="Search, sort, era and rigor controls">
+      <form key={currentHref} method="get" action="/" className="toolbar-search-zone" aria-label="Search, sort, era and rigor controls">
         {activeTopic && <input type="hidden" name="topic" value={activeTopic} />}
 
         <div className="primary-controls-grid">
           <label className="control-field search-field">
-            <span className="field-caption">Search corpus, authors &amp; ontology concepts</span>
+            <span className="field-caption">Search research, authors and topics</span>
             <input
               type="search"
               name="q"
@@ -84,10 +54,10 @@ export function FeedToolbar({
             <span className="field-caption">Sort ranking</span>
             <select name="sort" defaultValue={query.sort}>
               <option value="newest">Newest first</option>
-              <option value="best">Best stories (calibrated)</option>
+              <option value="best">Best stories (heuristic)</option>
               <option value="significance">Significance (0–100)</option>
               <option value="rigor">Empirical rigor (0–100)</option>
-              <option value="sources">Most corroborated</option>
+              <option value="sources">Most indexed feeds</option>
               <option value="votes">Community votes</option>
             </select>
           </label>
@@ -126,13 +96,13 @@ export function FeedToolbar({
             </label>
 
             <label className="control-field">
-              <span className="field-caption">Evidence &amp; verification rung</span>
+              <span className="field-caption">Evidence signals (heuristic)</span>
               <select name="evidence" defaultValue={query.evidence}>
-                <option value="all">All verified in-scope ({totalMatching})</option>
+                <option value="all">All phrase-matched in-scope ({totalMatching})</option>
                 <option value="empirical">Empirical rigor (35+/100)</option>
                 <option value="safety-eval">Safety, scheming &amp; alignment evals</option>
-                <option value="multi-source">Multi-source corroborated (2+)</option>
-                <option value="formal">Machine-checked formal proof</option>
+                <option value="multi-source">Indexed in multiple feeds (2+)</option>
+                <option value="formal">Formal proof mentioned</option>
               </select>
             </label>
 
@@ -148,15 +118,31 @@ export function FeedToolbar({
         </details>
       </form>
 
+      <div className="toolbar-top-bar">
+        <details className="advanced-filters-disclosure" open={Boolean(query.preset)}>
+          <summary>Research views {query.preset ? "· preset active" : ""}</summary>
+          <nav className="view-lenses" aria-label="Named view presets">
+            {FEED_PRESETS.map((preset) => {
+              const isSelected = query.preset === preset.id || (!query.preset && !hasCustomState && preset.id === "all-si");
+              return <Link key={preset.id} href={`/?preset=${encodeURIComponent(preset.id)}`} className="lens-tab" aria-current={isSelected ? "true" : undefined} title={preset.description}>{preset.label}</Link>;
+            })}
+          </nav>
+        </details>
+        <div className="utility-group">
+          {hasCustomState && <Link href="/" className="btn-secondary btn-small">Reset</Link>}
+          <SubscribeMenu atomHref={atomHref} />
+          <ShareMenu currentHref={currentHref} jsonHref={jsonTwinHref} atomHref={atomHref} />
+        </div>
+      </div>
+
       {/* Row 3: Canonical 9-Domain Superintelligence Taxonomy Index */}
-      <nav className="taxonomy-strip" aria-label="Filter by superintelligence topic">
+      <nav className="taxonomy-strip" aria-label="Filter by superintelligence topic; counts cover the full corpus">
         <Link
           href={serializeFeedQuery({ ...query, topic: "", preset: "", page: 1 })}
           className="taxonomy-chip"
           aria-current={!activeTopic ? "true" : undefined}
         >
           <span>All domains</span>
-          <span className="taxonomy-count">{totalMatching}</span>
         </Link>
         {topicCounts.map((t) => {
           const isCurrent = activeTopic === t.id;

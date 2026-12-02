@@ -98,24 +98,21 @@ function extractNearbyScore(
   len: number,
   unit?: "percent" | "time",
 ): { value: number; unit: "%" | "hours"; raw: string } | null {
-  const start = Math.max(0, idx - 70);
-  const win = text.slice(start, idx + len + 70);
-  const rel = idx - start;
-
+  const before = text.slice(Math.max(0, idx - 55), idx);
+  const after = text.slice(idx + len, idx + len + 55);
   if (unit === "time") {
-    const matches = [...win.matchAll(/(\d+(?:\.\d+)?)\s*-?\s*(hours?|hrs?|minutes?|mins?|days?)\b/gi)];
-    if (matches.length === 0) return null;
-    const best = matches.sort((a, b) => Math.abs((a.index ?? 0) - rel) - Math.abs((b.index ?? 0) - rel))[0];
-    const n = Number(best[1]);
-    const u = best[2].toLowerCase();
+    const match = before.match(/(\d+(?:\.\d+)?)\s*-?\s*(hours?|hrs?|minutes?|mins?|days?)\s+(?:autonomous\s+)?(?:task\s+)?$/i)
+      ?? after.match(/^\s*(?:of|:|=)\s*(\d+(?:\.\d+)?)\s*-?\s*(hours?|hrs?|minutes?|mins?|days?)\b/i);
+    if (!match) return null;
+    const n = Number(match[1]);
+    const u = match[2].toLowerCase();
     const hours = u.startsWith("min") ? n / 60 : u.startsWith("day") ? n * 24 : n;
-    return { value: Number(hours.toFixed(2)), unit: "hours", raw: best[0] };
+    return { value: Number(hours.toFixed(2)), unit: "hours", raw: `${match[1]} ${match[2]}` };
   }
-
-  const matches = [...win.matchAll(/(\d{1,3}(?:\.\d+)?)\s?(%|percent\b)/gi)].filter((m) => Number(m[1]) <= 100);
-  if (matches.length === 0) return null;
-  const best = matches.sort((a, b) => Math.abs((a.index ?? 0) - rel) - Math.abs((b.index ?? 0) - rel))[0];
-  return { value: Number(best[1]), unit: "%", raw: best[0] };
+  const match = before.match(/(\d{1,3}(?:\.\d+)?)\s*(%|percent)\s+(?:on|in|at)\s*$/i)
+    ?? after.match(/^\s*(?:\(\s*|(?:score(?:d)?|of|:|=)\s*)(\d{1,3}(?:\.\d+)?)\s*(%|percent\b)/i);
+  if (!match || Number(match[1]) > 100) return null;
+  return { value: Number(match[1]), unit: "%", raw: `${match[1]}${match[2]}` };
 }
 
 export function detectBenchmarks(text: string): BenchmarkHit[] {
@@ -176,12 +173,6 @@ export function analyzeStory(opts: {
     evidence = { id: "peer-reviewed", label: "Peer-reviewed conference/journal paper", points: 16, kinds: ["papers"] };
   }
   add(evidence.points, "Evidence tier", evidence.label);
-
-  // 2. Cross-source independent corroboration (up to 21 pts)
-  const nSources = Math.max(1, Math.trunc(opts.sourceCount ?? 1));
-  if (nSources > 1) {
-    add(Math.min(21, (nSources - 1) * 7), "Cross-source coverage", `Corroborated across ${nSources} independent sources`);
-  }
 
   // 3. Kind of update (up to 14 pts)
   const matchedType =
@@ -307,8 +298,7 @@ export function deterministicScoreFromSignals(opts: {
   return Math.min(9.9, Math.max(4.5, Math.round(raw * 10) / 10));
 }
 
-// Calibrated 0–100 composite Best-Story score combining judge rating, significance, empirical rigor,
-// multi-source corroboration, and hype discount without penalizing historical era.
+// Heuristic composite; feed counts do not establish independent corroboration.
 export function computeBestStoryScore(opts: {
   aiScore: number | null;
   significanceScore: number;
@@ -316,11 +306,9 @@ export function computeBestStoryScore(opts: {
   hypeScore: number;
   sourceCount: number;
 }): number {
-  const judge = opts.aiScore ?? 7.8;
-  const judgePts = Math.max(0, Math.min(44, ((judge - 4.0) / 6.0) * 44));
+  const judgePts = opts.aiScore === null ? 0 : Math.max(0, Math.min(44, ((opts.aiScore - 4.0) / 6.0) * 44));
   const sigPts = (opts.significanceScore / 100) * 32;
   const rigorPts = (opts.rigorScore / 100) * 14;
-  const corrPts = Math.min(10, Math.max(0, opts.sourceCount - 1) * 4);
   const hypePen = opts.hypeScore >= 30 ? ((opts.hypeScore - 25) / 75) * 18 : 0;
-  return Math.max(0, Math.min(100, Math.round(judgePts + sigPts + rigorPts + corrPts - hypePen)));
+  return Math.max(0, Math.min(100, Math.round(judgePts + sigPts + rigorPts - hypePen)));
 }

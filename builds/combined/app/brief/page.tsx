@@ -20,9 +20,9 @@ export default async function BriefPage() {
     <>
       <div className="feed-banner">
         <div>
-          <h1 className="feed-heading">Executive Intelligence Brief</h1>
+          <h1 className="feed-heading">Research brief</h1>
           <p className="feed-subtitle">
-            Structured synthesis of top landmark developments, 14-day topic velocity, single-source high-significance finds, and benchmark signals.
+            Explore notable research across the index and recent shifts in topic activity. Rankings and extracted mentions are heuristic; check the original sources before drawing conclusions.
           </p>
         </div>
         <div className="utility-group">
@@ -35,29 +35,11 @@ export default async function BriefPage() {
         </div>
       </div>
 
-      <section className="panel-grid" aria-label="Key metrics">
-        <div className="stat-card">
-          <div className="stat-value">{brief.totals.storiesThisWeek}</div>
-          <div className="stat-label">Stories in past {brief.windowDays} days</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-value">{brief.totals.activeSources}</div>
-          <div className="stat-label">Contributing public sources</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-value">{brief.totals.multiSourceCount}</div>
-          <div className="stat-label">Multi-source corroborated stories</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-value">{brief.totals.avgSignificance}/100</div>
-          <div className="stat-label">Mean deterministic significance</div>
-        </div>
-      </section>
-
       <section aria-labelledby="landmarks-heading">
         <h2 id="landmarks-heading" className="section-heading">
-          Landmark Developments
+            Notable research across the index
         </h2>
+        <p className="section-lede">Selected from the full index by heuristic significance, not independently verified importance. Publication dates may be older.</p>
         {brief.landmarks.length === 0 ? (
           <p className="empty-state">No stories available yet.</p>
         ) : (
@@ -67,18 +49,16 @@ export default async function BriefPage() {
                 <div className="stack-row-head">
                   <span className="sig-badge landmark">Significance {item.significanceScore}/100</span>
                   <span className="stack-row-meta">
-                    {item.sourceCount} {item.sourceCount === 1 ? "source" : "sources"} ·{" "}
+                    {item.sourceCount} indexed {item.sourceCount === 1 ? "feed" : "feeds"} ·{" "}
                     {dateFormat.format(new Date(item.publishedAt))}
                   </span>
                 </div>
                 <h3 className="stack-row-title">
-                  <a href={item.url} target="_blank" rel="noopener noreferrer">
-                    {item.title}
-                  </a>
+                  <Link href={`/stories/${item.id}`}>{item.title}</Link>
                 </h3>
                 <div className="stack-row-foot">
                   <span>{item.topics.join(" · ")}</span>
-                  <Link href={`/stories/${item.id}`}>Provenance →</Link>
+                  <a href={item.url} target="_blank" rel="noopener noreferrer">Open source ↗</a>
                 </div>
               </li>
             ))}
@@ -86,10 +66,22 @@ export default async function BriefPage() {
         )}
       </section>
 
+      <details className="advanced-filters-disclosure">
+        <summary>Index totals and recent count</summary>
+        <p className="field-hint">The recent story count uses the stated period; the other totals and average score cover the full index. They do not establish corroboration or research progress.</p>
+        <section className="panel-grid" aria-label="Index totals">
+          <div className="stat-card"><div className="stat-value">{brief.totals.storiesThisWeek}</div><div className="stat-label">Stories in past {brief.windowDays} days</div></div>
+          <div className="stat-card"><div className="stat-value">{brief.totals.activeSources}</div><div className="stat-label">Contributing feeds</div></div>
+          <div className="stat-card"><div className="stat-value">{brief.totals.multiSourceCount}</div><div className="stat-label">Stories indexed in multiple feeds</div></div>
+          <div className="stat-card"><div className="stat-value">{brief.totals.avgSignificance}/100</div><div className="stat-label">Mean heuristic significance</div></div>
+        </section>
+      </details>
+
       <section aria-labelledby="velocity-heading">
         <h2 id="velocity-heading" className="section-heading">
-          Superintelligence Topic Activity ({brief.windowDays}-day window vs. prior period)
+          Topic activity ({brief.windowDays}-day window vs. prior period)
         </h2>
+        <p className="section-lede">Counts reflect indexed entries and phrase matches, not research progress or the importance of a topic.</p>
         <div className="panel-grid">
           {brief.topicVelocity.map((t) => (
             <Link
@@ -114,10 +106,10 @@ export default async function BriefPage() {
       <div className="panel-grid">
         <section className="panel-card" aria-labelledby="singles-heading">
           <h2 id="singles-heading" className="panel-card-heading">
-            Single-Source High-Significance Finds
+            Higher-scoring items indexed by one feed
           </h2>
           <p className="panel-card-lede">
-            High-scoring technical posts or papers that only a single source covered—often overlooked by mainstream aggregators.
+            Higher-scoring items indexed by one feed. A single indexed feed does not mean the work was not covered elsewhere.
           </p>
           <ul className="stack-list">
             {brief.singleSourceFinds.map((s) => (
@@ -135,13 +127,13 @@ export default async function BriefPage() {
 
         <section className="panel-card" aria-labelledby="bench-heading">
           <h2 id="bench-heading" className="panel-card-heading">
-            Tracked Evaluation Benchmarks
+            Detected benchmark mentions
           </h2>
           <p className="panel-card-lede">
-            Frontier capability and safety benchmarks cited in recent stories, with extracted numeric or time-horizon scores.
+            Benchmark names and nearby numbers detected in up to 120 of the newest indexed stories, regardless of date. These matches may be inaccurate or unrelated; check the original source.
           </p>
           {brief.benchmarkMentions.length === 0 ? (
-            <p className="stack-row-note">No benchmark citations in current window.</p>
+            <p className="stack-row-note">No benchmark mentions detected in the sampled stories.</p>
           ) : (
             <ul className="stack-list">
               {brief.benchmarkMentions.map((b) => (

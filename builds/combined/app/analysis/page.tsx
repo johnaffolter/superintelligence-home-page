@@ -28,26 +28,26 @@ const TAB_SPECS: { id: AnalysisTab; idx: string; label: string; sub: string }[] 
   {
     id: "sim-loop",
     idx: "01",
-    label: "SIM Outer-Loop Harness",
-    sub: "Frozen policy · Memory ledger · Sealed holdouts",
+    label: "Evaluation harness",
+    sub: "How changes are checked",
   },
   {
     id: "worked-examples",
     idx: "02",
-    label: "Worked Paper & Noise Cases",
-    sub: "10 canonical calibrations & interactive spans",
+    label: "Worked examples",
+    sub: "Research and out-of-scope cases",
   },
   {
     id: "live-inspector",
     idx: "03",
-    label: "Interactive Rigor Figure",
-    sub: "Token attribution · Negations · Perturbations",
+    label: "Inspect a paper",
+    sub: "Explore matched scoring signals",
   },
   {
     id: "forensics",
     idx: "04",
-    label: "Bake-Off Architecture",
-    sub: "Build A + Build B empirical synthesis",
+    label: "Build comparison",
+    sub: "Lessons from both versions",
   },
 ];
 
@@ -95,14 +95,9 @@ export default async function AnalysisLabPage({
             <span className="atlas-divider-dot" aria-hidden="true">/</span>
             <span className="editorial-section-meta">Reproducible · URL-Stateful · JSON Twin</span>
           </div>
-          <h1 className="feed-heading">Analysis, Paper Rigor &amp; Self-Improvement Memory Lab</h1>
+          <h1 className="feed-heading">Explore how scoring works</h1>
           <p className="feed-subtitle">
-            Improve the evaluation harness first under a frozen policy, record both retained and rejected edits in Self-Improvement Memory (
-            <span className="math-sym">
-              <i>M</i>
-              <sub>t</sub>
-            </span>
-            ), isolate sealed holdout families outside the loop, and inspect every paper&apos;s inline feature attributions.
+            Inspect worked examples, scoring signals, and the evaluation harness. These public regression examples are not a sealed evaluation or proof of generalization.
           </p>
         </div>
 
@@ -136,7 +131,11 @@ export default async function AnalysisLabPage({
       </nav>
 
       {q.tab === "sim-loop" && (
-        <section aria-labelledby="sim-heading">
+        <section aria-labelledby="harness-intro-heading">
+          <h2 id="harness-intro-heading" className="section-heading">How the assessment is tested</h2>
+          <p className="section-lede">The harness checks changes against public examples. Start with the <Link href={serializeAnalysisLabQuery({ ...q, tab: "worked-examples" })}>worked examples</Link> or <Link href={serializeAnalysisLabQuery({ ...q, tab: "live-inspector" })}>inspect a paper</Link>; the detailed development history is optional.</p>
+          <details className="advanced-filters-disclosure" open={raw.track !== undefined || raw.round !== undefined || raw.tab !== undefined}>
+            <summary>Explore the advanced evaluation harness and decoder replay</summary>
           <div className="workspace-toolbar slot-mb-lg">
             <div className="toolbar-top-bar">
               <div className="view-lenses" role="group" aria-label="Select SIM outer-loop domain track">
@@ -233,7 +232,7 @@ export default async function AnalysisLabPage({
                   <sub>t</sub>
                 </strong>
                 <span className="sim-node-sub">
-                  Records root cause, decisive signal trace, predicted vs. observed deltas, and rejected candidates—strictly isolated from sealed holdouts.
+                  Records root cause, signal trace, predicted vs. observed deltas, and rejected candidates. The cases are public and not independently sealed.
                 </span>
               </div>
             </div>
@@ -315,7 +314,7 @@ export default async function AnalysisLabPage({
             <section className="panel-card" aria-labelledby="holdout-heading">
               <span className="mono-kicker brass-dot">GOODHART CONTAINMENT</span>
               <h3 id="holdout-heading" className="holdout-card-heading">
-                Sealed Held-Out Generalization (Outside Loop &amp; <i>M</i>
+                Public Regression Examples (not a sealed holdout; <i>M</i>
                 <sub>t</sub>)
               </h3>
               <p className="holdout-rule-copy">{simReport.sealedHoldoutSummary.isolationRule}</p>
@@ -331,7 +330,7 @@ export default async function AnalysisLabPage({
                     className="slot-progress soft"
                     value={simReport.sealedHoldoutSummary.baselinePct}
                     max={100}
-                    aria-label="Baseline harness sealed holdout score"
+                    aria-label="Baseline harness public regression score"
                   />
                 </div>
                 <div className="waterfall-row">
@@ -343,7 +342,7 @@ export default async function AnalysisLabPage({
                     className="slot-progress"
                     value={simReport.sealedHoldoutSummary.retainedPct}
                     max={100}
-                    aria-label="Retained unified harness sealed holdout score"
+                    aria-label="Retained unified harness public regression score"
                   />
                 </div>
               </div>
@@ -413,7 +412,7 @@ export default async function AnalysisLabPage({
           {q.track === "si-curation" && (
             <>
               <h3 className="section-heading">
-                Live Evolve vs. Sealed Holdout Execution Trace (<i>H</i>
+                Public Regression Execution Trace (<i>H</i>
                 <sub>0</sub> Build A vs. <i>H</i>
                 <sub>3</sub> Unified)
               </h3>
@@ -434,7 +433,7 @@ export default async function AnalysisLabPage({
                       return (
                         <tr key={c.id}>
                           <td>
-                            <span className={c.split === "sealed-holdout" ? "landmark-seal" : "era-seal"}>{c.split}</span>
+                            <span className={c.split === "sealed-holdout" ? "landmark-seal" : "era-seal"}>{c.split === "sealed-holdout" ? "public regression" : c.split}</span>
                             <div className="bench-family-sub">
                               {c.family} ({c.publishedYear})
                             </div>
@@ -462,6 +461,7 @@ export default async function AnalysisLabPage({
               </div>
             </>
           )}
+          </details>
         </section>
       )}
 
@@ -548,7 +548,7 @@ export default async function AnalysisLabPage({
               Empirical Bake-Off Forensics: Build A (Matt) vs. Build B (John) → Combined Engine
             </h2>
             <p className="forensics-lede">
-              Every subsystem below was evaluated against shared acceptance tests and adversarial arXiv edge cases—retaining Build A&apos;s clean editorial restraint and calibrated 8.0+ auditability alongside Build B&apos;s hierarchical ontology, 8-family rigor detector, and negation-aware verification.
+              The comparisons below describe shared acceptance tests and public examples. The scores and heuristics are not empirically calibrated or independently verified.
             </p>
           </div>
 

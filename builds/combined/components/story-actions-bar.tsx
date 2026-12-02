@@ -9,6 +9,7 @@ interface StoryActionsBarProps {
   initialVotes: number;
   initialVoted: boolean;
   initialSaved: boolean;
+  showProvenanceLink?: boolean;
 }
 
 /**
@@ -23,6 +24,7 @@ export function StoryActionsBar({
   initialVotes,
   initialVoted,
   initialSaved,
+  showProvenanceLink = true,
 }: StoryActionsBarProps) {
   const [votes, setVotes] = useState(initialVotes);
   const [voted, setVoted] = useState(initialVoted);
@@ -150,9 +152,9 @@ export function StoryActionsBar({
           </form>
         </div>
 
-        <Link href={`/stories/${storyId}?returnTo=${encodeURIComponent(returnTo)}`} className="provenance-link">
+        {showProvenanceLink && <Link href={`/stories/${storyId}?returnTo=${encodeURIComponent(returnTo)}`} className="provenance-link">
           Full provenance →
-        </Link>
+        </Link>}
       </div>
 
       {feedback && (

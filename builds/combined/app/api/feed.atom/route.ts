@@ -1,9 +1,10 @@
+import { parseFeedQuery } from "@/lib/schemas";
 import { buildAtomFeedXml } from "@/lib/stories";
 
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
-  const topic = url.searchParams.get("topic") ?? "";
-  const xml = await buildAtomFeedXml(url.origin, topic);
+  const query = parseFeedQuery(Object.fromEntries(url.searchParams));
+  const xml = await buildAtomFeedXml(url.origin, query);
 
   return new Response(xml, {
     status: 200,

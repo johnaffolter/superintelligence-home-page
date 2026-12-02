@@ -59,7 +59,7 @@ export function splitSentences(text: string): string[] {
 const NEGATOR_WORD_RE = /^(?:not|no|without|never|neither|nor|cannot|none)$|n't$/;
 const CLAUSE_BOUNDARY_RE = /[,;:()[\]]|\b(?:and|but|while|whereas|although|though|yet|however)\b/gi;
 
-function isNegatedAt(text: string, index: number, phrase = "", from = 0): boolean {
+export function isNegatedAt(text: string, index: number, phrase = "", from = 0): boolean {
   let pre = text.slice(from, index);
   const cuts = [...pre.matchAll(CLAUSE_BOUNDARY_RE)];
   if (cuts.length > 0) {
@@ -293,16 +293,10 @@ function hasLiveClaim(sentence: string): boolean {
 
 function extractClaimChecks(sentences: string[]): ClaimCheck[] {
   const out: ClaimCheck[] = [];
-  sentences.forEach((s, i) => {
+  sentences.forEach((s) => {
     if (!hasLiveClaim(s)) return;
     const ownMarkers = evaluateSentenceMarkers(s).found;
-    const nearMarkers = [
-      ...new Set(
-        [s, sentences[i - 1], sentences[i + 1]]
-          .filter(Boolean)
-          .flatMap((x) => evaluateSentenceMarkers(x).found.map((m) => m.label)),
-      ),
-    ];
+    const nearMarkers = ownMarkers.map((m) => m.label);
     const isBacked =
       ownMarkers.length >= 2 && ownMarkers.some((m) => QUANTITATIVE_MARKER_IDS.has(m.id));
     out.push({
@@ -331,19 +325,16 @@ const FORMAL_FIDELITY_GAP_RE =
   /\b(weaker (?:than|statement|claim|result)s?|does not (?:correspond|match)|doesn'?t (?:correspond|match)|mistranslat\w*|not semantically faithful|fidelity gap|different (?:theorem|statement) than claimed|less strong)\b/i;
 
 export function detectFormalProof(text: string): FormalProofSignal {
-  const direct = text.match(FORMAL_DIRECT_RE)?.[0] ?? null;
-  let contextual: string | null = null;
-  if (!direct) {
-    for (const m of text.matchAll(FORMAL_CONTEXTUAL_RE)) {
-      const idx = m.index ?? 0;
-      const win = text.slice(Math.max(0, idx - 80), idx + m[0].length + 80);
-      if (FORMAL_MATH_CONTEXT_RE.test(win) || FORMAL_REFERENCE_RE.test(win)) {
-        contextual = m[0];
-        break;
-      }
-    }
-  }
-  const anchor = direct ?? contextual;
+  const sentences = splitSentences(text);
+  const liveMatch = (sentence: string, pattern: RegExp) => {
+    const matches = sentence.matchAll(new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`));
+    return [...matches].find((m) => !isNegatedAt(sentence, m.index ?? 0, m[0]));
+  };
+  const anchorSentence = sentences.find((sentence) =>
+    liveMatch(sentence, FORMAL_DIRECT_RE) ||
+    (liveMatch(sentence, FORMAL_CONTEXTUAL_RE) && FORMAL_MATH_CONTEXT_RE.test(sentence)),
+  );
+  const anchor = anchorSentence && (liveMatch(anchorSentence, FORMAL_DIRECT_RE)?.[0] ?? liveMatch(anchorSentence, FORMAL_CONTEXTUAL_RE)?.[0]);
   if (!anchor) {
     return {
       rungId: "none",
@@ -355,11 +346,11 @@ export function detectFormalProof(text: string): FormalProofSignal {
   }
 
   const matched = [anchor];
-  const refMatch = text.match(FORMAL_REFERENCE_RE);
+  const refMatch = liveMatch(anchorSentence!, FORMAL_REFERENCE_RE);
   if (refMatch) matched.push(refMatch[0]);
-  const outMatch = text.match(FORMAL_OUTSIDE_RE);
+  const outMatch = liveMatch(anchorSentence!, FORMAL_OUTSIDE_RE);
   if (outMatch) matched.push(outMatch[0]);
-  const gapMatch = text.match(FORMAL_FIDELITY_GAP_RE);
+  const gapMatch = anchorSentence!.match(FORMAL_FIDELITY_GAP_RE);
   if (gapMatch) matched.push(gapMatch[0]);
   const fidelityGap = Boolean(gapMatch);
 
@@ -367,8 +358,8 @@ export function detectFormalProof(text: string): FormalProofSignal {
     return {
       rungId: "outside-checked",
       label: fidelityGap
-        ? "Externally audited formalization (audit flagged statement fidelity gap)"
-        : "Independently audited machine-checked proof",
+        ? "Text claims external audit with a statement fidelity gap"
+        : "Text claims an independent audit of a formal proof",
       points: 7,
       fidelityGap,
       matched,
@@ -378,8 +369,8 @@ export function detectFormalProof(text: string): FormalProofSignal {
     return {
       rungId: "statement-checked",
       label: fidelityGap
-        ? "Statement-checked formalization (reports prose-to-formal fidelity gap)"
-        : "Formal statement verified against reference kernel/axioms",
+        ? "Text reports a formal statement fidelity gap"
+        : "Text claims a reference or axiom check",
       points: 5,
       fidelityGap,
       matched,

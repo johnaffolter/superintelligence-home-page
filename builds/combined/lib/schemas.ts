@@ -92,7 +92,7 @@ export const FEED_PRESETS: FeedPreset[] = [
   {
     id: "best-stories",
     label: "Best Stories",
-    description: "Highest calibrated composite of judge rating, deterministic significance, empirical rigor & corroboration",
+    description: "Heuristic composite of available assessment, significance and rigor; feed counts do not add points",
     query: { topic: "", q: "", sort: "best", window: "all", curation: "high-signal", evidence: "all" },
   },
   {
@@ -160,6 +160,11 @@ export function serializeFeedQuery(query: Partial<FeedQuery>): string {
   return qs ? `/?${qs}` : "/";
 }
 
+export function serializeAtomFeedQuery(query: FeedQuery): string {
+  const href = serializeFeedQuery({ ...query, preset: "", page: 1 });
+  return `/api/feed.atom${href === "/" ? "" : href.slice(1)}`;
+}
+
 // URL-state schema for `/analysis` (SIM Outer-Loop Lab + Worked Paper Examples + Live Inspector + Bake-Off Forensics)
 export const ANALYSIS_TABS = ["sim-loop", "worked-examples", "live-inspector", "forensics"] as const;
 export type AnalysisTab = (typeof ANALYSIS_TABS)[number];
@@ -225,7 +230,7 @@ export const SimMemoryEntrySchema = z.object({
   round: z.number().int().min(0),
   harnessId: z.string(),
   checkpointOrPolicy: z.string(),
-  benchmarkSplit: z.literal("evolve-set (sealed holdout excluded)"),
+  benchmarkSplit: z.literal("public evolve fixtures"),
   rootCause: z.string(),
   decisiveSignalTrace: z.string(),
   candidatesEvaluated: z.array(SimCandidateSchema),
