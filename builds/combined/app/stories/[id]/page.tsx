@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { safeFeedReturn } from "@/lib/feed-return";
 import { SourceKindSchema } from "@/lib/schemas";
 import { getStoryById } from "@/lib/stories";
+import { cleanDisplaySummary } from "@/lib/text";
 
 const dateTimeFormat = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -86,6 +87,9 @@ export default async function StoryProvenancePage({
         </h1>
 
         {story.authors && <p className="provenance-authors">Authors: {story.authors}</p>}
+        {cleanDisplaySummary(story.summary).text && (
+          <p className="story-summary">{cleanDisplaySummary(story.summary).text}</p>
+        )}
 
         {story.aiScore !== null && (
           <div className="ai-assessment slot-mt-sm">

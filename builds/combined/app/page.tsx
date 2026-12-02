@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { DeepResearchProgress } from "@/components/deep-research-progress-clean";
 import { FeedToolbar } from "@/components/feed-toolbar";
 import { InteractiveSiAtlas } from "@/components/interactive-si-atlas";
 import { ResearchMethods } from "@/components/research-methods";
@@ -20,14 +19,7 @@ export default async function HomePage({
   const query = parseFeedQuery(rawParams);
   const user = await getCurrentUser().catch(() => null);
 
-  const {
-    stories,
-    hasMore,
-    totalMatching,
-    topicCounts,
-    activeSourceCount,
-    activeKindCount,
-  } = await listStories(query, user?.id);
+  const { stories, hasMore, totalMatching, topicCounts } = await listStories(query, user?.id);
 
   const activeTopicId = normalizeTopicFilter(query.topic);
   const activeTopicLabel = activeTopicId ? TOPIC_LABEL_BY_ID.get(activeTopicId) : null;
@@ -56,46 +48,10 @@ export default async function HomePage({
           <a href="#results" className="feed-jump-link">Jump to results ↓</a>
         </div>
 
-        <dl className="masthead-telemetry" aria-label="Live corpus telemetry">
-          <div className="telemetry-cell">
-            <dt>Public feeds</dt>
-            <dd>{activeSourceCount}</dd>
-          </div>
-          <div className="telemetry-cell">
-            <dt>Source classes</dt>
-            <dd>{activeKindCount}</dd>
-          </div>
-          <div className="telemetry-cell">
-            <dt>Matching stories</dt>
-            <dd>{totalMatching}</dd>
-          </div>
-          <div className="telemetry-cell">
-            <dt>Scoring method</dt>
-            <dd className="telemetry-method">Heuristic</dd>
-          </div>
-        </dl>
       </div>
 
-      <section aria-labelledby="research-progress-preview">
-        <div className="feed-results-heading">
-          <h2 id="research-progress-preview">Deep research progress preview</h2>
-          <p>
-            Empty-state preview only; no research job has started. Reference: {" "}
-            <a href="https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html">
-              Scaling Monosemanticity
-            </a>.
-          </p>
-        </div>
-        <DeepResearchProgress question="Scaling Monosemanticity" status="idle" sources={[]} sections={[]} />
-      </section>
-
-      {/* Clean Progressive-Disclosure Research Workspace Toolbar */}
       <FeedToolbar query={query} topicCounts={topicCounts} totalMatching={totalMatching} />
-
-      <ResearchMethods />
-
-      {/* Anthropic-Style Interactive Multi-Level Field Guide & Sacred-Geometry Emblem Explorer */}
-      <InteractiveSiAtlas topicCounts={topicCounts} defaultCollapsed />
+      <p className="section-lede">Scores and topic matches are heuristic signals, not verification. Check the original source. <Link href="/review">How stories are assessed →</Link></p>
 
       {/* Feed Corpus */}
       <div id="results" className="feed-results-heading">
@@ -156,6 +112,9 @@ export default async function HomePage({
           )}
         </nav>
       )}
+
+      <InteractiveSiAtlas topicCounts={topicCounts} defaultCollapsed />
+      <ResearchMethods />
     </>
   );
 }

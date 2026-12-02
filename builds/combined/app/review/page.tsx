@@ -31,7 +31,7 @@ export default async function ReviewPage({
         <div>
           <h1 className="feed-heading">How Stories Are Chosen</h1>
           <p className="feed-subtitle">
-            Public audit ledger combining Build A&apos;s transparency ledger and 2015–present archive backfill tracker with Build B&apos;s deterministic 0–100 significance, 8-marker empirical rigor, and 3-tier assessment cascade.
+            Search the audit ledger to see which stories were included or filtered. Scores and topic matches are heuristics, not independent verification; older assessments may use earlier rules.
           </p>
         </div>
         <Link href="/analysis" className="btn-secondary">

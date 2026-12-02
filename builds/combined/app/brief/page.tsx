@@ -20,9 +20,9 @@ export default async function BriefPage() {
     <>
       <div className="feed-banner">
         <div>
-          <h1 className="feed-heading">Executive Intelligence Brief</h1>
+          <h1 className="feed-heading">Research brief</h1>
           <p className="feed-subtitle">
-            Heuristic summaries of topic activity, indexed feeds and benchmark mentions. Legacy scores may reflect earlier rules; indexing does not establish independent corroboration.
+            Explore recent research and shifts in topic activity. Rankings and extracted mentions are heuristic; check the original sources before drawing conclusions.
           </p>
         </div>
         <div className="utility-group">
@@ -56,7 +56,7 @@ export default async function BriefPage() {
 
       <section aria-labelledby="landmarks-heading">
         <h2 id="landmarks-heading" className="section-heading">
-          Landmark Developments
+            Recent research to explore
         </h2>
         {brief.landmarks.length === 0 ? (
           <p className="empty-state">No stories available yet.</p>
@@ -67,7 +67,7 @@ export default async function BriefPage() {
                 <div className="stack-row-head">
                   <span className="sig-badge landmark">Significance {item.significanceScore}/100</span>
                   <span className="stack-row-meta">
-                    {item.sourceCount} {item.sourceCount === 1 ? "source" : "sources"} ·{" "}
+                    {item.sourceCount} indexed {item.sourceCount === 1 ? "feed" : "feeds"} ·{" "}
                     {dateFormat.format(new Date(item.publishedAt))}
                   </span>
                 </div>
@@ -117,7 +117,7 @@ export default async function BriefPage() {
             Single-Source High-Significance Finds
           </h2>
           <p className="panel-card-lede">
-            High-scoring technical posts or papers that only a single source covered—often overlooked by mainstream aggregators.
+            Higher-scoring items indexed by one feed. A single indexed feed does not mean the work was not covered elsewhere.
           </p>
           <ul className="stack-list">
             {brief.singleSourceFinds.map((s) => (
@@ -138,7 +138,7 @@ export default async function BriefPage() {
             Tracked Evaluation Benchmarks
           </h2>
           <p className="panel-card-lede">
-            Frontier capability and safety benchmarks cited in recent stories, with extracted numeric or time-horizon scores.
+            Benchmark names and nearby numbers detected in recent stories. These matches may be inaccurate or unrelated; check the original source.
           </p>
           {brief.benchmarkMentions.length === 0 ? (
             <p className="stack-row-note">No benchmark citations in current window.</p>

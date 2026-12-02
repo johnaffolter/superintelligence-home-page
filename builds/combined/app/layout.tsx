@@ -58,7 +58,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </main>
         <footer className="site-footer">
           <div className="site-footer-inner">
-            <span>Open research feeds only. No Twitter/X. Every tag and score is explained.</span>
+            <span>Discover research, examine the signals, and read the original sources.</span>
             <div className="footer-links">
               <Link href="/analysis">Lab</Link>
               <Link href="/review">Method</Link>

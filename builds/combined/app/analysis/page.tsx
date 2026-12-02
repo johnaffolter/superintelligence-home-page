@@ -28,26 +28,26 @@ const TAB_SPECS: { id: AnalysisTab; idx: string; label: string; sub: string }[] 
   {
     id: "sim-loop",
     idx: "01",
-    label: "SIM Outer-Loop Harness",
-    sub: "Policy · Memory ledger · Public regression cases",
+    label: "Evaluation harness",
+    sub: "How changes are checked",
   },
   {
     id: "worked-examples",
     idx: "02",
-    label: "Worked Paper & Noise Cases",
-    sub: "10 worked examples & interactive spans",
+    label: "Worked examples",
+    sub: "Research and out-of-scope cases",
   },
   {
     id: "live-inspector",
     idx: "03",
-    label: "Interactive Rigor Figure",
-    sub: "Token attribution · Negations · Perturbations",
+    label: "Inspect a paper",
+    sub: "Explore matched scoring signals",
   },
   {
     id: "forensics",
     idx: "04",
-    label: "Bake-Off Architecture",
-    sub: "Build A + Build B empirical synthesis",
+    label: "Build comparison",
+    sub: "Lessons from both versions",
   },
 ];
 
@@ -95,14 +95,9 @@ export default async function AnalysisLabPage({
             <span className="atlas-divider-dot" aria-hidden="true">/</span>
             <span className="editorial-section-meta">Reproducible · URL-Stateful · JSON Twin</span>
           </div>
-          <h1 className="feed-heading">Analysis, Paper Rigor &amp; Self-Improvement Memory Lab</h1>
+          <h1 className="feed-heading">Explore how scoring works</h1>
           <p className="feed-subtitle">
-            Improve the evaluation harness first under a frozen policy, record both retained and rejected edits in Self-Improvement Memory (
-            <span className="math-sym">
-              <i>M</i>
-              <sub>t</sub>
-            </span>
-            ), and inspect heuristic feature attributions. The example cases are public regression fixtures, not a sealed evaluation or evidence of generalization.
+            Inspect worked examples, scoring signals, and the evaluation harness. These public regression examples are not a sealed evaluation or proof of generalization.
           </p>
         </div>
 
