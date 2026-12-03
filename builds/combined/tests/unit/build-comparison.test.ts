@@ -34,6 +34,9 @@ test("spend settings clamp out-of-range env values", () => {
 
 test("review consensus needs a quorum and off-topic removes from scope", () => {
   assert.equal(decideConsensus({ confirm: 2, overrated: 0, underrated: 0, off_topic: 0 }), null);
+  assert.equal(decideConsensus({ confirm: 2, overrated: 1, underrated: 0, off_topic: 0 }), null);
+  assert.equal(decideConsensus({ confirm: 3, overrated: 2, underrated: 1, off_topic: 0 }), null);
+  assert.equal(decideConsensus({ confirm: 3, overrated: 1, underrated: 1, off_topic: 0 }), "confirm");
   assert.equal(decideConsensus({ confirm: 0, overrated: 0, underrated: 0, off_topic: 3 }), "off_topic");
   assert.equal(applyConsensus(70, "off_topic").inScope, false);
 });

@@ -16,6 +16,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       : redirectTo(request, "/signin");
   }
 
+  if (user.tier !== "reviewer") {
+    return NextResponse.json({ error: "Live verdicts require an approved reviewer account." }, { status: 403 });
+  }
+
   const isJson = request.headers.get("content-type")?.includes("application/json");
   const raw: Record<string, unknown> = isJson
     ? ((await request.json().catch(() => ({}))) as Record<string, unknown>)

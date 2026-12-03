@@ -138,7 +138,7 @@ export async function destroyCurrentSession(): Promise<void> {
 
 export type RegisterResult =
   | { ok: true; userId: string; username: string }
-  | { ok: false; code: "username" | "password" | "taken" | "email" | "email_taken"; message: string };
+  | { ok: false; code: "username" | "password" | "taken" | "email"; message: string };
 
 export async function registerUser(opts: {
   username: string;
@@ -160,19 +160,17 @@ export async function registerUser(opts: {
   const passwordHash = await hashPassword(opts.password);
 
   try {
+    // Email is an anti-abuse input, not a verified account identifier.
     const [row] = await sql<{ id: string; username: string }[]>`
-      INSERT INTO ${S()}.users (username, email, password_hash, signup_ip_hash)
-      VALUES (${username}, ${parsedEmail.data}, ${passwordHash}, ${opts.ipHash})
+      INSERT INTO ${S()}.users (username, password_hash, signup_ip_hash)
+      VALUES (${username}, ${passwordHash}, ${opts.ipHash})
       RETURNING id, username
     `;
     return { ok: true, userId: String(row.id), username: row.username };
   } catch (err) {
-    const e = err as { code?: string; constraint_name?: string; message?: string };
+    const e = err as { code?: string };
     if (e.code === "23505") {
-      const isEmail = (e.constraint_name ?? e.message ?? "").includes("email");
-      return isEmail
-        ? { ok: false, code: "email_taken", message: "An account already uses that email. Sign in instead." }
-        : { ok: false, code: "taken", message: "That username is already taken. Please choose another." };
+      return { ok: false, code: "taken", message: "That username is already taken. Please choose another." };
     }
     throw err;
   }

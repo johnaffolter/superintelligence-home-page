@@ -202,6 +202,59 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
     await sql.end();
   });
 
+  it("allows signup independently of whether an unverified address was previously stored", async () => {
+    const email = "private-fixture@example.com";
+    await sql`INSERT INTO ${S()}.users (username, email, password_hash) VALUES ('legacy_email_fixture', ${email}, 'unused')`;
+    const result = await registerUser({ username: "new_email_fixture", email, password: "FixturePassword123!", ipHash: "test-ip" });
+    assert.ok(result.ok);
+    const [created] = await sql`SELECT email FROM ${S()}.users WHERE id = ${result.userId}`;
+    assert.equal(created.email, null);
+  });
+
+  it("serializes live verdicts, ignores free-account votes and paginates older queue entries", async () => {
+    const { listQueue, QUEUE_PAGE_SIZE, recordVerdict } = await import("../../lib/review-queue.ts");
+    const [story] = await sql`
+      INSERT INTO ${S()}.stories (title, url, published_at, ai_score)
+      VALUES ('Review fixture', 'https://sample.test/review-fixture', now(), 5) RETURNING id
+    `;
+    const [queued] = await sql`
+      INSERT INTO ${S()}.review_queue (story_id, origin, reason) VALUES (${story.id}, 'machine', 'fixture') RETURNING id
+    `;
+    const reviewers = await sql`
+      INSERT INTO ${S()}.users (username, password_hash, tier)
+      SELECT 'review_fixture_' || i, 'unused', 'reviewer' FROM generate_series(1, 4) AS i RETURNING id
+    `;
+    const [free] = await sql`INSERT INTO ${S()}.users (username, password_hash) VALUES ('free_review_fixture', 'unused') RETURNING id`;
+    const vote = (id: string) => recordVerdict({ userId: String(id), storyId: String(story.id), verdict: 'underrated', note: '' });
+    assert.equal((await vote(free.id)).ok, false);
+    await sql`INSERT INTO ${S()}.review_verdicts (user_id, story_id, verdict, note) VALUES (${free.id}, ${story.id}, 'underrated', '')`;
+    assert.equal((await vote(reviewers[0].id)).consensus, null);
+    assert.equal((await vote(reviewers[1].id)).consensus, null);
+    const results = await Promise.all(reviewers.slice(2).map(({ id }) => vote(id)));
+    assert.equal(results.filter(({ consensus }) => consensus === 'underrated').length, 1);
+    assert.equal(results.filter(({ ok }) => ok).length, 1);
+    const [settled] = await sql`SELECT s.ai_score, s.ai_trail, q.status FROM ${S()}.stories s JOIN ${S()}.review_queue q ON q.story_id = s.id WHERE q.id = ${queued.id}`;
+    assert.equal(Number(settled.ai_score), 6);
+    assert.equal(settled.ai_trail.length, 1);
+    assert.equal(settled.status, 'resolved');
+
+    await sql`
+      WITH fixtures AS (
+        INSERT INTO ${S()}.stories (title, url, published_at)
+        SELECT 'Pagination fixture', 'https://sample.test/review-page/' || i, now()
+        FROM generate_series(1, ${QUEUE_PAGE_SIZE + 1}) AS i RETURNING id
+      )
+      INSERT INTO ${S()}.review_queue (story_id, origin, reason)
+      SELECT id, 'machine', 'pagination fixture' FROM fixtures
+    `;
+    const first = await listQueue({ userId: null, status: 'open' });
+    assert.equal(first.length, QUEUE_PAGE_SIZE + 1);
+    const second = await listQueue({ userId: null, status: 'open', after: first[QUEUE_PAGE_SIZE - 1].queueId });
+    assert.equal(second[0]?.queueId, first[QUEUE_PAGE_SIZE].queueId);
+    assert.ok(second.every((item) => first.slice(0, QUEUE_PAGE_SIZE).every((earlier) => earlier.queueId !== item.queueId)));
+    await sql`DELETE FROM ${S()}.stories WHERE url LIKE 'https://sample.test/review-page/%' OR id = ${story.id}`;
+  });
+
   it("AT-01 & AT-06: fetches 8 working sample sources across 5+ kinds newest-first; 1 unreachable source does not break feed", async () => {
     assert.equal(fetchSummary.fetched, 8);
     assert.equal(fetchSummary.failed, 1);

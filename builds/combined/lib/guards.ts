@@ -32,12 +32,22 @@ export function clientIpFromRequest(request: Request): string {
 
 // Prevents open redirects: allows only local paths starting with `/` and never `//` or `/\`
 export function safeReturnPath(raw: FormDataEntryValue | string | null | undefined, fallback = "/"): string {
-  if (typeof raw !== "string") return fallback;
-  const trimmed = raw.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
-    return fallback;
-  }
-  return trimmed.slice(0, 300);
+  if (typeof raw !== "string" || /[\u0000-\u001f\u007f]/u.test(raw)) return fallback;
+  const path = raw.trim().slice(0, 300);
+  if (!path.startsWith("/") || path.startsWith("//") || path.startsWith("/\\")) return fallback;
+  const base = new URL("https://local.invalid");
+  return new URL(path, base).origin === base.origin ? path : fallback;
+}
+
+export function isSameOriginAuthRequest(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  const url = new URL(request.url);
+  if (origin === url.origin) return true;
+
+  // The preview proxy may leave the framework URL pointing at its internal listener.
+  const host = request.headers.get("host");
+  return request.headers.get("sec-fetch-site") === "same-origin" && !!host && origin === `https://${host}`;
 }
 
 export function redirectTo(request: Request, path: string, status: 302 | 303 = 303): NextResponse {
