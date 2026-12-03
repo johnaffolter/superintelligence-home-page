@@ -66,7 +66,7 @@ export const COMPARISON: ComparisonRow[] = ComparisonRowSchema.array().parse([
     matt: "scrypt hashing, hashed session tokens, constant-time login.",
     john: "Bot honeypot, sign-in lockout, per-member budgets.",
     pickedFrom: "both",
-    combinedAddition: "Required email, per-IP sign-up throttle and a sign-up watch ledger.",
+    combinedAddition: "Username and password sign-up without email, a per-IP throttle, and a sign-up watch ledger.",
     lesson: "Crypto hygiene and abuse controls solve different problems; you need both.",
   },
   {

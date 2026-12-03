@@ -24,32 +24,12 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-const TAB_SPECS: { id: AnalysisTab; idx: string; label: string; sub: string }[] = [
-  {
-    id: "sim-loop",
-    idx: "01",
-    label: "Evaluation harness",
-    sub: "How changes are checked",
-  },
-  {
-    id: "worked-examples",
-    idx: "02",
-    label: "Worked examples",
-    sub: "Research and out-of-scope cases",
-  },
-  {
-    id: "live-inspector",
-    idx: "03",
-    label: "Inspect a paper",
-    sub: "Explore matched scoring signals",
-  },
-  {
-    id: "forensics",
-    idx: "04",
-    label: "Build comparison",
-    sub: "Lessons from both versions",
-  },
-];
+const TAB_SPECS = [
+  { id: "sim-loop", label: "Evaluation harness", sub: "See what the tests cover" },
+  { id: "worked-examples", label: "Worked examples", sub: "Compare research and excluded cases" },
+  { id: "live-inspector", label: "Inspect a paper", sub: "Trace matched scoring signals" },
+  { id: "forensics", label: "Build comparison", sub: "See what the combined build kept" },
+] satisfies { id: AnalysisTab; label: string; sub: string }[];
 
 export default async function AnalysisLabPage({
   searchParams,
@@ -88,54 +68,47 @@ export default async function AnalysisLabPage({
 
   return (
     <>
-      <div className="feed-banner">
-        <div className="feed-banner-copy">
-          <div className="banner-eyebrow-row">
-            <span className="editorial-section-tag">Methodology &amp; Rigor Workbench</span>
-            <span className="atlas-divider-dot" aria-hidden="true">/</span>
-            <span className="editorial-section-meta">Reproducible · URL-Stateful · JSON Twin</span>
-          </div>
-          <h1 className="feed-heading">Explore how scoring works</h1>
-          <p className="feed-subtitle">
-            Inspect worked examples, scoring signals, and the evaluation harness. These public regression examples are not a sealed evaluation or proof of generalization.
-          </p>
+      <header className="guide-intro">
+        <div>
+          <p className="guide-kicker">Methodology / Scoring workbench</p>
+          <h1 className="guide-title">Explore how scoring works</h1>
+          <p className="guide-lede">See why the index keeps or filters a story, then trace which signals contributed to its score.</p>
         </div>
-
-        <div className="utility-group">
-          {hasCustomState && (
-            <Link href="/analysis" className="btn-secondary btn-small">
-              Reset
-            </Link>
-          )}
-          <CopyLinkButton relativeHref={currentHref} />
-          <a href={jsonTwinHref} className="btn-secondary btn-small" title="Machine-readable JSON twin for /analysis">
-            JSON Twin
-          </a>
-        </div>
-      </div>
+        <aside className="guide-aside" aria-label="How to read this workbench">
+          <p className="guide-kicker">Evidence boundary</p>
+          <p><strong>A score is not a fact check.</strong> These examples test for regressions. They are public, not a sealed evaluation, and do not prove the scoring generalizes.</p>
+        </aside>
+      </header>
 
       {/* Architectural 4-Column Lab Navigation */}
-      <nav className="lab-tabs-architectural" aria-label="Analysis lab sections">
+      <nav className="guide-nav" aria-label="Analysis lab sections">
         {TAB_SPECS.map((t) => (
           <Link
             key={t.id}
             href={serializeAnalysisLabQuery({ ...q, tab: t.id })}
-            className="lab-arch-tab"
-            aria-current={q.tab === t.id ? "true" : undefined}
+            aria-current={q.tab === t.id ? "page" : undefined}
           >
-            <span className="lab-arch-idx">FIG. {t.idx}</span>
-            <strong className="lab-arch-title">{t.label}</strong>
-            <span className="lab-arch-sub">{t.sub}</span>
+            <strong>{t.label}</strong>
+            <span>{t.sub}</span>
           </Link>
         ))}
       </nav>
+      <div className="guide-utilities" role="group" aria-label="Analysis sharing and reset">
+        <CopyLinkButton relativeHref={currentHref} />
+        <a href={jsonTwinHref} className="btn-secondary btn-small" title="Machine-readable JSON for the current analysis view">JSON Twin</a>
+        {hasCustomState && <Link href="/analysis" className="btn-ghost btn-small">Reset</Link>}
+      </div>
 
       {q.tab === "sim-loop" && (
         <section aria-labelledby="harness-intro-heading">
-          <h2 id="harness-intro-heading" className="section-heading">How the assessment is tested</h2>
-          <p className="section-lede">The harness checks changes against public examples. Start with the <Link href={serializeAnalysisLabQuery({ ...q, tab: "worked-examples" })}>worked examples</Link> or <Link href={serializeAnalysisLabQuery({ ...q, tab: "live-inspector" })}>inspect a paper</Link>; the detailed development history is optional.</p>
-          <details className="advanced-filters-disclosure" open={raw.track !== undefined || raw.round !== undefined || raw.tab !== undefined}>
-            <summary>Explore the advanced evaluation harness and decoder replay</summary>
+          <div className="guide-section-intro">
+            <p className="guide-kicker">Evaluation harness</p>
+            <h2 id="harness-intro-heading" className="section-heading">How the assessment is tested</h2>
+            <p className="section-lede">The harness checks scoring changes against public examples. If you are new to the index, start with a worked example before opening the iteration history.</p>
+            <Link className="btn-primary btn-small" href={serializeAnalysisLabQuery({ ...q, tab: "worked-examples" })}>Compare worked examples</Link>
+          </div>
+          <details className="advanced-filters-disclosure guide-harness-disclosure" open={raw.track !== undefined || raw.round !== undefined || raw.tab !== undefined}>
+            <summary><span>View harness rounds and decoder replay</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
           <div className="workspace-toolbar slot-mb-lg">
             <div className="toolbar-top-bar">
               <div className="view-lenses" role="group" aria-label="Select SIM outer-loop domain track">
@@ -466,9 +439,13 @@ export default async function AnalysisLabPage({
       )}
 
       {q.tab === "worked-examples" && (
-        <section aria-labelledby="examples-heading">
+        <section aria-labelledby="example-picker-heading">
+          <div className="guide-section-intro">
+            <h2 id="example-picker-heading" className="section-heading">Compare worked examples</h2>
+            <p className="section-lede">Choose a case, compare how each build handled it, then use the scoring breakdown to see which phrases matched.</p>
+          </div>
           <div className="workspace-toolbar slot-mb-lg">
-            <span className="mono-kicker">SELECT CANONICAL PAPER OR ADVERSARIAL NOISE CASE (10 GOLD CALIBRATIONS)</span>
+            <span className="guide-kicker">Choose one of {WORKED_EVALUATION_EXAMPLES.length} public examples</span>
             <div className="taxonomy-strip taxonomy-strip-flush" role="group" aria-label="Worked evaluation examples">
               {WORKED_EVALUATION_EXAMPLES.map((ex) => (
                 <Link
@@ -493,7 +470,7 @@ export default async function AnalysisLabPage({
             <div className="story-kicker worked-kicker-row">
               <span className="landmark-seal">{selectedExample.category}</span>
             </div>
-            <h2 id="examples-heading" className="worked-heading">
+            <h2 id="examples-heading" tabIndex={-1} className="worked-heading research-anchor">
               {selectedExample.title}
             </h2>
 

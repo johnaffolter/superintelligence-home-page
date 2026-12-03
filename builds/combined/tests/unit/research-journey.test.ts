@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { getPageGuide, PERSONA_GUIDES } from "../../lib/page-guides";
 
 const source = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 
@@ -31,4 +32,17 @@ test("filtered empty pages offer recovery and audit controls expose pressed stat
   assert.match(drawer, /aria-pressed=\{level === "intuitive"\}/);
   assert.doesNotMatch(drawer, /role="tablist"/);
   assert.match(source("components/feed-toolbar.tsx"), /<form key=\{currentHref\}/);
+});
+
+test("each public page has contextual help and persona routes stay distinct", () => {
+  for (const route of ["/", "/stories/123", "/brief", "/publish", "/sources", "/review", "/analysis", "/compare", "/limits", "/queue", "/reviewers", "/saved", "/signin", "/signup"]) {
+    assert.ok(getPageGuide(route), route);
+  }
+  assert.notEqual(getPageGuide("/review")?.title, getPageGuide("/reviewers")?.title);
+  assert.equal(getPageGuide("/not-a-page"), undefined);
+  assert.equal(new Set(PERSONA_GUIDES.map(({ href }) => href)).size, PERSONA_GUIDES.length);
+  assert.match(source("app/publish/page.tsx"), new RegExp(`id="${getPageGuide("/publish")?.href.split("#")[1]}"`));
+  for (const id of ["publishing", "reviewing"]) {
+    assert.equal(readFileSync(join(process.cwd(), `public/demos/${id}.mp4`)).subarray(4, 8).toString(), "ftyp");
+  }
 });

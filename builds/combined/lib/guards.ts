@@ -55,6 +55,54 @@ export function redirectTo(request: Request, path: string, status: 302 | 303 = 3
   return NextResponse.redirect(new URL(safe, request.url), { status });
 }
 
+export const AUTH_PASSWORD_MAX = 200;
+export const AUTH_BODY_MAX_BYTES = 4096;
+
+type AuthPayload =
+  | { ok: true; get: (name: string) => string }
+  | { ok: false; status: 400 | 413 | 415; message: string };
+
+export async function readAuthPayload(request: Request): Promise<AuthPayload> {
+  const mime = request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
+  if (mime !== "application/json" && mime !== "application/x-www-form-urlencoded") {
+    return { ok: false, status: 415, message: "Use JSON or a URL-encoded form." };
+  }
+  const tooLarge = { ok: false, status: 413, message: "The request is too large." } as const;
+  const invalid = { ok: false, status: 400, message: "The request body is invalid." } as const;
+  if (Number(request.headers.get("content-length")) > AUTH_BODY_MAX_BYTES) return tooLarge;
+  const reader = request.body?.getReader();
+  if (!reader) return invalid;
+  const bytes = new Uint8Array(AUTH_BODY_MAX_BYTES);
+  let length = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value.byteLength > bytes.length - length) {
+        void reader.cancel().catch(() => {});
+        return tooLarge;
+      }
+      bytes.set(value, length);
+      length += value.byteLength;
+    }
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, length));
+    if (mime === "application/x-www-form-urlencoded") {
+      const fields = new URLSearchParams(text);
+      return { ok: true, get: (name) => fields.get(name) ?? "" };
+    }
+    const fields: unknown = JSON.parse(text);
+    if (typeof fields !== "object" || fields === null || Array.isArray(fields)) return invalid;
+    return { ok: true, get: (name) => {
+      const value = Object.hasOwn(fields, name) ? (fields as Record<string, unknown>)[name] : undefined;
+      return typeof value === "string" ? value : "";
+    } };
+  } catch {
+    return invalid;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export function prefersJsonResponse(request: Request): boolean {
   const accept = request.headers.get("accept") ?? "";
   const contentType = request.headers.get("content-type") ?? "";

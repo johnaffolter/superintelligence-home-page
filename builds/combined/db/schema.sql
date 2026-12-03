@@ -137,7 +137,7 @@ CREATE TABLE IF NOT EXISTS "__SCHEMA__".history_progress (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
--- users.email: required for every new sign-up (nullable only for accounts created before the requirement).
+-- Legacy email storage is nullable; new registrations do not collect or write email.
 ALTER TABLE "__SCHEMA__".users ADD COLUMN IF NOT EXISTS email text;
 ALTER TABLE "__SCHEMA__".users ADD COLUMN IF NOT EXISTS tier text NOT NULL DEFAULT 'free';
 ALTER TABLE "__SCHEMA__".users ADD COLUMN IF NOT EXISTS signup_ip_hash text;
@@ -204,3 +204,13 @@ CREATE TABLE IF NOT EXISTS "__SCHEMA__".review_verdicts (
   PRIMARY KEY (user_id, story_id)
 );
 CREATE INDEX IF NOT EXISTS review_verdicts_story_idx ON "__SCHEMA__".review_verdicts (story_id);
+
+-- Legacy story-scoped votes are retained, but cannot prove membership in a specific round.
+CREATE TABLE IF NOT EXISTS "__SCHEMA__".review_round_verdicts (
+  queue_id   bigint NOT NULL REFERENCES "__SCHEMA__".review_queue (id) ON DELETE CASCADE,
+  user_id    bigint NOT NULL REFERENCES "__SCHEMA__".users (id) ON DELETE CASCADE,
+  verdict    text NOT NULL CHECK (verdict IN ('confirm', 'overrated', 'underrated', 'off_topic')),
+  note       text NOT NULL DEFAULT '' CHECK (char_length(note) <= 280),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (queue_id, user_id)
+);

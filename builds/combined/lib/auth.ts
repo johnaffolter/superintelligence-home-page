@@ -1,9 +1,10 @@
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { cache } from "react";
-import { ensureSchema, S, sql } from "./db";
-import { isReservedUsername } from "./guards";
-import { EmailSchema } from "./limits";
+import { ensureSchema, resolveSchemaName, S, sql } from "./db";
+import { AUTH_PASSWORD_MAX, isReservedUsername } from "./guards";
+import { decideSignup, type SignupDecision } from "./limits";
+import { getSignupVelocity } from "./usage";
 
 // Safe Accounts & Persistent Sessions (REQ-009..REQ-012, AT-07..AT-09).
 // Adopts Build A's salted scrypt + constant-time anti-enumeration login + SHA-256 hashed session tokens,
@@ -54,8 +55,8 @@ export function validatePassword(password: string): string | null {
   if (typeof password !== "string" || password.length < 8) {
     return "Password must be at least 8 characters.";
   }
-  if (password.length > 200) {
-    return "Password must be 200 characters or fewer.";
+  if (password.length > AUTH_PASSWORD_MAX) {
+    return `Password must be ${AUTH_PASSWORD_MAX} characters or fewer.`;
   }
   return null;
 }
@@ -138,35 +139,50 @@ export async function destroyCurrentSession(): Promise<void> {
 
 export type RegisterResult =
   | { ok: true; userId: string; username: string }
-  | { ok: false; code: "username" | "password" | "taken" | "email"; message: string };
+  | { ok: false; code: "username" | "password" | "taken"; message: string }
+  | { ok: false; code: "network" | "rate"; message: string; decision: Extract<SignupDecision, { allow: false }> };
+
+function signupDenied(decision: Extract<SignupDecision, { allow: false }>): RegisterResult {
+  return decision.outcome === "blocked"
+    ? { ok: false, code: "network", message: "This network has created the maximum number of accounts today.", decision }
+    : { ok: false, code: "rate", message: "Too many sign-ups right now. Please try again later.", decision };
+}
 
 export async function registerUser(opts: {
   username: string;
-  email: string;
   password: string;
   ipHash: string;
 }): Promise<RegisterResult> {
   const username = opts.username.trim();
   const uErr = validateUsername(username);
   if (uErr) return { ok: false, code: "username", message: uErr };
-  const parsedEmail = EmailSchema.safeParse(opts.email);
-  if (!parsedEmail.success) {
-    return { ok: false, code: "email", message: parsedEmail.error.issues[0]?.message ?? "Enter a valid email address." };
-  }
   const pErr = validatePassword(opts.password);
   if (pErr) return { ok: false, code: "password", message: pErr };
 
   await ensureSchema();
+  const preflight = decideSignup(await getSignupVelocity(opts.ipHash));
+  if (!preflight.allow) return signupDenied(preflight);
   const passwordHash = await hashPassword(opts.password);
+  const schema = S();
 
   try {
-    // Email is an anti-abuse input, not a verified account identifier.
-    const [row] = await sql<{ id: string; username: string }[]>`
-      INSERT INTO ${S()}.users (username, password_hash, signup_ip_hash)
-      VALUES (${username}, ${passwordHash}, ${opts.ipHash})
-      RETURNING id, username
-    `;
-    return { ok: true, userId: String(row.id), username: row.username };
+    return await sql.begin("isolation level read committed", async (tx): Promise<RegisterResult> => {
+      // A global ceiling needs one lock across networks; read counts in a new statement after acquiring it.
+      await tx`SELECT pg_advisory_xact_lock(hashtextextended(${`signup:${resolveSchemaName()}`}, 0))`;
+      const decision = decideSignup(await getSignupVelocity(opts.ipHash, tx));
+      if (!decision.allow) return signupDenied(decision);
+
+      const [row] = await tx<{ id: string; username: string }[]>`
+        INSERT INTO ${schema}.users (username, password_hash, signup_ip_hash)
+        VALUES (${username}, ${passwordHash}, ${opts.ipHash})
+        RETURNING id, username
+      `;
+      await tx`
+        INSERT INTO ${schema}.signup_events (ip_hash, outcome, reason, created_at)
+        VALUES (${opts.ipHash}, 'created', ${decision.watch ? "watch: repeat network" : ""}, statement_timestamp())
+      `;
+      return { ok: true, userId: String(row.id), username: row.username };
+    });
   } catch (err) {
     const e = err as { code?: string };
     if (e.code === "23505") {
@@ -181,6 +197,7 @@ export async function verifyCredentials(
   rawUsername: string,
   password: string,
 ): Promise<{ id: string; username: string } | null> {
+  if (password.length > AUTH_PASSWORD_MAX) return null;
   await ensureSchema();
   const username = rawUsername.trim();
   const rows = await sql<{ id: string; username: string; password_hash: string }[]>`

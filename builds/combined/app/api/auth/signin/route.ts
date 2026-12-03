@@ -5,6 +5,7 @@ import {
   clientIpFromRequest,
   isSameOriginAuthRequest,
   prefersJsonResponse,
+  readAuthPayload,
   redirectTo,
   safeReturnPath,
 } from "@/lib/guards";
@@ -27,21 +28,11 @@ export async function POST(request: Request): Promise<Response> {
       : redirectTo(request, "/signin?error=rate");
   }
 
-  let username = "";
-  let password = "";
-  let returnTo = "/";
-
-  if (request.headers.get("content-type")?.includes("application/json")) {
-    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    username = typeof body.username === "string" ? body.username : "";
-    password = typeof body.password === "string" ? body.password : "";
-    returnTo = safeReturnPath(typeof body.returnTo === "string" ? body.returnTo : "/");
-  } else {
-    const form = await request.formData();
-    username = String(form.get("username") ?? "");
-    password = String(form.get("password") ?? "");
-    returnTo = safeReturnPath(form.get("returnTo"));
-  }
+  const payload = await readAuthPayload(request);
+  if (!payload.ok) return NextResponse.json({ error: payload.message }, { status: payload.status });
+  const username = payload.get("username");
+  const password = payload.get("password");
+  const returnTo = safeReturnPath(payload.get("returnTo"));
 
   const user = await verifyCredentials(username, password);
   if (!user) {

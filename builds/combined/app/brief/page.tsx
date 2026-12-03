@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getWeeklyBrief } from "@/lib/stories";
+import { DailyEdition } from "@/components/daily-edition";
+import { FEED_TIME_ZONE } from "@/lib/assess";
+import { WeeklyDigestSection } from "@/components/weekly-digest";
+import { buildDailyEdition, buildWeeklyDigest } from "@/lib/editorial";
+import { parseFeedQuery } from "@/lib/schemas";
+import { getWeeklyBrief, listStories, PAGE_SIZE } from "@/lib/stories";
 
 export const metadata: Metadata = {
-  title: "Weekly Intelligence Brief",
+  title: "Daily Research Brief",
+  description: "Read the daily AI research brief and weekly editor’s digest, with original sources, evidence notes, and a copyable newsletter draft.",
 };
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
@@ -14,26 +20,35 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
 });
 
 export default async function BriefPage() {
-  const brief = await getWeeklyBrief(14);
+  const [brief, { stories }] = await Promise.all([
+    getWeeklyBrief(14),
+    listStories(parseFeedQuery({ window: "7d" })),
+  ]);
+  const now = new Date();
+  const edition = buildDailyEdition(stories, now, FEED_TIME_ZONE);
+  const digest = buildWeeklyDigest(stories, now, FEED_TIME_ZONE);
 
   return (
     <>
       <div className="feed-banner">
         <div>
-          <h1 className="feed-heading">Research brief</h1>
-          <p className="feed-subtitle">
-            Explore notable research across the index and recent shifts in topic activity. Rankings and extracted mentions are heuristic; check the original sources before drawing conclusions.
-          </p>
+          <h1 className="feed-heading">The Daily Research Brief</h1>
+          <p className="feed-subtitle">A quick read on advanced AI research. Start with the latest publications, then follow the evidence back to the source.</p>
         </div>
         <div className="utility-group">
-          <a href="/api/brief" className="btn-secondary">
-            Validated JSON Spec
-          </a>
-          <a href="/api/feed.atom" className="btn-secondary">
-            Atom Feed
-          </a>
+          <a href="#weekly-digest" className="btn-primary">Weekly digest ↓</a>
+          <Link href="/publish" className="btn-secondary">Publish &amp; share →</Link>
         </div>
       </div>
+
+      <DailyEdition edition={edition} />
+      <WeeklyDigestSection digest={digest} sampleLimit={PAGE_SIZE} />
+
+      <section className="panel-card" aria-labelledby="brief-pulse-heading">
+        <h2 id="brief-pulse-heading" className="panel-card-heading">Go deeper with Pulse</h2>
+        <p className="panel-card-lede">The brief tracks new research. Pulse tests a thesis, follows the evidence into industries and markets, and says what would change our view.</p>
+        <Link href="/pulse#sample" className="research-text-link">Read the open Pulse deep dive →</Link>
+      </section>
 
       <section aria-labelledby="landmarks-heading">
         <h2 id="landmarks-heading" className="section-heading">

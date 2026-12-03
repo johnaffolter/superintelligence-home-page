@@ -23,8 +23,7 @@ export default function ComparePage() {
           <p className="eyebrow-label">Learning report</p>
           <h1 className="feed-heading">What each build taught us</h1>
           <p className="feed-subtitle">
-            Two builds of the same spec, compared area by area. Each row shows what each build did, which one we kept,
-            and what the combined build added that neither had.
+            Two teams built the same research index. See what each tried, what the shared version kept, and why. These notes describe the design choices, not a ranking of the teams.
           </p>
         </div>
       </div>
@@ -63,7 +62,7 @@ export default function ComparePage() {
       </section>
 
       <section aria-labelledby="areas-heading">
-        <h2 id="areas-heading" className="section-heading">Area by area</h2>
+        <h2 id="areas-heading" tabIndex={-1} className="section-heading research-anchor">Area by area</h2>
         <p className="section-lede">
           The highlighted line in each row is the addition: something the combined build does that neither original did.
         </p>

@@ -82,15 +82,19 @@ export type SpendSettings = z.infer<typeof SpendSettingsSchema>;
 export const AI_UNIT_COST = { tier1: 1, tier2: 4 } as const;
 
 function intEnv(name: string, fallback: number): number {
-  const parsed = Number.parseInt(process.env[name] ?? "", 10);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+  const raw = process.env[name]?.trim();
+  if (raw === undefined) return fallback;
+  const value = Number(raw);
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value)) throw new Error(`Invalid ${name}`);
+  return value;
 }
 
 function boolEnv(name: string, fallback: boolean): boolean {
-  const raw = process.env[name]?.toLowerCase();
+  const raw = process.env[name]?.trim().toLowerCase();
+  if (raw === undefined) return fallback;
   if (raw === "true" || raw === "1") return true;
   if (raw === "false" || raw === "0") return false;
-  return fallback;
+  throw new Error(`Invalid ${name}`);
 }
 
 export function readSpendSettings(): SpendSettings {

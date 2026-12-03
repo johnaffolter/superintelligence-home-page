@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
+import { PageGuide } from "@/components/page-guide";
 import { normalizeTheme, THEME_SPECS } from "@/lib/theme";
 import { getCurrentUser } from "@/lib/auth";
 import "./globals.css";
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
     template: "%s · Superintelligence Homepage",
   },
   description:
-    "A calm, explained research feed tracking progress toward AGI and superintelligence: alignment, interpretability, timelines, compute scaling and frontier AI governance.",
+    "Explore advanced AI research and reporting, trace original publications, and inspect the Research Index’s recorded assessments, methods, and coverage.",
   alternates: { types: { "application/atom+xml": "/api/feed.atom" } },
 };
 
@@ -54,22 +55,43 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </a>
         <SiteHeader user={user} initialTheme={theme} />
         <main id="main-content" className="page-main" tabIndex={-1}>
+          <PageGuide />
           {children}
         </main>
         <footer className="site-footer">
           <div className="site-footer-inner">
-            <span>Discover research, examine the signals, and read the original sources.</span>
-            <div className="footer-links">
-              <Link href="/analysis">Lab</Link>
-              <Link href="/review">Method</Link>
-              <Link href="/brief">Brief</Link>
-              <Link href="/sources">Sources</Link>
-              <Link href="/queue">Review queue</Link>
-              <Link href="/compare">Build comparison</Link>
-              <Link href="/limits">Usage limits</Link>
-              <a href="/api/feed.atom">Atom</a>
-              <a href="/api/sources.opml">OPML</a>
+            <div className="site-footer-note">
+              <Link href="/" className="site-footer-title">Superintelligence Research Index</Link>
+              <p>For research and education only. Not investment advice.</p>
             </div>
+            <nav className="footer-links" aria-label="Explore the Research Index">
+              <section aria-labelledby="footer-read">
+                <h2 id="footer-read">Read</h2>
+                <ul>
+                  <li><Link href="/brief">Daily brief</Link></li>
+                  <li><Link href="/pulse">Pulse deep dive</Link></li>
+                  <li><Link href="/sources">Source directory</Link></li>
+                </ul>
+              </section>
+              <section aria-labelledby="footer-inspect">
+                <h2 id="footer-inspect">Inspect</h2>
+                <ul>
+                  <li><Link href="/review">Indexing method</Link></li>
+                  <li><Link href="/analysis">Analysis lab</Link></li>
+                  <li><Link href="/reviewers">Reviewer guide</Link></li>
+                  <li><Link href="/queue">Review queue</Link></li>
+                </ul>
+              </section>
+              <section aria-labelledby="footer-tools">
+                <h2 id="footer-tools">Tools</h2>
+                <ul>
+                  <li><Link href="/publish">Publish &amp; share</Link></li>
+                  <li><Link href="/compare">Build comparison</Link></li>
+                  <li><Link href="/limits">Usage limits</Link></li>
+                  <li><a href="/api/feed.atom">Atom feed</a> <span aria-hidden="true">·</span> <a href="/api/sources.opml">OPML</a></li>
+                </ul>
+              </section>
+            </nav>
           </div>
         </footer>
       </body>

@@ -60,11 +60,9 @@ export default async function LimitsPage() {
     <>
       <div className="feed-banner">
         <div>
-          <p className="eyebrow-label">Abuse and spend protection</p>
           <h1 className="feed-heading">Usage limits</h1>
           <p className="feed-subtitle">
-            Every action that writes data or costs money has a daily and per-minute limit. The same table below is the
-            one the server enforces.
+            Find out how often you can analyze, vote on, save, or export stories. Account limits are separate from the site-wide AI budget.
           </p>
         </div>
       </div>
@@ -93,8 +91,8 @@ export default async function LimitsPage() {
       <section aria-labelledby="quota-heading">
         <h2 id="quota-heading" className="section-heading">Limits by tier</h2>
         <p className="section-lede">
-          Shown as per day / per minute. A dash means the action needs a higher tier.
-          {user ? " Your column shows what you have used today." : " Sign in to see your own usage."}
+          The first number is the daily limit; the second is the per-minute limit. A dash means the action is not available at that access level.
+          {user ? " Check “Used today” to see what you have used." : <> <Link href="/signin?returnTo=%2Flimits">Sign in to see your usage</Link>.</>}
         </p>
         <div className="matrix-table-wrap">
           <table className="matrix-table">

@@ -21,9 +21,9 @@ export default async function SavedStoriesPage() {
     <>
       <div className="feed-banner">
         <div>
-          <h1 className="feed-heading">Saved Stories ({stories.length})</h1>
+          <h1 className="feed-heading">Saved stories</h1>
           <p className="feed-subtitle">
-            Private reading list for <strong>{user.username}</strong>. Kept across sessions and redeploys; only you can view or export these items.
+            Your private reading list. Open a story to pick up where you left off, or export the list to use it elsewhere.
           </p>
         </div>
         {stories.length > 0 && (
@@ -40,7 +40,7 @@ export default async function SavedStoriesPage() {
 
       {stories.length === 0 ? (
         <div className="empty-state">
-          <p className="empty-copy">You have not saved any superintelligence stories yet.</p>
+          <p className="empty-copy">Nothing saved yet. Choose Save on any story to add it to this list.</p>
           <Link href="/" className="btn-primary">
             Browse the feed
           </Link>

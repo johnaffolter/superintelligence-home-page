@@ -3,7 +3,6 @@ import Link from "next/link";
 const ERROR_MESSAGES: Record<string, string> = {
   taken: "That username is already taken. Please choose another.",
   username: "Username must be 3 to 30 characters using letters, numbers, underscores or hyphens.",
-  email: "Enter a valid, non-disposable email address.",
   password: "Password must be at least 8 characters.",
   credentials: "Incorrect username or password.",
   rate: "Too many attempts right now. Please wait a few minutes and try again.",
@@ -13,8 +12,7 @@ const ERROR_MESSAGES: Record<string, string> = {
 
 const FREE_TIER_PERKS = [
   "Vote on stories and keep a saved reading list",
-  "40 live paper analyses per day",
-  "Browse the human review queue and try practice verdicts",
+  "Analyze research links within the free usage limits",
 ];
 
 export function AuthForm({
@@ -39,8 +37,10 @@ export function AuthForm({
         <h1>{isSignUp ? "Create a free account" : "Sign in"}</h1>
         <p className="auth-lede">
           {isSignUp
-            ? "A free account lets you vote on and save stories. We use your email domain for signup abuse checks; new accounts do not store the full address."
-            : "Sign in with your username to vote on and save stories."}
+            ? "Choose a username and password. No email is needed."
+            : returnTo === "/saved"
+              ? "Sign in to open your private reading list."
+              : "Enter your username and password. If you came from another page, we’ll take you back after sign-in."}
         </p>
 
         {isSignUp && (
@@ -73,7 +73,7 @@ export function AuthForm({
           required
           minLength={3}
           maxLength={30}
-          pattern="[A-Za-z0-9_-]{3,30}"
+          pattern={String.raw`[A-Za-z0-9_\-]{3,30}`}
           autoComplete="username"
           aria-describedby={isSignUp ? "auth-username-hint" : undefined}
         />
@@ -81,25 +81,6 @@ export function AuthForm({
           <span id="auth-username-hint" className="field-hint">
             3 to 30 letters, numbers, underscores or hyphens. Shown publicly on reviews.
           </span>
-        )}
-
-        {isSignUp && (
-          <>
-            <label htmlFor="auth-email">Email</label>
-            <input
-              id="auth-email"
-              name="email"
-              type="email"
-              required
-              maxLength={254}
-              autoComplete="email"
-              inputMode="email"
-              aria-describedby="auth-email-hint"
-            />
-            <span id="auth-email-hint" className="field-hint">
-              Required, never shown publicly. Disposable addresses are not accepted.
-            </span>
-          </>
         )}
 
         <label htmlFor="auth-password">Password</label>
@@ -115,7 +96,7 @@ export function AuthForm({
         />
         {isSignUp && (
           <span id="auth-password-hint" className="field-hint">
-            At least 8 characters; stored only as a salted scrypt hash.
+            Use at least 8 characters.
           </span>
         )}
 
@@ -135,7 +116,7 @@ export function AuthForm({
           )}
         </p>
         <p className="auth-switch">
-          Reviewing the app? <Link href="/reviewers?track=operator#reviewer-access">Use a reviewer pass</Link> or <Link href="/reviewers">browse the free review tracks</Link>.
+          Just exploring? <Link href="/">Browse research without an account</Link>. Have a reviewer pass? <Link href="/reviewers?track=operator#reviewer-access">Open the moderation sandbox</Link> instead.
         </p>
         {isSignUp && (
           <p className="auth-switch">

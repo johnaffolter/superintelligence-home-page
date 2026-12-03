@@ -15,7 +15,7 @@ for (const candidate of [
 }
 
 // Force isolated synthetic test schema on Neon so live si_combined & public.* are never touched (Constitution IV).
-process.env.DB_SCHEMA = "si_combined_test";
+process.env.DB_SCHEMA = `si_combined_test_${process.pid}_${Date.now()}`;
 process.env.JUDGE = "fixtures";
 
 const { ensureSchema, S, sql } = await import("../../lib/db.ts");
@@ -198,17 +198,48 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
   });
 
   after(async () => {
-    await sql`DROP SCHEMA IF EXISTS si_combined_test CASCADE`;
+    await sql`DROP SCHEMA IF EXISTS ${S()} CASCADE`;
     await sql.end();
   });
 
-  it("allows signup independently of whether an unverified address was previously stored", async () => {
-    const email = "private-fixture@example.com";
-    await sql`INSERT INTO ${S()}.users (username, email, password_hash) VALUES ('legacy_email_fixture', ${email}, 'unused')`;
-    const result = await registerUser({ username: "new_email_fixture", email, password: "FixturePassword123!", ipHash: "test-ip" });
+  it("registers with only credentials and writes no email or email domain", async () => {
+    const ipHash = "credential-only-fixture";
+    const result = await registerUser({ username: "credential_fixture", password: "FixturePassword123!", ipHash });
     assert.ok(result.ok);
     const [created] = await sql`SELECT email FROM ${S()}.users WHERE id = ${result.userId}`;
+    const [event] = await sql`SELECT email_domain FROM ${S()}.signup_events WHERE ip_hash = ${ipHash} AND outcome = 'created'`;
     assert.equal(created.email, null);
+    assert.equal(event.email_domain, null);
+  });
+
+  it("enforces signup caps across concurrent registrations and records only committed accounts", async () => {
+    const { SIGNUP_POLICY } = await import("../../lib/limits.ts");
+    const { getSignupVelocity } = await import("../../lib/usage.ts");
+    const register = (username: string, ipHash: string) => registerUser({
+      username, ipHash, password: "FixturePassword123!",
+    });
+    const network = await Promise.all(Array.from({ length: 6 }, (_, i) => register(`network_cap_${i}`, "network-cap")));
+    assert.equal(network.filter((result) => result.ok).length, SIGNUP_POLICY.perIpPerHour);
+    assert.equal(network.filter((result) => !result.ok && result.code === "rate").length, 3);
+    assert.equal((await getSignupVelocity("network-cap")).ipLastHour, SIGNUP_POLICY.perIpPerHour);
+    const [networkUsers] = await sql`SELECT count(*)::int AS n FROM ${S()}.users WHERE signup_ip_hash = 'network-cap'`;
+    assert.equal(networkUsers.n, SIGNUP_POLICY.perIpPerHour);
+
+    const { globalLast10Min } = await getSignupVelocity("global-cap-seed");
+    await sql`
+      INSERT INTO ${S()}.signup_events (ip_hash, outcome)
+      SELECT 'global-cap-seed', 'created' FROM generate_series(1, ${SIGNUP_POLICY.globalPer10Min - globalLast10Min - 1}::int)
+    `;
+    try {
+      const global = await Promise.all(Array.from({ length: 4 }, (_, i) => register(`global_cap_${i}`, `global-cap-${i}`)));
+      assert.equal(global.filter((result) => result.ok).length, 1);
+      assert.equal(global.filter((result) => !result.ok && result.code === "rate").length, 3);
+      assert.equal((await getSignupVelocity("global-cap-seed")).globalLast10Min, SIGNUP_POLICY.globalPer10Min);
+      const [globalUsers] = await sql`SELECT count(*)::int AS n FROM ${S()}.users WHERE signup_ip_hash LIKE 'global-cap-%'`;
+      assert.equal(globalUsers.n, 1);
+    } finally {
+      await sql`DELETE FROM ${S()}.signup_events WHERE ip_hash = 'global-cap-seed'`;
+    }
   });
 
   it("serializes live verdicts, ignores free-account votes and paginates older queue entries", async () => {
@@ -225,9 +256,10 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
       SELECT 'review_fixture_' || i, 'unused', 'reviewer' FROM generate_series(1, 4) AS i RETURNING id
     `;
     const [free] = await sql`INSERT INTO ${S()}.users (username, password_hash) VALUES ('free_review_fixture', 'unused') RETURNING id`;
-    const vote = (id: string) => recordVerdict({ userId: String(id), storyId: String(story.id), verdict: 'underrated', note: '' });
+    const vote = (id: string, queueId = queued.id) => recordVerdict({ userId: String(id), storyId: String(story.id), queueId: String(queueId), verdict: 'underrated', note: '' });
     assert.equal((await vote(free.id)).ok, false);
-    await sql`INSERT INTO ${S()}.review_verdicts (user_id, story_id, verdict, note) VALUES (${free.id}, ${story.id}, 'underrated', '')`;
+    await sql`INSERT INTO ${S()}.review_round_verdicts (user_id, queue_id, verdict, note) VALUES (${free.id}, ${queued.id}, 'underrated', '')`;
+    await sql`INSERT INTO ${S()}.review_verdicts (user_id, story_id, verdict, note) VALUES (${reviewers[3].id}, ${story.id}, 'underrated', '')`;
     assert.equal((await vote(reviewers[0].id)).consensus, null);
     assert.equal((await vote(reviewers[1].id)).consensus, null);
     const results = await Promise.all(reviewers.slice(2).map(({ id }) => vote(id)));
@@ -237,6 +269,33 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
     assert.equal(Number(settled.ai_score), 6);
     assert.equal(settled.ai_trail.length, 1);
     assert.equal(settled.status, 'resolved');
+
+    const [reopened] = await sql`
+      INSERT INTO ${S()}.review_queue (story_id, origin, reason) VALUES (${story.id}, 'reader', 'second round') RETURNING id
+    `;
+    const openQueue = await listQueue({ userId: String(reviewers[0].id), status: "open" });
+    const secondRound = openQueue.find((item) => item.queueId === String(reopened.id));
+    assert.ok(secondRound);
+    assert.equal(secondRound.tally.underrated, 0);
+    assert.equal(secondRound.myVerdict, null);
+    assert.equal((await vote(reviewers[0].id)).ok, false);
+    for (const reviewer of reviewers.slice(0, 2)) {
+      assert.deepEqual(await vote(reviewer.id, reopened.id), { ok: true, consensus: null });
+    }
+    assert.deepEqual(await vote(reviewers[2].id, reopened.id), { ok: true, consensus: 'underrated' });
+    const [resettled] = await sql`SELECT ai_score, ai_trail FROM ${S()}.stories WHERE id = ${story.id}`;
+    assert.equal(Number(resettled.ai_score), 6);
+    assert.equal(resettled.ai_trail.length, 2);
+    assert.equal(resettled.ai_trail[1].baselineScore, 5);
+
+    await sql`UPDATE ${S()}.stories SET ai_trail = '[{"tier":3}]'::jsonb WHERE id = ${story.id}`;
+    const [legacyRound] = await sql`
+      INSERT INTO ${S()}.review_queue (story_id, origin, reason) VALUES (${story.id}, 'reader', 'legacy score') RETURNING id
+    `;
+    for (const reviewer of reviewers.slice(0, 3)) await vote(reviewer.id, legacyRound.id);
+    const [legacy] = await sql`SELECT ai_score, ai_trail FROM ${S()}.stories WHERE id = ${story.id}`;
+    assert.equal(Number(legacy.ai_score), 6);
+    assert.equal(legacy.ai_trail[1].queueId, String(legacyRound.id));
 
     await sql`
       WITH fixtures AS (
@@ -306,12 +365,12 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
   });
 
   it("AT-07, AT-08 & AT-09: creates accounts with scrypt hashes, refuses duplicate usernames, and verifies credentials", async () => {
-    const alice = await registerUser({ username: "sample_alice", email: "sample_alice+123@example.com", password: "SamplePass123!", ipHash: "test-ip" });
+    const alice = await registerUser({ username: "sample_alice", password: "SamplePass123!", ipHash: "test-ip" });
     assert.equal(alice.ok, true);
     if (!alice.ok) return;
 
     // Duplicate username (even with different casing) is refused
-    const dup = await registerUser({ username: "SAMPLE_ALICE", email: "alice_dup@example.com", password: "AnotherPass123!", ipHash: "test-ip" });
+    const dup = await registerUser({ username: "SAMPLE_ALICE", password: "AnotherPass123!", ipHash: "test-ip" });
     assert.equal(dup.ok, false);
     if (!dup.ok) assert.equal(dup.code, "taken");
 
@@ -333,7 +392,7 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
   });
 
   it("AT-10, AT-11 & AT-12: persists votes/saves per user and refuses cross-user tamper attempts with 403", async () => {
-    const bob = await registerUser({ username: "sample_bob", email: "sample_bob+456@example.com", password: "SamplePass456!", ipHash: "test-ip" });
+    const bob = await registerUser({ username: "sample_bob", password: "SamplePass456!", ipHash: "test-ip" });
     assert.equal(bob.ok, true);
     if (!bob.ok) return;
 

@@ -35,7 +35,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   const result = await recordVerdict({ userId: user.id, storyId: id, ...parsed.data });
   if (!result.ok) {
-    return NextResponse.json({ error: "This story is no longer waiting for review." }, { status: 409 });
+    return NextResponse.json({ error: "This review round is closed. Refresh the queue to see any new round." }, { status: 409 });
   }
 
   if (wantJson) return NextResponse.json({ ok: true, consensus: result.consensus });
