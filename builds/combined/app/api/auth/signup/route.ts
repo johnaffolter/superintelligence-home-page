@@ -5,6 +5,7 @@ import {
   isBotHoneypotTriggered,
   isSameOriginAuthRequest,
   prefersJsonResponse,
+  readAuthPayload,
   redirectTo,
   safeReturnPath,
 } from "@/lib/guards";
@@ -29,31 +30,16 @@ export async function POST(request: Request): Promise<Response> {
   const allowed = await checkAuthRateLimit("signup", ip, 10).catch(() => null);
   if (allowed === null) return fail("unavailable", "Sign-up is temporarily unavailable. Please try again later.", 503);
   if (!allowed) {
-    await recordSignupEvent({ ipHash, outcome: "throttled", reason: "Burst limiter" });
     return fail("rate", "Too many sign-up attempts. Please wait a few minutes and try again.", 429);
   }
 
-  let username = "";
-  let email = "";
-  let password = "";
-  let website = "";
-  let returnTo = "/";
-
-  if (request.headers.get("content-type")?.includes("application/json")) {
-    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    username = typeof body.username === "string" ? body.username : "";
-    email = typeof body.email === "string" ? body.email : "";
-    password = typeof body.password === "string" ? body.password : "";
-    website = typeof body.website === "string" ? body.website : "";
-    returnTo = safeReturnPath(typeof body.returnTo === "string" ? body.returnTo : "/");
-  } else {
-    const form = await request.formData();
-    username = String(form.get("username") ?? "");
-    email = String(form.get("email") ?? "");
-    password = String(form.get("password") ?? "");
-    website = String(form.get("website") ?? "");
-    returnTo = safeReturnPath(form.get("returnTo"));
-  }
+  const payload = await readAuthPayload(request);
+  if (!payload.ok) return NextResponse.json({ error: payload.message, code: "invalid" }, { status: payload.status });
+  const username = payload.get("username");
+  const email = payload.get("email");
+  const password = payload.get("password");
+  const website = payload.get("website");
+  const returnTo = safeReturnPath(payload.get("returnTo"));
 
   if (isBotHoneypotTriggered(website)) {
     await recordSignupEvent({ ipHash, outcome: "bot", reason: "Honeypot filled" });
@@ -62,12 +48,8 @@ export async function POST(request: Request): Promise<Response> {
 
   const result = await registerUser({ username, email, password, ipHash });
   if (!result.ok) {
-    const domain = emailDomain(email) || null;
-    if ("decision" in result) {
-      await recordSignupEvent({ ipHash, outcome: result.decision.outcome, reason: result.decision.reason, emailDomain: domain });
-      return fail(result.code, result.message, 429, returnTo);
-    }
-    await recordSignupEvent({ ipHash, outcome: "rejected", reason: result.code, emailDomain: domain });
+    if ("decision" in result) return fail(result.code, result.message, 429, returnTo);
+    await recordSignupEvent({ ipHash, outcome: "rejected", reason: result.code, emailDomain: emailDomain(email) || null });
     return fail(result.code, result.message, result.code === "taken" ? 409 : 400, returnTo);
   }
 

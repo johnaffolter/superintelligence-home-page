@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { CopyLinkButton } from "@/components/copy-link-button";
+import { ClassWalkthrough } from "@/components/class-walkthrough";
 import { ReviewerPractice } from "@/components/reviewer-practice";
 import { readReviewPass, REVIEW_COOKIE, reviewPassesEnabled } from "@/lib/reviewer-pass.mjs";
 import { REVIEW_TRACKS, reviewTrack, reviewerHref, ReviewTrackSchema } from "@/lib/reviewer-tracks";
@@ -24,6 +25,9 @@ export default async function ReviewersPage({ searchParams }: { searchParams: Pr
           <p className="feed-subtitle">Pick a track, try two tasks, and note what you expected versus what happened. No account is needed for public tasks.</p>
         </div>
       </div>
+      {track === "reader" ? <ClassWalkthrough /> : (
+        <div className="nav-actions slot-mb-lg"><Link href="/reviewers#class-walkthrough" className="btn-secondary btn-small">Class walkthrough</Link></div>
+      )}
       <nav className="status-tabs" aria-label="Review tracks">
         {ReviewTrackSchema.options.map((id) => <Link key={id} href={reviewerHref(id)} aria-current={track === id ? "page" : undefined}>{REVIEW_TRACKS[id].title}</Link>)}
       </nav>

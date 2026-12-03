@@ -4,7 +4,43 @@ import { generateReviewPass, readReviewPass, redeemReviewPass, reviewPassesEnabl
 import { REVIEW_TRACKS, ReviewTrackSchema, reviewTrack, reviewerHref } from "../../lib/reviewer-tracks";
 import { limitFor } from "../../lib/limits";
 
-import { isSameOriginAuthRequest, safeReturnPath } from "../../lib/guards";
+import { AUTH_BODY_MAX_BYTES, AUTH_PASSWORD_MAX, isSameOriginAuthRequest, readAuthPayload, safeReturnPath } from "../../lib/guards";
+import { verifyCredentials } from "../../lib/auth";
+import { POST as signOut } from "../../app/api/auth/signout/route";
+
+test("auth payloads accept JSON objects and native forms", async () => {
+  const json = await readAuthPayload(new Request("https://example.test", { method: "POST", headers: { "Content-Type": "Application/JSON; charset=UTF-8" }, body: JSON.stringify({ username: "class-mate_1", password: 123 }) }));
+  assert.ok(json.ok);
+  assert.equal(json.get("username"), "class-mate_1");
+  assert.equal(json.get("password"), "");
+  const form = await readAuthPayload(new Request("https://example.test", { method: "POST", body: new URLSearchParams({ returnTo: "/queue", password: " spaces + signs " }) }));
+  assert.ok(form.ok);
+  assert.equal(form.get("returnTo"), "/queue");
+  assert.equal(form.get("password"), " spaces + signs ");
+});
+
+test("auth payloads return controlled errors and enforce the actual byte limit", async () => {
+  const request = (body: string, headers: HeadersInit) => new Request("https://example.test", { method: "POST", body, headers });
+  const headers = { "Content-Type": "application/json" };
+  for (const body of ["null", "[]", '"string"', "{"]) {
+    assert.match(JSON.stringify(await readAuthPayload(request(body, headers))), /"status":400/);
+  }
+  const size = AUTH_BODY_MAX_BYTES;
+  assert.ok((await readAuthPayload(request("{}".padEnd(size), headers))).ok);
+  assert.match(JSON.stringify(await readAuthPayload(request("{}".padEnd(size + 1), { ...headers, "Content-Length": "2" }))), /"status":413/);
+  assert.match(JSON.stringify(await readAuthPayload(request(JSON.stringify({ password: "é".repeat(size / 2) }), headers))), /"status":413/);
+  assert.match(JSON.stringify(await readAuthPayload(request("abc", { "Content-Type": "multipart/form-data" }))), /"status":415/);
+});
+
+test("oversize sign-in passwords are rejected before account lookup", async () => {
+  assert.equal(await verifyCredentials("class-mate_1", "x".repeat(AUTH_PASSWORD_MAX + 1)), null);
+});
+
+test("sign-out refuses cross-origin requests before touching the session", async () => {
+  const response = await signOut(new Request("https://example.test/api/auth/signout", { method: "POST", headers: { origin: "https://other.test" } }));
+  assert.equal(response.status, 403);
+  assert.equal(response.headers.has("set-cookie"), false);
+});
 
 const now = 1_800_000_000;
 

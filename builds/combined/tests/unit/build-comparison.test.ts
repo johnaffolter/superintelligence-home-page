@@ -23,13 +23,35 @@ test("visitors cannot vote, save or run harvests", () => {
 });
 
 test("spend settings clamp out-of-range env values", () => {
-  const prev = process.env.SPEND_MAX_JUDGE_PER_HARVEST;
-  process.env.SPEND_MAX_JUDGE_PER_HARVEST = "99999";
-  assert.equal(readSpendSettings().maxJudgePerHarvest, 500);
-  process.env.SPEND_MAX_JUDGE_PER_HARVEST = "nonsense";
-  assert.equal(readSpendSettings().maxJudgePerHarvest, 40);
-  if (prev === undefined) delete process.env.SPEND_MAX_JUDGE_PER_HARVEST;
-  else process.env.SPEND_MAX_JUDGE_PER_HARVEST = prev;
+  const name = "SPEND_MAX_JUDGE_PER_HARVEST";
+  const previous = process.env[name];
+  try {
+    delete process.env[name];
+    assert.equal(readSpendSettings().maxJudgePerHarvest, 40);
+    process.env[name] = " 99999 ";
+    assert.equal(readSpendSettings().maxJudgePerHarvest, 500);
+    for (const value of ["nonsense", "40calls", "-1", "", "9007199254740992"]) {
+      process.env[name] = value;
+      assert.throws(readSpendSettings, /Invalid SPEND_MAX_JUDGE_PER_HARVEST/);
+    }
+  } finally {
+    if (previous === undefined) delete process.env[name];
+    else process.env[name] = previous;
+  }
+});
+
+test("explicit AI switch values are normalized or rejected", () => {
+  const name = "SPEND_AI_ENABLED";
+  const previous = process.env[name];
+  try {
+    process.env[name] = " FALSE ";
+    assert.equal(readSpendSettings().aiEnabled, false);
+    process.env[name] = "off";
+    assert.throws(readSpendSettings, /Invalid SPEND_AI_ENABLED/);
+  } finally {
+    if (previous === undefined) delete process.env[name];
+    else process.env[name] = previous;
+  }
 });
 
 test("review consensus needs a quorum and off-topic removes from scope", () => {

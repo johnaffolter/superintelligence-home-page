@@ -45,7 +45,10 @@ export default async function HomePage({
               ? `Explore indexed research and reporting on ${activeTopicLabel}. Inspect the original source and the signals behind each assessment.`
               : "An index of research and reporting on AI capabilities, alignment, interpretability, evaluations, and governance. Explore the evidence, inspect the methods, and follow each result to its source."}
           </p>
-          <a href="#results" className="feed-jump-link">Jump to results ↓</a>
+          <div className="utility-group">
+            <Link href="/brief" className="btn-primary">Read the daily brief →</Link>
+            <a href="#results" className="feed-jump-link">Jump to results ↓</a>
+          </div>
         </div>
 
       </div>

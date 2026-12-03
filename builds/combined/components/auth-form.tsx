@@ -73,7 +73,7 @@ export function AuthForm({
           required
           minLength={3}
           maxLength={30}
-          pattern="[A-Za-z0-9_-]{3,30}"
+          pattern={String.raw`[A-Za-z0-9_\-]{3,30}`}
           autoComplete="username"
           aria-describedby={isSignUp ? "auth-username-hint" : undefined}
         />

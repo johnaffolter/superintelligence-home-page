@@ -2,7 +2,7 @@ import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "no
 import { promisify } from "node:util";
 import { cache } from "react";
 import { ensureSchema, resolveSchemaName, S, sql } from "./db";
-import { isReservedUsername } from "./guards";
+import { AUTH_PASSWORD_MAX, isReservedUsername } from "./guards";
 import { decideSignup, emailDomain, EmailSchema, type SignupDecision } from "./limits";
 import { getSignupVelocity } from "./usage";
 
@@ -55,8 +55,8 @@ export function validatePassword(password: string): string | null {
   if (typeof password !== "string" || password.length < 8) {
     return "Password must be at least 8 characters.";
   }
-  if (password.length > 200) {
-    return "Password must be 200 characters or fewer.";
+  if (password.length > AUTH_PASSWORD_MAX) {
+    return `Password must be ${AUTH_PASSWORD_MAX} characters or fewer.`;
   }
   return null;
 }
@@ -204,6 +204,7 @@ export async function verifyCredentials(
   rawUsername: string,
   password: string,
 ): Promise<{ id: string; username: string } | null> {
+  if (password.length > AUTH_PASSWORD_MAX) return null;
   await ensureSchema();
   const username = rawUsername.trim();
   const rows = await sql<{ id: string; username: string; password_hash: string }[]>`

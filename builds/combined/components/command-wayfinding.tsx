@@ -240,7 +240,7 @@ export function CommandWayfinding({ isSignedIn }: { isSignedIn: boolean }) {
       }}
       onKeyDown={(event) => {
         if (event.key !== "Tab") return;
-        const elements = event.currentTarget.querySelectorAll<HTMLElement>("input, button:not(:disabled)");
+        const elements = event.currentTarget.querySelectorAll<HTMLElement>("input, button:not(:disabled):not([tabindex='-1'])");
         const first = elements[0];
         const last = elements[elements.length - 1];
         if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
@@ -255,6 +255,12 @@ export function CommandWayfinding({ isSignedIn }: { isSignedIn: boolean }) {
           <input
             ref={inputRef}
             type="search"
+            role="combobox"
+            aria-label="Search commands"
+            aria-autocomplete="list"
+            aria-expanded={open}
+            aria-controls="command-results"
+            aria-activedescendant={open && filtered[activeIdx] ? `command-option-${filtered[activeIdx].id}` : undefined}
             className="cmd-search-input"
             placeholder="Search pages, 9 ontology pillars, or theme presets…"
             value={query}
@@ -281,7 +287,7 @@ export function CommandWayfinding({ isSignedIn }: { isSignedIn: boolean }) {
           </button>
         </div>
 
-        <div className="cmd-list" role="listbox" aria-label="Matching destinations">
+        <div id="command-results" className="cmd-list" role="listbox" aria-label="Matching destinations">
           {grouped.length === 0 ? (
             <div className="cmd-group-label">No matching routes, ontology pillars, or theme slots.</div>
           ) : (
@@ -293,6 +299,8 @@ export function CommandWayfinding({ isSignedIn }: { isSignedIn: boolean }) {
                     key={item.id}
                     type="button"
                     role="option"
+                    id={`command-option-${item.id}`}
+                    tabIndex={-1}
                     aria-selected={flatIndex === activeIdx}
                     data-active={flatIndex === activeIdx ? "true" : undefined}
                     className="cmd-item"

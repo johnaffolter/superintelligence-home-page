@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getWeeklyBrief } from "@/lib/stories";
+import { DailyEdition } from "@/components/daily-edition";
+import { FEED_TIME_ZONE } from "@/lib/assess";
+import { buildDailyEdition } from "@/lib/editorial";
+import { parseFeedQuery } from "@/lib/schemas";
+import { getWeeklyBrief, listStories } from "@/lib/stories";
 
 export const metadata: Metadata = {
-  title: "Weekly Intelligence Brief",
+  title: "Daily Research Brief",
+  description: "A short read on the latest indexed AI research, with original sources and drafts you can take to your own publication.",
 };
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
@@ -14,16 +19,18 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
 });
 
 export default async function BriefPage() {
-  const brief = await getWeeklyBrief(14);
+  const [brief, { stories }] = await Promise.all([
+    getWeeklyBrief(14),
+    listStories(parseFeedQuery({ window: "7d" })),
+  ]);
+  const edition = buildDailyEdition(stories, new Date(), FEED_TIME_ZONE);
 
   return (
     <>
       <div className="feed-banner">
         <div>
-          <h1 className="feed-heading">Research brief</h1>
-          <p className="feed-subtitle">
-            Explore notable research across the index and recent shifts in topic activity. Rankings and extracted mentions are heuristic; check the original sources before drawing conclusions.
-          </p>
+          <h1 className="feed-heading">The Daily Research Brief</h1>
+          <p className="feed-subtitle">A quick read on advanced AI research. Start with the latest publications, then follow the evidence back to the source.</p>
         </div>
         <div className="utility-group">
           <a href="/api/brief" className="btn-secondary">
@@ -34,6 +41,8 @@ export default async function BriefPage() {
           </a>
         </div>
       </div>
+
+      <DailyEdition edition={edition} />
 
       <section aria-labelledby="landmarks-heading">
         <h2 id="landmarks-heading" className="section-heading">
