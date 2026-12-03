@@ -13,7 +13,7 @@ export function ReviewerPractice({ moderation = false }: { moderation?: boolean 
   const outcome = override ?? (outOfScopeVotes === 3 ? "out-of-scope" : "waiting");
 
   return (
-    <section id="practice" className="panel-card slot-mb-lg" aria-labelledby="practice-heading">
+    <section id="practice" tabIndex={-1} className="panel-card slot-mb-lg research-anchor" aria-labelledby="practice-heading">
       <p className="eyebrow-label">Fictional case · resets on reload</p>
       <h2 id="practice-heading" className="slot-subcard-title">{moderation ? "Moderation sandbox" : "Practice queue"}</h2>
       <h3>Visual alignment for product photography</h3>

@@ -493,7 +493,7 @@ export default async function AnalysisLabPage({
             <div className="story-kicker worked-kicker-row">
               <span className="landmark-seal">{selectedExample.category}</span>
             </div>
-            <h2 id="examples-heading" className="worked-heading">
+            <h2 id="examples-heading" tabIndex={-1} className="worked-heading research-anchor">
               {selectedExample.title}
             </h2>
 

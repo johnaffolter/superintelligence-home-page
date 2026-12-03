@@ -55,7 +55,7 @@
 .research-dispatch-note { margin: 0.8rem 0 0; padding-block-start: 0.75rem; border-block-start: 1px solid var(--border); }
 .research-dispatch-note dt { font-weight: 625; font-size: 0.875rem; }
 .research-dispatch-note dd { margin-inline-start: 0; line-height: 1.5; }
-.research-paths, .research-anchor, #examples-heading { scroll-margin-block-start: 9rem; }
+.research-paths, .research-anchor { scroll-margin-block-start: 9rem; }
 .research-paths { margin-block-end: 2rem; padding-block-start: 0.75rem; border-block-start: 1px solid var(--border-strong); }
 .research-paths-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; }
 .research-paths-heading p { margin: 0; color: var(--muted); font-size: 0.875rem; }

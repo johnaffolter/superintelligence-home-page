@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PERSONA_GUIDES } from "@/lib/page-guides";
 import type { StoryView } from "@/lib/stories";
 import { domainOf } from "@/lib/text";
@@ -20,7 +21,7 @@ export function ResearchFrontDoor({ story }: { story?: FeaturedStory }) {
           <h1 id="arrival-title">Read the research.<br /><em>Question the signal.</em></h1>
           <p className="research-arrival-summary">Trace advanced AI research and reporting from its indexed source to the recorded assessment. See why an item was included and what the index can&apos;t tell you.</p>
           <div className="research-arrival-actions">
-            <a href="/brief" className="btn-primary">Read the brief <span aria-hidden="true">→</span></a>
+            <Link href="/brief" prefetch={false} className="btn-primary">Read the brief <span aria-hidden="true">→</span></Link>
             <a href="#research-paths" className="research-text-link">Choose a path <span aria-hidden="true">↓</span></a>
             <a href="#research-controls" className="research-text-link">Browse the index <span aria-hidden="true">↓</span></a>
           </div>
@@ -36,9 +37,9 @@ export function ResearchFrontDoor({ story }: { story?: FeaturedStory }) {
           </dl>
           <div className="research-arrival-actions">
             {story ? <>
-              <a href={`/stories/${story.id}`} className="research-text-link">Inspect assessment <span aria-hidden="true">→</span></a>
+              <Link href={`/stories/${story.id}`} prefetch={false} className="research-text-link">Inspect assessment <span aria-hidden="true">→</span></Link>
               <a href={story.url} target="_blank" rel="noopener noreferrer" className="research-text-link">Open source link <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span></a>
-            </> : <a href="/review" className="research-text-link">See how stories are assessed <span aria-hidden="true">→</span></a>}
+            </> : <Link href="/review" prefetch={false} className="research-text-link">See how stories are assessed <span aria-hidden="true">→</span></Link>}
           </div>
         </article>
       </section>
@@ -51,7 +52,7 @@ export function ResearchFrontDoor({ story }: { story?: FeaturedStory }) {
           {PERSONA_GUIDES.map((goal) => (
             <li key={goal.id}>
               <a href={goal.href} className="research-path">
-                <span className="research-path-name">{goal.title}<span aria-hidden="true">↗</span></span>
+                <span className="research-path-name">{goal.title}<span aria-hidden="true">→</span></span>
                 <span className="research-path-description">{goal.description}</span>
               </a>
             </li>

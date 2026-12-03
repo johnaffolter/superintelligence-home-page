@@ -49,7 +49,7 @@ export function PageGuide() {
               <h4>{path.title}</h4>
               <p>{path.description}</p>
               <div className="page-guide-actions">
-                <Link href={path.href} onClick={closeForNavigation}>{path.action}</Link>
+                <a href={path.href} onClick={closeForNavigation}>{path.action}</a>
                 {"demo" in path && <Link href={`/reviewers#demo-${path.demo}`} onClick={closeForNavigation}>{path.demo === "publishing" ? "Publishing demo" : "Review practice demo"}</Link>}
               </div>
             </li>

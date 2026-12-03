@@ -76,7 +76,7 @@ export default async function ReviewPage({
         ))}
       </div>
 
-      <form method="get" action="/review" className="toolbar-shell" aria-label="Filter audit ledger">
+      <form id="audit-ledger" tabIndex={-1} method="get" action="/review" className="toolbar-shell research-anchor" aria-label="Filter audit ledger">
         <div className="controls-form">
           <label className="control-field search-field">
             Title contains

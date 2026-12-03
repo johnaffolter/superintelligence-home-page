@@ -4,7 +4,7 @@ export const PERSONA_GUIDES = [
   { id: "brief", title: "Catch up on research", description: "Read the latest dated picks, then follow the items that matter to you.", href: "/brief", action: "Read the brief" },
   { id: "evidence", title: "Check the evidence", description: "Compare worked examples to see what a score measures and what it cannot prove.", href: "/analysis?tab=worked-examples#examples-heading", action: "Open scoring examples" },
   { id: "coverage", title: "Trace the coverage", description: "Inspect which feeds are monitored and download the source list in OPML.", href: "/sources", action: "Inspect the sources" },
-  { id: "ledger", title: "Audit an indexing decision", description: "See recorded reasons for accepting or filtering stories, not just what made the feed.", href: "/review", action: "Open the audit ledger" },
+  { id: "ledger", title: "Audit an indexing decision", description: "See recorded reasons for accepting or filtering stories, not just what made the feed.", href: "/review#audit-ledger", action: "Open the audit ledger" },
   { id: "reading-list", title: "Save stories for later", description: "Build an exportable private reading list. Saving requires an account.", href: "/saved", action: "Open saved stories" },
   { id: "practice", title: "Practice reviewing", description: "Try a verdict on a fictional case. Nothing changes in the live queue.", href: "/reviewers?track=curator#practice", action: "Try a practice verdict", demo: "reviewing" },
   { id: "publishing", title: "Publish or subscribe", description: "Prepare a sourced draft, export a newsletter, or connect a feed. Nothing is posted automatically.", href: "/publish", action: "Open publishing tools", demo: "publishing" },

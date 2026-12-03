@@ -62,7 +62,7 @@ export default function ComparePage() {
       </section>
 
       <section aria-labelledby="areas-heading">
-        <h2 id="areas-heading" className="section-heading">Area by area</h2>
+        <h2 id="areas-heading" tabIndex={-1} className="section-heading research-anchor">Area by area</h2>
         <p className="section-lede">
           The highlighted line in each row is the addition: something the combined build does that neither original did.
         </p>
