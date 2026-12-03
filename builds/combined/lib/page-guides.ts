@@ -1,16 +1,18 @@
 type Guide = { title: string; description: string; href: string; action: string; demo?: "publishing" | "reviewing" };
 
 export const PERSONA_GUIDES = [
-  { title: "Catch up on research", description: "Start with the latest reading picks and follow the links to the evidence.", href: "/brief", action: "Read the brief" },
-  { title: "Check the evidence", description: "Compare worked examples to see what a score measures and what it cannot prove.", href: "/analysis?tab=worked-examples", action: "Open scoring examples" },
-  { title: "Save stories for later", description: "Build a private reading list you can export. Saving requires a free account.", href: "/saved", action: "Open saved stories" },
-  { title: "Practice reviewing", description: "Try a verdict on a fictional case. You don’t need an account and nothing is sent to the live queue.", href: "/reviewers?track=curator#practice", action: "Try a practice verdict", demo: "reviewing" },
-  { title: "Inspect the review process", description: "See why stories were accepted or filtered. Moderation practice is separate from live decisions.", href: "/review", action: "Open the audit ledger" },
-  { title: "Publish or subscribe", description: "Prepare a sourced draft, export a newsletter, or connect a feed. Nothing is posted automatically.", href: "/publish", action: "Open publishing tools", demo: "publishing" },
-] as const satisfies readonly Guide[];
+  { id: "brief", title: "Catch up on research", description: "Read the latest dated picks, then follow the items that matter to you.", href: "/brief", action: "Read the brief" },
+  { id: "evidence", title: "Check the evidence", description: "Compare worked examples to see what a score measures and what it cannot prove.", href: "/analysis?tab=worked-examples#examples-heading", action: "Open scoring examples" },
+  { id: "coverage", title: "Trace the coverage", description: "Inspect which feeds are monitored and download the source list in OPML.", href: "/sources", action: "Inspect the sources" },
+  { id: "ledger", title: "Audit an indexing decision", description: "See recorded reasons for accepting or filtering stories, not just what made the feed.", href: "/review", action: "Open the audit ledger" },
+  { id: "reading-list", title: "Save stories for later", description: "Build an exportable private reading list. Saving requires an account.", href: "/saved", action: "Open saved stories" },
+  { id: "practice", title: "Practice reviewing", description: "Try a verdict on a fictional case. Nothing changes in the live queue.", href: "/reviewers?track=curator#practice", action: "Try a practice verdict", demo: "reviewing" },
+  { id: "publishing", title: "Publish or subscribe", description: "Prepare a sourced draft, export a newsletter, or connect a feed. Nothing is posted automatically.", href: "/publish", action: "Open publishing tools", demo: "publishing" },
+  { id: "build", title: "Compare design decisions", description: "See what each original build did and what the combined index kept or changed.", href: "/compare#areas-heading", action: "Compare the builds" },
+] as const satisfies readonly (Guide & { id: string })[];
 
 const PAGE_GUIDES: Partial<Record<string, Guide>> = {
-  "/": { title: "Find a story worth reading", description: "Pick a topic or search for a paper. Use Why it matters & evidence for the index notes, or Open source to read the publication.", href: "/brief", action: "Start with the daily brief" },
+  "/": { title: "Find a story worth reading", description: "Pick a topic or search for a paper. Use Why it matters & evidence for the index notes, or Open source to read the publication.", href: "/#research-paths", action: "Choose a starting point" },
   "/stories": { title: "Read the source, then check the assessment", description: "Separate what the publication claims from what the index recorded. A score helps sort stories; it is not a fact check.", href: "/analysis?tab=worked-examples", action: "See how scores are calculated" },
   "/brief": { title: "Catch up or share a pick", description: "Start with a daily pick or jump to the weekly digest. Open the original source before sharing a claim and use Publish for a sourced draft.", href: "/publish", action: "Open publishing tools", demo: "publishing" },
   "/publish": { title: "Turn a story into a draft", description: "Choose a story and a destination, then check the source and edit the text before posting. Use Atom for a feed reader or JSON for a tool you maintain.", href: "/publish#story-post", action: "Jump to the draft tools", demo: "publishing" },

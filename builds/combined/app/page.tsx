@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FeedToolbar } from "@/components/feed-toolbar";
 import { InteractiveSiAtlas } from "@/components/interactive-si-atlas";
+import { ResearchFrontDoor } from "@/components/research-front-door";
 import { ResearchMethods } from "@/components/research-methods";
 import { StoryCard } from "@/components/story-card";
 import { getCurrentUser } from "@/lib/auth";
@@ -27,7 +28,7 @@ export default async function HomePage({
 
   return (
     <>
-      {/* Institutional Editorial Masthead */}
+      {returnTo === "/" ? <ResearchFrontDoor story={stories[0]} /> : (
       <div className="feed-banner">
         <div className="feed-banner-copy">
           <div className="banner-eyebrow-row">
@@ -52,8 +53,11 @@ export default async function HomePage({
         </div>
 
       </div>
+      )}
 
-      <FeedToolbar query={query} topicCounts={topicCounts} totalMatching={totalMatching} />
+      <div id="research-controls" className="research-anchor" tabIndex={-1}>
+        <FeedToolbar query={query} topicCounts={topicCounts} totalMatching={totalMatching} />
+      </div>
       <p className="section-lede">Scores and topic matches are heuristic signals, not verification. Check the original source. <Link href="/review">How stories are assessed →</Link></p>
 
       {/* Feed Corpus */}

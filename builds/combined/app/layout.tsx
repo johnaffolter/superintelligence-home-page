@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     template: "%s · Superintelligence Homepage",
   },
   description:
-    "A calm, explained research feed tracking progress toward AGI and superintelligence: alignment, interpretability, timelines, compute scaling and frontier AI governance.",
+    "Explore advanced AI research and reporting, trace original publications, and inspect the Research Index’s recorded assessments, methods, and coverage.",
   alternates: { types: { "application/atom+xml": "/api/feed.atom" } },
 };
 

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { PERSONA_GUIDES } from "@/lib/page-guides";
 import {
   applyDocumentTheme,
   nextThemeMode,
@@ -115,7 +116,15 @@ export function CommandWayfinding({ isSignedIn }: { isSignedIn: boolean }) {
       theme: m,
     }));
 
-    return [...nav, ...pillars, ...themes];
+    const goals: CommandAction[] = PERSONA_GUIDES.map((goal) => ({
+      id: `goal-${goal.id}`,
+      group: "Navigate",
+      label: goal.title,
+      subtitle: goal.description,
+      href: goal.href,
+    }));
+
+    return [...nav, ...goals, ...pillars, ...themes];
   }, [isSignedIn]);
 
   const filtered = useMemo(() => {
