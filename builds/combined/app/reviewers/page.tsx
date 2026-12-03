@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { OperatorBackgroundJobs } from "@/components/operator-background-jobs";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { ClassWalkthrough } from "@/components/class-walkthrough";
+import { DemoLibrary } from "@/components/demo-library";
 import { ReviewerPractice } from "@/components/reviewer-practice";
 import { readReviewPass, REVIEW_COOKIE, reviewPassesEnabled } from "@/lib/reviewer-pass.mjs";
 import { REVIEW_TRACKS, reviewTrack, reviewerHref, ReviewTrackSchema } from "@/lib/reviewer-tracks";
@@ -27,10 +28,11 @@ export default async function ReviewersPage({ searchParams }: { searchParams: Pr
           <p className="feed-subtitle">Pick a track, try two tasks, and note what you expected versus what happened. No account is needed for public tasks.</p>
         </div>
       </div>
-      {track === "reader" ? <ClassWalkthrough /> : (
-        <div className="nav-actions slot-mb-lg"><Link href="/reviewers#class-walkthrough" className="btn-secondary btn-small">Class walkthrough</Link></div>
-      )}
-      <nav className="status-tabs" aria-label="Review tracks">
+      <div className="nav-actions slot-mb-lg">
+        <Link href="#demos" className="btn-secondary btn-small">Watch short demos</Link>
+        <Link href={track === "reader" ? "#class-walkthrough" : "/reviewers#class-walkthrough"} className="btn-secondary btn-small">Class walkthrough</Link>
+      </div>
+      <nav id="review-tracks" tabIndex={-1} className="status-tabs" aria-label="Review tracks">
         {ReviewTrackSchema.options.map((id) => <Link key={id} href={reviewerHref(id)} aria-current={track === id ? "page" : undefined}>{REVIEW_TRACKS[id].title}</Link>)}
       </nav>
       <section className="panel-card slot-mb-lg" aria-labelledby="track-heading">
@@ -76,6 +78,8 @@ export default async function ReviewersPage({ searchParams }: { searchParams: Pr
           ) : <p className="form-note">No active passes are configured on this deployment. You can still use the public audit ledger or the <Link href="/reviewers?track=curator#practice">free practice queue</Link>.</p>}
         </section>
       ) : null}
+      {track === "reader" && <ClassWalkthrough />}
+      <DemoLibrary />
       <section className="panel-card slot-mb-lg" aria-labelledby="feedback-heading">
         <h2 id="feedback-heading" className="slot-subcard-title">Report what you found</h2>
         <p>In your class feedback, include the track, task, device, what you expected, and what happened. Share the track link, not your password or pass.</p>

@@ -37,7 +37,7 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
           <p className="eyebrow-label">Human review</p>
           <h1 className="feed-heading">Review queue</h1>
           <p className="feed-subtitle">
-            When the scorer is unsure, a story waits here. A majority of at least {CONSENSUS_QUORUM} matching votes from approved reviewers settles it and adjusts its rating.
+            See stories flagged by the scoring system or by readers. To settle a story and update its rating, a verdict needs at least {CONSENSUS_QUORUM} votes from approved reviewers and more than half of all votes.
           </p>
         </div>
       </div>
@@ -60,7 +60,10 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
 
       {items.length === 0 ? (
         <div className="empty-state">
-          <p>{status === "open" ? "Nothing is waiting for review." : "No stories have been settled yet."}</p>
+          <p>{after ? "There are no stories on this page." : status === "open" ? "Nothing is waiting for review." : "No stories have been settled yet."}</p>
+          {!after && (status === "open"
+            ? <Link href="/queue?status=resolved" className="btn-secondary">See settled stories</Link>
+            : <Link href="/queue" className="btn-secondary">See waiting stories</Link>)}
         </div>
       ) : (
         <ol className="queue-list">

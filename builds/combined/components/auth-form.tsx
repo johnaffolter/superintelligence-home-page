@@ -12,8 +12,7 @@ const ERROR_MESSAGES: Record<string, string> = {
 
 const FREE_TIER_PERKS = [
   "Vote on stories and keep a saved reading list",
-  "40 live paper analyses per day",
-  "Browse the human review queue and try practice verdicts",
+  "Analyze research links within the free usage limits",
 ];
 
 export function AuthForm({
@@ -38,8 +37,10 @@ export function AuthForm({
         <h1>{isSignUp ? "Create a free account" : "Sign in"}</h1>
         <p className="auth-lede">
           {isSignUp
-            ? "A free account lets you vote on and save stories. Choose a username and password; no email is needed."
-            : "Sign in with your username to vote on and save stories."}
+            ? "Choose a username and password. No email is needed."
+            : returnTo === "/saved"
+              ? "Sign in to open your private reading list."
+              : "Enter your username and password. If you came from another page, we’ll take you back after sign-in."}
         </p>
 
         {isSignUp && (
@@ -95,7 +96,7 @@ export function AuthForm({
         />
         {isSignUp && (
           <span id="auth-password-hint" className="field-hint">
-            At least 8 characters; stored only as a salted scrypt hash.
+            Use at least 8 characters.
           </span>
         )}
 
@@ -115,7 +116,7 @@ export function AuthForm({
           )}
         </p>
         <p className="auth-switch">
-          Reviewing the app? <Link href="/reviewers?track=operator#reviewer-access">Use a reviewer pass</Link> or <Link href="/reviewers">browse the free review tracks</Link>.
+          Just exploring? <Link href="/">Browse research without an account</Link>. Have a reviewer pass? <Link href="/reviewers?track=operator#reviewer-access">Open the moderation sandbox</Link> instead.
         </p>
         {isSignUp && (
           <p className="auth-switch">

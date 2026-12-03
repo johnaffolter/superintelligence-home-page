@@ -32,7 +32,7 @@ export default async function PublishPage() {
         <a href="#newsletter" className="btn-secondary">Weekly newsletter</a>
         <a href="#syndication" className="btn-secondary">Feeds &amp; data</a>
       </nav>
-      <section id="story-post" className="panel-card daily-edition publish-section" aria-labelledby="story-post-heading">
+      <section id="story-post" tabIndex={-1} className="panel-card daily-edition publish-section" aria-labelledby="story-post-heading">
         <h2 className="section-heading" id="story-post-heading">Share one story</h2>
         {edition ? <EditorialDrafts edition={edition} /> : (
           <p className="section-lede">No eligible stories were published in the past seven days. <Link href="/">Browse the full index →</Link></p>

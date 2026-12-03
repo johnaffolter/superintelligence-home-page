@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
+import { PageGuide } from "@/components/page-guide";
 import { normalizeTheme, THEME_SPECS } from "@/lib/theme";
 import { getCurrentUser } from "@/lib/auth";
 import "./globals.css";
@@ -54,6 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </a>
         <SiteHeader user={user} initialTheme={theme} />
         <main id="main-content" className="page-main" tabIndex={-1}>
+          <PageGuide />
           {children}
         </main>
         <footer className="site-footer">
