@@ -11,8 +11,8 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 
 const FREE_TIER_PERKS = [
-  "Vote on stories and keep a saved reading list",
-  "Analyze research links within the free usage limits",
+  "Save and export a private reading list.",
+  "Vote on stories and analyze research links within free usage limits.",
 ];
 
 export function AuthForm({
@@ -37,18 +37,21 @@ export function AuthForm({
         <h1>{isSignUp ? "Create a free account" : "Sign in"}</h1>
         <p className="auth-lede">
           {isSignUp
-            ? "Choose a username and password. No email is needed."
+            ? "Use a username and password. No email or payment required."
             : returnTo === "/saved"
               ? "Sign in to open your private reading list."
               : "Enter your username and password. If you came from another page, we’ll take you back after sign-in."}
         </p>
 
         {isSignUp && (
-          <ul className="auth-perks">
-            {FREE_TIER_PERKS.map((perk) => (
-              <li key={perk}>{perk}</li>
-            ))}
-          </ul>
+          <>
+            <ul className="auth-perks" aria-label="Free account benefits">
+              {FREE_TIER_PERKS.map((perk) => (
+                <li key={perk}>{perk}</li>
+              ))}
+            </ul>
+            <p className="auth-guest-note">Just reading or checking sources? <Link href="/">Browse without an account</Link>.</p>
+          </>
         )}
 
         {errorMessage && (
@@ -75,6 +78,8 @@ export function AuthForm({
           maxLength={30}
           pattern={String.raw`[A-Za-z0-9_\-]{3,30}`}
           autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
           aria-describedby={isSignUp ? "auth-username-hint" : undefined}
         />
         {isSignUp && (
@@ -96,13 +101,14 @@ export function AuthForm({
         />
         {isSignUp && (
           <span id="auth-password-hint" className="field-hint">
-            Use at least 8 characters.
+            Use at least 8 characters. Keep it somewhere safe; there&apos;s no email reset.
           </span>
         )}
 
         <button type="submit" className="btn-primary auth-submit-btn">
           {isSignUp ? "Create free account" : "Sign in"}
         </button>
+        {isSignUp && returnTo === "/saved" && <p className="field-hint">After signing up, you&apos;ll go to your reading list.</p>}
 
         <p className="auth-switch">
           {isSignUp ? (
@@ -116,7 +122,8 @@ export function AuthForm({
           )}
         </p>
         <p className="auth-switch">
-          Just exploring? <Link href="/">Browse research without an account</Link>. Have a reviewer pass? <Link href="/reviewers?track=operator#reviewer-access">Open the moderation sandbox</Link> instead.
+          {!isSignUp && <>Just exploring? <Link href="/">Browse research without an account</Link>. </>}
+          Have a reviewer pass? <Link href="/reviewers?track=operator#reviewer-access">Open the moderation sandbox</Link> instead.
         </p>
         {isSignUp && (
           <p className="auth-switch">

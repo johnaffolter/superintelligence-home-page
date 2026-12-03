@@ -10,7 +10,7 @@ const publicationDate = new Intl.DateTimeFormat("en-US", {
 
 type FeaturedStory = Pick<StoryView, "id" | "title" | "url" | "publishedAt" | "aiReason" | "scopeReason">;
 
-export function ResearchFrontDoor({ story }: { story?: FeaturedStory }) {
+export function ResearchFrontDoor({ story, signedIn }: { story?: FeaturedStory; signedIn: boolean }) {
   const recordedReason = story?.aiReason?.trim() || story?.scopeReason?.trim();
 
   return (
@@ -19,12 +19,12 @@ export function ResearchFrontDoor({ story }: { story?: FeaturedStory }) {
         <div className="research-arrival-intro">
           <p className="research-edition-label">Superintelligence Research Index</p>
           <h1 id="arrival-title">Read the research.<br /><em>Question the signal.</em></h1>
-          <p className="research-arrival-summary">Trace advanced AI research and reporting from its indexed source to the recorded assessment. See why an item was included and what the index can&apos;t tell you.</p>
+          <p className="research-arrival-summary">Find research on AI capabilities, safety, and governance. Follow source links and see why the index included a story. No account needed.</p>
           <div className="research-arrival-actions">
-            <Link href="/brief" prefetch={false} className="btn-primary">Read the brief <span aria-hidden="true">→</span></Link>
-            <a href="#research-paths" className="research-text-link">Choose a path <span aria-hidden="true">↓</span></a>
-            <a href="#research-controls" className="research-text-link">Browse the index <span aria-hidden="true">↓</span></a>
+            <a href="#research-controls" className="btn-primary">Browse research <span aria-hidden="true">↓</span></a>
+            <Link href="/analysis?tab=worked-examples#examples-heading" prefetch={false} className="research-text-link">Check the scoring <span aria-hidden="true">→</span></Link>
           </div>
+          <a href="#research-paths" className="research-text-link">Find a starting point <span aria-hidden="true">↓</span></a>
         </div>
         <article className="research-dispatch" aria-labelledby="dispatch-title">
           <p className="research-edition-label">{story ? "From the latest results" : "How to read the index"}</p>
@@ -44,17 +44,18 @@ export function ResearchFrontDoor({ story }: { story?: FeaturedStory }) {
         </article>
       </section>
       <nav id="research-paths" tabIndex={-1} className="research-paths" aria-labelledby="research-paths-title">
-        <div className="research-paths-heading">
-          <h2 id="research-paths-title">What brought you here?</h2>
-          <p>Start with a task, not a tour.</p>
-        </div>
+        <h2 id="research-paths-title">Find a starting point</h2>
         <ul>
           {PERSONA_GUIDES.map((goal) => (
             <li key={goal.id}>
-              <a href={goal.href} className="research-path">
+              <Link
+                href={goal.id === "reading-list" && !signedIn ? "/signup?returnTo=%2Fsaved" : goal.href}
+                prefetch={false}
+                className="research-path"
+              >
                 <span className="research-path-name">{goal.title}<span aria-hidden="true">→</span></span>
                 <span className="research-path-description">{goal.description}</span>
-              </a>
+              </Link>
             </li>
           ))}
         </ul>
