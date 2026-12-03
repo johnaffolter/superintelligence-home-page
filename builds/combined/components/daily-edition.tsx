@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { EditorialDrafts } from "./editorial-drafts";
 import { storyPath, type ResearchEdition } from "@/lib/editorial";
 
 export function DailyEdition({ edition }: { edition: ResearchEdition | null }) {
@@ -24,7 +23,7 @@ export function DailyEdition({ edition }: { edition: ResearchEdition | null }) {
             ))}
           </ol>
           <p className="field-hint">These are the newest eligible publications from one day, not an editorial ranking or independent verification.</p>
-          <EditorialDrafts edition={edition} />
+          <Link id="publishing" href="/publish#story-post" className="btn-secondary">Prepare a post from this reading list →</Link>
         </>
       ) : <p className="section-lede">No eligible publications were found in the past seven days. <Link href="/">Explore the full index →</Link></p>}
       <p className="section-lede"><a href="/api/feed.atom?window=7d">Follow recent research in a feed reader ↗</a></p>

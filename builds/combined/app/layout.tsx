@@ -62,8 +62,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <div className="footer-links">
               <Link href="/analysis">Lab</Link>
               <Link href="/review">Method</Link>
-              <Link href="/brief">Brief</Link>
+              <Link href="/brief">Read the brief</Link>
+              <Link href="/publish">Publish &amp; share</Link>
               <Link href="/sources">Sources</Link>
+              <Link href="/reviewers">Review guide</Link>
               <Link href="/queue">Review queue</Link>
               <Link href="/compare">Build comparison</Link>
               <Link href="/limits">Usage limits</Link>

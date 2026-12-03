@@ -8,10 +8,10 @@ import type { ThemeMode } from "@/lib/theme";
 
 const BASE_NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Research" },
-  { href: "/brief", label: "Brief" },
+  { href: "/brief", label: "Read the brief" },
+  { href: "/publish", label: "Publish" },
   { href: "/sources", label: "Sources" },
-  { href: "/review", label: "Method" },
-  { href: "/reviewers", label: "Review guide" },
+  { href: "/review", label: "How it works" },
 ];
 
 export function SiteHeader({

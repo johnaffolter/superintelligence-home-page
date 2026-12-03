@@ -735,7 +735,11 @@ a:hover {
 .daily-edition .stack-row-title { overflow-wrap: anywhere; }
 .daily-edition .stack-row:first-child .stack-row-title { font-size: clamp(1.2rem, 3vw, 1.65rem); }
 
-.weekly-digest { scroll-margin-block-start: 6rem; }
+.weekly-digest, .publish-section { scroll-margin-block-start: 9rem; }
+
+.publish-jumps { margin-block-end: 1.25rem; }
+.publish-section { margin-block-end: 1.5rem; }
+.publish-section .field-hint { overflow-wrap: anywhere; }
 
 .digest-json {
   max-block-size: 22rem;

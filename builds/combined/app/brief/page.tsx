@@ -37,12 +37,7 @@ export default async function BriefPage() {
         </div>
         <div className="utility-group">
           <a href="#weekly-digest" className="btn-primary">Weekly digest ↓</a>
-          <a href="/api/brief" className="btn-secondary">
-            Validated JSON Spec
-          </a>
-          <a href="/api/feed.atom" className="btn-secondary">
-            Atom Feed
-          </a>
+          <Link href="/publish" className="btn-secondary">Publish &amp; share →</Link>
         </div>
       </div>
 

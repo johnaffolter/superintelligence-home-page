@@ -86,7 +86,8 @@ export function CommandWayfinding({ isSignedIn }: { isSignedIn: boolean }) {
     const nav: CommandAction[] = [
       { id: "nav-feed", group: "Navigate", label: "Research Feed", subtitle: "Ranked open-source superintelligence & alignment index", href: "/" },
       { id: "nav-lab", group: "Navigate", label: "Scoring & Perturbation Lab", subtitle: "Interactive paper attribution, SIM outer loop & worked examples", href: "/analysis" },
-      { id: "nav-brief", group: "Navigate", label: "14-Day Executive Brief", subtitle: "Landmarks, topic velocity & single-source finds", href: "/brief" },
+      { id: "nav-brief", group: "Navigate", label: "Daily & Weekly Research Brief", subtitle: "Quick reading lists and index trends", href: "/brief" },
+      { id: "nav-publish", group: "Navigate", label: "Publish & Share", subtitle: "Prepare a social post, export a newsletter, or subscribe to feeds", href: "/publish" },
       { id: "nav-sources", group: "Navigate", label: "Public Sources & OPML", subtitle: "30+ open feeds, zero Twitter/X dependencies", href: "/sources" },
       { id: "nav-method", group: "Navigate", label: "Method & Audit Ledger", subtitle: "Every evaluated item, score band & 2015+ backfill status", href: "/review" },
     { id: "nav-review-guide", group: "Navigate", label: "Review Guide", subtitle: "Guided tasks for readers, researchers, curators and moderation reviewers", href: "/reviewers" },

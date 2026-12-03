@@ -1,6 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildDailyEdition, buildEditorialDraft, buildWeeklyDigest, buildWeeklyNewsletter, storyPath } from "../../lib/editorial";
+import { buildDailyEdition, buildEditorialDraft, buildWeeklyDigest, buildWeeklyNewsletter, draftDestination, storyPath } from "../../lib/editorial";
+
+test("social composers carry the intended link and only supported platforms receive draft text", () => {
+  const story = { ...buildDailyEdition([candidate("a/b", "2026-12-02T12:00:00Z")], now, zone)!.stories[0], title: "研".repeat(400) };
+  const link = `https://index.example${storyPath(story.id)}`;
+  const bluesky = buildEditorialDraft("bluesky", story, "December 2, 2026", link);
+  assert.ok(Array.from(bluesky).length <= 300);
+  assert.equal(new URL(draftDestination("bluesky", bluesky, link)!.href).searchParams.get("text"), bluesky);
+  const linkedin = new URL(draftDestination("linkedin", "Do not prefill", link)!.href);
+  assert.equal(linkedin.searchParams.get("url"), link);
+  assert.equal(linkedin.searchParams.has("text"), false);
+  const x = new URL(draftDestination("x", `Review me\n\n${link}`, link)!.href);
+  assert.equal(x.searchParams.get("text"), "Review me");
+  assert.equal(x.searchParams.get("url"), link);
+  assert.equal(draftDestination("instagram", "Copy only", link), null);
+});
 
 test("weekly picks span the exact rolling window, prioritize topic variety, and cap at five", () => {
   const pick = (id: string, time: string, topic: string) => ({

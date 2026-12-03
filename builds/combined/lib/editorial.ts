@@ -97,11 +97,20 @@ export function buildWeeklyNewsletter(digest: WeeklyDigest, origin: string): str
     `The Weekly Editor’s Digest · ${digest.dateRange}`,
     "A reading list from the Research Index. Evidence labels are index assessments, not independent verification.",
     ...picks,
-    "Before publishing: add your own account of what changed this week, what the evidence supports, and a question worth following.",
   ].join("\n\n");
 }
 
-export const draftFormats = ["newsletter", "x", "instagram"] as const;
+export const draftFormats = ["newsletter", "linkedin", "bluesky", "x", "instagram"] as const;
+
+export function draftDestination(format: DraftFormat, draft: string, storyLink: string) {
+  if (format === "linkedin") return { label: "Share story link on LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?${new URLSearchParams({ url: storyLink })}` };
+  if (format === "bluesky") return { label: "Open Bluesky composer", href: `https://bsky.app/intent/compose?${new URLSearchParams({ text: draft })}` };
+  if (format === "x") {
+    const text = draft.endsWith(storyLink) ? draft.slice(0, -storyLink.length).trimEnd() : draft;
+    return { label: "Open X composer", href: `https://twitter.com/intent/tweet?${new URLSearchParams({ text, url: storyLink })}` };
+  }
+  return null;
+}
 export type DraftFormat = (typeof draftFormats)[number];
 
 export function storyPath(id: string): string {
@@ -110,7 +119,16 @@ export function storyPath(id: string): string {
 
 export function buildEditorialDraft(format: DraftFormat, story: EditionStory, date: string, storyLink: string): string {
   const title = excerpt(story.title, 180);
-  if (format === "x") return `From the Research Index: ${excerpt(story.title, 95)}\n\n${storyLink}`;
+  if (format === "x" || format === "bluesky") {
+    const prefix = "From the Research Index: ";
+    const budget = format === "x" ? 95 : Math.max(1, 300 - Array.from(`${prefix}\n\n${storyLink}`).length);
+    return `${prefix}${excerpt(story.title, budget)}\n\n${storyLink}`;
+  }
+  if (format === "linkedin") return [
+    title,
+    `On our reading list: ${story.topic}. Index evidence label: ${story.evidence} (not independent verification).`,
+    `Original source: ${story.url}\nIndex notes: ${storyLink}`,
+  ].join("\n\n");
   if (format === "instagram") return [
     `SLIDE 1 · ${story.topic}`, title,
     "SLIDE 2 · CHECK THE EVIDENCE", `Index label: ${story.evidence}. What did the authors test, and what is still unproven?`,
@@ -119,7 +137,6 @@ export function buildEditorialDraft(format: DraftFormat, story: EditionStory, da
   return [
     `From the Research Index · ${date}`, title,
     `On our reading list: ${story.topic}. The index labels the evidence as ${story.evidence}; that is an assessment, not independent verification.`,
-    "Before publishing: add your own account of the key result, what the evidence supports, and one open question.",
     `Original source: ${story.url}\nIndex notes: ${storyLink}`,
   ].join("\n\n");
 }
