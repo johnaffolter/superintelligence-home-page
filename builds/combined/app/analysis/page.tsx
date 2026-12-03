@@ -24,12 +24,12 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-const TAB_SPECS = [
-  { id: "sim-loop", label: "Evaluation harness", sub: "See what the tests cover" },
-  { id: "worked-examples", label: "Worked examples", sub: "Compare research and excluded cases" },
-  { id: "live-inspector", label: "Inspect a paper", sub: "Trace matched scoring signals" },
-  { id: "forensics", label: "Build comparison", sub: "See what the combined build kept" },
-] satisfies { id: AnalysisTab; label: string; sub: string }[];
+const ANALYSIS_SECTIONS = {
+  "sim-loop": "Scoring tests",
+  "worked-examples": "Worked examples",
+  "live-inspector": "Inspect a paper",
+  forensics: "Compare builds",
+} satisfies Record<AnalysisTab, string>;
 
 export default async function AnalysisLabPage({
   searchParams,
@@ -69,27 +69,21 @@ export default async function AnalysisLabPage({
   return (
     <>
       <header className="guide-intro">
-        <div>
-          <p className="guide-kicker">Methodology / Scoring workbench</p>
-          <h1 className="guide-title">Explore how scoring works</h1>
-          <p className="guide-lede">See why the index keeps or filters a story, then trace which signals contributed to its score.</p>
-        </div>
-        <aside className="guide-aside" aria-label="How to read this workbench">
-          <p className="guide-kicker">Evidence boundary</p>
-          <p><strong>A score is not a fact check.</strong> These examples test for regressions. They are public, not a sealed evaluation, and do not prove the scoring generalizes.</p>
-        </aside>
+        <p className="guide-kicker">Methodology</p>
+        <h1 className="guide-title">How scoring works</h1>
+        <p className="guide-lede">See why the index keeps or filters a story and which signals shape its score.</p>
+        <p className="guide-note"><strong>Scores are not fact checks.</strong> The public examples check for regressions; they do not show how scoring performs on unseen cases.</p>
       </header>
 
       {/* Architectural 4-Column Lab Navigation */}
       <nav className="guide-nav" aria-label="Analysis lab sections">
-        {TAB_SPECS.map((t) => (
+        {(Object.keys(ANALYSIS_SECTIONS) as AnalysisTab[]).map((tab) => (
           <Link
-            key={t.id}
-            href={serializeAnalysisLabQuery({ ...q, tab: t.id })}
-            aria-current={q.tab === t.id ? "page" : undefined}
+            key={tab}
+            href={serializeAnalysisLabQuery({ ...q, tab })}
+            aria-current={q.tab === tab ? "page" : undefined}
           >
-            <strong>{t.label}</strong>
-            <span>{t.sub}</span>
+            {ANALYSIS_SECTIONS[tab]}
           </Link>
         ))}
       </nav>
@@ -102,9 +96,8 @@ export default async function AnalysisLabPage({
       {q.tab === "sim-loop" && (
         <section aria-labelledby="harness-intro-heading">
           <div className="guide-section-intro">
-            <p className="guide-kicker">Evaluation harness</p>
-            <h2 id="harness-intro-heading" className="section-heading">How the assessment is tested</h2>
-            <p className="section-lede">The harness checks scoring changes against public examples. If you are new to the index, start with a worked example before opening the iteration history.</p>
+            <h2 id="harness-intro-heading" className="section-heading">What the tests check</h2>
+            <p className="section-lede">The tests check whether scoring changes still keep relevant research and filter out unrelated stories. Start with a worked example or open the test history below.</p>
             <Link className="btn-primary btn-small" href={serializeAnalysisLabQuery({ ...q, tab: "worked-examples" })}>Compare worked examples</Link>
           </div>
           <details className="advanced-filters-disclosure guide-harness-disclosure" open={raw.track !== undefined || raw.round !== undefined || raw.tab !== undefined}>

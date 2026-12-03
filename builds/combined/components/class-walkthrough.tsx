@@ -39,7 +39,7 @@ export function ClassWalkthrough() {
   }
 
   return (
-    <section id="class-walkthrough" aria-labelledby="class-title">
+    <section id="class-walkthrough" tabIndex={-1} className="research-anchor" aria-labelledby="class-title">
       <div className="panel-card slot-mb-lg">
         <p className="eyebrow-label">Class walkthrough · no account needed</p>
         <h2 id="class-title" ref={startRef} tabIndex={-1} className="slot-subcard-title">Try the reviewer flow</h2>

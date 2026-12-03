@@ -83,10 +83,7 @@
 }
 
 .guide-intro {
-  display: grid;
-  align-items: start;
-  gap: 1.25rem;
-  padding-block: clamp(1.35rem, 4vw, 3rem) 1.5rem;
+  padding-block: clamp(1rem, 3vw, 2.25rem) 1rem;
   border-block-start: 1px solid var(--border-strong);
 }
 .guide-kicker {
@@ -102,21 +99,20 @@
   letter-spacing: -0.04em;
   text-wrap: balance;
 }
-.guide-lede, .guide-aside p, .guide-task p, .guide-task dd {
+.guide-lede, .guide-note, .guide-task p, .guide-task dd {
   color: var(--text-secondary);
   line-height: 1.5;
   text-wrap: pretty;
 }
-.guide-lede { max-inline-size: 52ch; margin: 0; }
-.guide-aside {
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-block-start: 2px solid var(--brass);
-  background: var(--surface);
+.guide-lede { max-inline-size: 64ch; margin: 0; }
+.guide-note {
+  max-inline-size: 68ch;
+  margin: 0.65rem 0 0;
+  font-size: 0.875rem;
 }
-.guide-aside p:not(.guide-kicker) { margin: 0.35rem 0 0; }
-.guide-aside-links { display: flex; flex-wrap: wrap; gap: 0 1rem; }
-.guide-aside-links a {
+.guide-note strong { color: var(--text); }
+.guide-resource-links { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.guide-resource-links a {
   display: inline-flex;
   align-items: center;
   min-block-size: 2.75rem;
@@ -135,21 +131,21 @@
 }
 .guide-nav a {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.25rem;
+  align-items: center;
   min-block-size: 2.75rem;
-  padding: 0.75rem;
+  padding: 0.6rem 0.75rem;
   border-block-end: 3px solid transparent;
   background: var(--surface);
   color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.35;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.guide-nav a span { color: var(--text-secondary); font-size: 0.875rem; line-height: 1.4; }
-.guide-nav a:is(:hover, [aria-current="page"]) { background: var(--surface-muted); color: var(--text); }
+.guide-nav a:is(:hover, [aria-current="page"]) { background: var(--surface-muted); }
 .guide-nav a[aria-current="page"] { border-block-end-color: var(--brass); }
-.guide-nav a:hover strong { text-decoration: underline; text-underline-offset: 0.22em; }
+.guide-nav a:hover { text-decoration: underline; text-underline-offset: 0.22em; }
 .guide-nav a:focus-visible { outline-offset: -3px; }
 .guide-utilities { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-block: 0.75rem 1.5rem; }
 .guide-utilities :is(a, button), .guide-task > a, .guide-section-intro > a { min-block-size: 2.75rem; }
@@ -179,7 +175,6 @@
 }
 .guide-harness-disclosure > summary .disclosure-chevron { flex: none; }
 @media (min-width: 48rem) {
-  .guide-intro { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: center; }
   .guide-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .guide-tasks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
