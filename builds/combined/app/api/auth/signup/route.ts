@@ -9,7 +9,6 @@ import {
   redirectTo,
   safeReturnPath,
 } from "@/lib/guards";
-import { emailDomain } from "@/lib/limits";
 import { checkAuthRateLimit, hashIp, recordSignupEvent } from "@/lib/usage";
 
 // The burst limiter and honeypot run before registration; successful signup accounting commits with the account.
@@ -36,7 +35,6 @@ export async function POST(request: Request): Promise<Response> {
   const payload = await readAuthPayload(request);
   if (!payload.ok) return NextResponse.json({ error: payload.message, code: "invalid" }, { status: payload.status });
   const username = payload.get("username");
-  const email = payload.get("email");
   const password = payload.get("password");
   const website = payload.get("website");
   const returnTo = safeReturnPath(payload.get("returnTo"));
@@ -46,10 +44,10 @@ export async function POST(request: Request): Promise<Response> {
     return fail("invalid", "Could not create the account. Please try again.", 400, returnTo);
   }
 
-  const result = await registerUser({ username, email, password, ipHash });
+  const result = await registerUser({ username, password, ipHash });
   if (!result.ok) {
     if ("decision" in result) return fail(result.code, result.message, 429, returnTo);
-    await recordSignupEvent({ ipHash, outcome: "rejected", reason: result.code, emailDomain: emailDomain(email) || null });
+    await recordSignupEvent({ ipHash, outcome: "rejected", reason: result.code });
     return fail(result.code, result.message, result.code === "taken" ? 409 : 400, returnTo);
   }
 

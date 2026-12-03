@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { Suspense } from "react";
+import { OperatorBackgroundJobs } from "@/components/operator-background-jobs";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { ClassWalkthrough } from "@/components/class-walkthrough";
 import { ReviewerPractice } from "@/components/reviewer-practice";
@@ -59,6 +61,9 @@ export default async function ReviewersPage({ searchParams }: { searchParams: Pr
             <>
               <p>Sandbox access active until <time dateTime={new Date(pass.expires * 1000).toISOString()}>{new Date(pass.expires * 1000).toISOString().replace("T", " ").slice(0, 16)} UTC</time>.</p>
               <form action={endReviewerSession}><button type="submit" className="btn-secondary btn-small">End reviewer session</button></form>
+              <Suspense fallback={<p role="status">Loading background jobs…</p>}>
+                <OperatorBackgroundJobs />
+              </Suspense>
               <ReviewerPractice moderation />
             </>
           ) : reviewPassesEnabled() ? (

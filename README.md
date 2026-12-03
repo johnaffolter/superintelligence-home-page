@@ -19,7 +19,15 @@ The plan we build against (working agreement, spec, versioned contract) is in ou
 | Build A | Matt (Claude Code) | [builds/matt/](builds/matt/) | https://superintelligence-home-page.vercel.app |
 | Build B | John (v0) | [builds/john/](builds/john/) | https://si-homepage-build-b.vercel.app |
 
-The combined site deploys from `v0/bakeoff-scoring` and is scheduled to refresh its feed daily at 12:00 UTC.
+### Project 2 submission update (draft)
+
+**Proposed submission:** the Combined build. It brings the research feed, topic filters, and explainable story scores together. The revised candidate removes email from new signup (REQ-012), adds the investment notice across the site (AT-16), and provides an operator sandbox for class review. The sandbox does not grant production administration. The feed is configured for a daily refresh at 12:00 UTC.
+
+The live link above is the existing Combined deployment, not proof that it runs this revision. Before submission, both partners should approve the final bake-off decision and changelog entry in [the contract](CONTRACT.md), confirm the shared Git branch and `builds/combined` Vercel root, and verify the deployed commit. Rerun the acceptance checks on that URL, review a 20-story relevance sample, and record the partner and class exercises separately. Earlier scorecard estimates are provisional, not final results.
+
+**Evidence for this revision:** the Combined suite passed on an isolated Neon schema, including registration with no email or email-domain writes and concurrent signup limits. The working preview showed the notice on the feed and signup page, and keyboard focus reached the signup controls without an email field. Legacy email data was not migrated or deleted.
+
+**Proposed changelog entry (pending both partners’ approval):** Select the Combined build for the class submission after rerunning the bake-off checks against the same deployed revision. Retain the published criteria and weights and record the final scores and rationale when both partners sign off.
 
 Build B's stack, deploy settings and status are in [builds/john/README.md](builds/john/README.md#build-information).
 

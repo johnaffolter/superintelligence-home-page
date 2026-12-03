@@ -202,20 +202,21 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
     await sql.end();
   });
 
-  it("allows signup independently of whether an unverified address was previously stored", async () => {
-    const email = "private-fixture@example.com";
-    await sql`INSERT INTO ${S()}.users (username, email, password_hash) VALUES ('legacy_email_fixture', ${email}, 'unused')`;
-    const result = await registerUser({ username: "new_email_fixture", email, password: "FixturePassword123!", ipHash: "test-ip" });
+  it("registers with only credentials and writes no email or email domain", async () => {
+    const ipHash = "credential-only-fixture";
+    const result = await registerUser({ username: "credential_fixture", password: "FixturePassword123!", ipHash });
     assert.ok(result.ok);
     const [created] = await sql`SELECT email FROM ${S()}.users WHERE id = ${result.userId}`;
+    const [event] = await sql`SELECT email_domain FROM ${S()}.signup_events WHERE ip_hash = ${ipHash} AND outcome = 'created'`;
     assert.equal(created.email, null);
+    assert.equal(event.email_domain, null);
   });
 
   it("enforces signup caps across concurrent registrations and records only committed accounts", async () => {
     const { SIGNUP_POLICY } = await import("../../lib/limits.ts");
     const { getSignupVelocity } = await import("../../lib/usage.ts");
     const register = (username: string, ipHash: string) => registerUser({
-      username, ipHash, email: "concurrency@example.com", password: "FixturePassword123!",
+      username, ipHash, password: "FixturePassword123!",
     });
     const network = await Promise.all(Array.from({ length: 6 }, (_, i) => register(`network_cap_${i}`, "network-cap")));
     assert.equal(network.filter((result) => result.ok).length, SIGNUP_POLICY.perIpPerHour);
@@ -364,12 +365,12 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
   });
 
   it("AT-07, AT-08 & AT-09: creates accounts with scrypt hashes, refuses duplicate usernames, and verifies credentials", async () => {
-    const alice = await registerUser({ username: "sample_alice", email: "sample_alice+123@example.com", password: "SamplePass123!", ipHash: "test-ip" });
+    const alice = await registerUser({ username: "sample_alice", password: "SamplePass123!", ipHash: "test-ip" });
     assert.equal(alice.ok, true);
     if (!alice.ok) return;
 
     // Duplicate username (even with different casing) is refused
-    const dup = await registerUser({ username: "SAMPLE_ALICE", email: "alice_dup@example.com", password: "AnotherPass123!", ipHash: "test-ip" });
+    const dup = await registerUser({ username: "SAMPLE_ALICE", password: "AnotherPass123!", ipHash: "test-ip" });
     assert.equal(dup.ok, false);
     if (!dup.ok) assert.equal(dup.code, "taken");
 
@@ -391,7 +392,7 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
   });
 
   it("AT-10, AT-11 & AT-12: persists votes/saves per user and refuses cross-user tamper attempts with 403", async () => {
-    const bob = await registerUser({ username: "sample_bob", email: "sample_bob+456@example.com", password: "SamplePass456!", ipHash: "test-ip" });
+    const bob = await registerUser({ username: "sample_bob", password: "SamplePass456!", ipHash: "test-ip" });
     assert.equal(bob.ok, true);
     if (!bob.ok) return;
 

@@ -3,7 +3,7 @@ import { promisify } from "node:util";
 import { cache } from "react";
 import { ensureSchema, resolveSchemaName, S, sql } from "./db";
 import { AUTH_PASSWORD_MAX, isReservedUsername } from "./guards";
-import { decideSignup, emailDomain, EmailSchema, type SignupDecision } from "./limits";
+import { decideSignup, type SignupDecision } from "./limits";
 import { getSignupVelocity } from "./usage";
 
 // Safe Accounts & Persistent Sessions (REQ-009..REQ-012, AT-07..AT-09).
@@ -139,7 +139,7 @@ export async function destroyCurrentSession(): Promise<void> {
 
 export type RegisterResult =
   | { ok: true; userId: string; username: string }
-  | { ok: false; code: "username" | "password" | "taken" | "email"; message: string }
+  | { ok: false; code: "username" | "password" | "taken"; message: string }
   | { ok: false; code: "network" | "rate"; message: string; decision: Extract<SignupDecision, { allow: false }> };
 
 function signupDenied(decision: Extract<SignupDecision, { allow: false }>): RegisterResult {
@@ -150,17 +150,12 @@ function signupDenied(decision: Extract<SignupDecision, { allow: false }>): Regi
 
 export async function registerUser(opts: {
   username: string;
-  email: string;
   password: string;
   ipHash: string;
 }): Promise<RegisterResult> {
   const username = opts.username.trim();
   const uErr = validateUsername(username);
   if (uErr) return { ok: false, code: "username", message: uErr };
-  const parsedEmail = EmailSchema.safeParse(opts.email);
-  if (!parsedEmail.success) {
-    return { ok: false, code: "email", message: parsedEmail.error.issues[0]?.message ?? "Enter a valid email address." };
-  }
   const pErr = validatePassword(opts.password);
   if (pErr) return { ok: false, code: "password", message: pErr };
 
@@ -177,16 +172,14 @@ export async function registerUser(opts: {
       const decision = decideSignup(await getSignupVelocity(opts.ipHash, tx));
       if (!decision.allow) return signupDenied(decision);
 
-      // Email is an anti-abuse input, not a verified account identifier.
       const [row] = await tx<{ id: string; username: string }[]>`
         INSERT INTO ${schema}.users (username, password_hash, signup_ip_hash)
         VALUES (${username}, ${passwordHash}, ${opts.ipHash})
         RETURNING id, username
       `;
       await tx`
-        INSERT INTO ${schema}.signup_events (ip_hash, outcome, reason, email_domain, created_at)
-        VALUES (${opts.ipHash}, 'created', ${decision.watch ? "watch: repeat network" : ""},
-                ${emailDomain(parsedEmail.data)}, statement_timestamp())
+        INSERT INTO ${schema}.signup_events (ip_hash, outcome, reason, created_at)
+        VALUES (${opts.ipHash}, 'created', ${decision.watch ? "watch: repeat network" : ""}, statement_timestamp())
       `;
       return { ok: true, userId: String(row.id), username: row.username };
     });

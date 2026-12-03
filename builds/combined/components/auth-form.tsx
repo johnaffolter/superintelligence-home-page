@@ -3,7 +3,6 @@ import Link from "next/link";
 const ERROR_MESSAGES: Record<string, string> = {
   taken: "That username is already taken. Please choose another.",
   username: "Username must be 3 to 30 characters using letters, numbers, underscores or hyphens.",
-  email: "Enter a valid, non-disposable email address.",
   password: "Password must be at least 8 characters.",
   credentials: "Incorrect username or password.",
   rate: "Too many attempts right now. Please wait a few minutes and try again.",
@@ -39,7 +38,7 @@ export function AuthForm({
         <h1>{isSignUp ? "Create a free account" : "Sign in"}</h1>
         <p className="auth-lede">
           {isSignUp
-            ? "A free account lets you vote on and save stories. We use your email domain for signup abuse checks; new accounts do not store the full address."
+            ? "A free account lets you vote on and save stories. Choose a username and password; no email is needed."
             : "Sign in with your username to vote on and save stories."}
         </p>
 
@@ -81,25 +80,6 @@ export function AuthForm({
           <span id="auth-username-hint" className="field-hint">
             3 to 30 letters, numbers, underscores or hyphens. Shown publicly on reviews.
           </span>
-        )}
-
-        {isSignUp && (
-          <>
-            <label htmlFor="auth-email">Email</label>
-            <input
-              id="auth-email"
-              name="email"
-              type="email"
-              required
-              maxLength={254}
-              autoComplete="email"
-              inputMode="email"
-              aria-describedby="auth-email-hint"
-            />
-            <span id="auth-email-hint" className="field-hint">
-              Required, never shown publicly. Disposable addresses are not accepted.
-            </span>
-          </>
         )}
 
         <label htmlFor="auth-password">Password</label>

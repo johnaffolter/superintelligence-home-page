@@ -137,7 +137,7 @@ CREATE TABLE IF NOT EXISTS "__SCHEMA__".history_progress (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
--- users.email: required for every new sign-up (nullable only for accounts created before the requirement).
+-- Legacy email storage is nullable; new registrations do not collect or write email.
 ALTER TABLE "__SCHEMA__".users ADD COLUMN IF NOT EXISTS email text;
 ALTER TABLE "__SCHEMA__".users ADD COLUMN IF NOT EXISTS tier text NOT NULL DEFAULT 'free';
 ALTER TABLE "__SCHEMA__".users ADD COLUMN IF NOT EXISTS signup_ip_hash text;
