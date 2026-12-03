@@ -82,6 +82,107 @@
   .research-paths ul { grid-template-columns: minmax(0, 1fr); }
 }
 
+.guide-intro {
+  display: grid;
+  align-items: start;
+  gap: 1.25rem;
+  padding-block: clamp(1.35rem, 4vw, 3rem) 1.5rem;
+  border-block-start: 1px solid var(--border-strong);
+}
+.guide-kicker {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.guide-title {
+  margin: 0.45rem 0 0.65rem;
+  color: var(--text);
+  font: 400 clamp(2.4rem, 6vw, 4.4rem)/1 var(--font-display), Georgia, serif;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.guide-lede, .guide-aside p, .guide-task p, .guide-task dd {
+  color: var(--text-secondary);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.guide-lede { max-inline-size: 52ch; margin: 0; }
+.guide-aside {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-block-start: 2px solid var(--brass);
+  background: var(--surface);
+}
+.guide-aside p:not(.guide-kicker) { margin: 0.35rem 0 0; }
+.guide-aside-links { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.guide-aside-links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.guide-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--border-strong);
+  background: var(--border);
+}
+.guide-nav a {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  min-block-size: 2.75rem;
+  padding: 0.75rem;
+  border-block-end: 3px solid transparent;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.guide-nav a span { color: var(--text-secondary); font-size: 0.875rem; line-height: 1.4; }
+.guide-nav a:is(:hover, [aria-current="page"]) { background: var(--surface-muted); color: var(--text); }
+.guide-nav a[aria-current="page"] { border-block-end-color: var(--brass); }
+.guide-nav a:hover strong { text-decoration: underline; text-underline-offset: 0.22em; }
+.guide-nav a:focus-visible { outline-offset: -3px; }
+.guide-utilities { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-block: 0.75rem 1.5rem; }
+.guide-utilities :is(a, button), .guide-task > a, .guide-section-intro > a { min-block-size: 2.75rem; }
+.guide-track { margin-block-start: 1.5rem; }
+.guide-section-intro > .section-heading { margin-block: 0.3rem 0.55rem; }
+.guide-section-intro > .section-lede { max-inline-size: 68ch; text-wrap: pretty; }
+.guide-tasks { display: grid; gap: 0.85rem; padding: 0; list-style: none; }
+.guide-task {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+}
+.guide-task h3 { margin: 0.35rem 0 0; font: 400 1.55rem/1.15 var(--font-display), Georgia, serif; text-wrap: balance; }
+.guide-task h3 + p { margin: 0.55rem 0 0.85rem; }
+.guide-task dl { margin: auto 0 1rem; padding: 0.65rem 0.75rem; background: var(--surface-muted); color: var(--text); }
+.guide-task dt { font-size: 0.875rem; font-weight: 650; }
+.guide-task dd { margin: 0.15rem 0 0; }
+.guide-task > a { align-self: flex-start; white-space: normal; }
+.guide-harness-disclosure { border-block-start: 1px solid var(--border); }
+.guide-harness-disclosure.advanced-filters-disclosure > summary {
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-inline: 0;
+}
+.guide-harness-disclosure > summary .disclosure-chevron { flex: none; }
+@media (min-width: 48rem) {
+  .guide-intro { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: center; }
+  .guide-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .guide-tasks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .story-reading-links { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin: 1rem 0; font-weight: 600; }
 .story-reading-links a { color: var(--text); text-underline-offset: 0.2em; }
 

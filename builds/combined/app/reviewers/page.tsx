@@ -21,37 +21,49 @@ export default async function ReviewersPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <div className="feed-banner">
+      <header className="guide-intro">
         <div>
-          <p className="eyebrow-label">Field guide · four review tracks</p>
-          <h1 className="feed-heading">Review the Research Index</h1>
-          <p className="feed-subtitle">Pick a track, try two tasks, and note what you expected versus what happened. No account is needed for public tasks.</p>
+          <p className="guide-kicker">Field guide / Four review tracks</p>
+          <h1 className="guide-title">Review the Research Index</h1>
+          <p className="guide-lede">Choose a track, try its two tasks, and compare what you expected with what happened.</p>
         </div>
-      </div>
-      <div className="nav-actions slot-mb-lg">
-        <Link href="#demos" className="btn-secondary btn-small">Watch short demos</Link>
-        <Link href={track === "reader" ? "#class-walkthrough" : "/reviewers#class-walkthrough"} className="btn-secondary btn-small">Class walkthrough</Link>
-      </div>
-      <nav id="review-tracks" tabIndex={-1} className="status-tabs" aria-label="Review tracks">
-        {ReviewTrackSchema.options.map((id) => <Link key={id} href={reviewerHref(id)} aria-current={track === id ? "page" : undefined}>{REVIEW_TRACKS[id].title}</Link>)}
+        <aside className="guide-aside" aria-label="Reviewer resources">
+          <p className="guide-kicker">Before you start</p>
+          <p>No account is needed for public tasks. Moderation practice is separate from the live queue.</p>
+          <div className="guide-aside-links">
+            <a href="#demos">Watch short demos</a>
+            <a href={track === "reader" ? "#class-walkthrough" : "/reviewers#class-walkthrough"}>Class walkthrough</a>
+          </div>
+        </aside>
+      </header>
+      <nav id="review-tracks" tabIndex={-1} className="guide-nav research-anchor" aria-label="Review tracks">
+        {ReviewTrackSchema.options.map((id) => (
+          <Link key={id} href={reviewerHref(id)} aria-current={track === id ? "page" : undefined}>
+            <strong>{REVIEW_TRACKS[id].title}</strong>
+          </Link>
+        ))}
       </nav>
-      <section className="panel-card slot-mb-lg" aria-labelledby="track-heading">
-        <h2 id="track-heading" className="slot-subcard-title">{selected.title}</h2>
-        <p>{selected.goal}</p>
-        <ol className="queue-list">
-          {selected.tasks.map((task) => (
-            <li key={task.title} className="queue-item">
-              <h3 className="queue-title">{task.title}</h3>
+      <section className="guide-track slot-mb-lg" aria-labelledby="track-heading">
+        <header className="guide-section-intro">
+          <p className="guide-kicker">Selected track</p>
+          <h2 id="track-heading" className="section-heading">{selected.title}</h2>
+          <p className="section-lede">{selected.goal}</p>
+        </header>
+        <ol className="guide-tasks">
+          {selected.tasks.map((task, index) => (
+            <li key={task.title} className="guide-task">
+              <p className="guide-kicker">Task {index + 1}</p>
+              <h3>{task.title}</h3>
               <p>{task.action}</p>
-              <p><strong>What to look for:</strong> {task.expected}</p>
-              <Link className="btn-secondary btn-small" href={task.href}>{task.label}</Link>
+              <dl><dt>What to look for</dt><dd>{task.expected}</dd></dl>
+              <a className={`btn-${index === 0 ? "primary" : "secondary"} btn-small`} href={task.href}>{task.label}</a>
             </li>
           ))}
         </ol>
-        <div className="nav-actions">
+        <div className="guide-utilities" role="group" aria-label="Review track sharing and reset">
           <CopyLinkButton relativeHref={reviewerHref(track)} label="Copy track link" />
+          <a href={`/api/reviewer-tracks?track=${track}`} className="btn-secondary btn-small">Track JSON</a>
           {track !== "reader" && <Link href="/reviewers" className="btn-ghost btn-small">Reset track</Link>}
-          <Link href={`/api/reviewer-tracks?track=${track}`} className="btn-ghost btn-small">Track JSON</Link>
         </div>
       </section>
       {track === "curator" && <ReviewerPractice />}
