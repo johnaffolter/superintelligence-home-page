@@ -7,7 +7,7 @@ export const PERSONA_GUIDES = [
   { id: "ledger", title: "Audit an indexing decision", description: "See recorded reasons for accepting or filtering stories, not just what made the feed.", href: "/review#audit-ledger", action: "Open the audit ledger" },
   { id: "reading-list", title: "Save stories for later", description: "Build an exportable private reading list. Saving requires an account.", href: "/saved", action: "Open saved stories" },
   { id: "practice", title: "Practice reviewing", description: "Try a verdict on a fictional case. Nothing changes in the live queue.", href: "/reviewers?track=curator#practice", action: "Try a practice verdict", demo: "reviewing" },
-  { id: "publishing", title: "Publish or subscribe", description: "Prepare a sourced draft, export a newsletter, or connect a feed. Nothing is posted automatically.", href: "/publish", action: "Open publishing tools", demo: "publishing" },
+  { id: "publishing", title: "Draft a post or follow a feed", description: "Prepare a sourced draft, export a newsletter, or follow the index in a feed reader. Nothing is posted automatically.", href: "/publish", action: "Open publishing tools", demo: "publishing" },
   { id: "build", title: "Compare design decisions", description: "See what each original build did and what the combined index kept or changed.", href: "/compare#areas-heading", action: "Compare the builds" },
 ] as const satisfies readonly (Guide & { id: string })[];
 
