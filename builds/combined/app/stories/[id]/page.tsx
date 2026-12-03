@@ -46,6 +46,10 @@ export default async function StoryProvenancePage({
 
   const returnTo = `/stories/${story.id}?returnTo=${encodeURIComponent(feedReturn)}`;
   const leadKind = SourceKindSchema.catch("papers").parse(story.sources[0]?.kind);
+  const indexedSummary = cleanDisplaySummary(story.summary).text;
+  const sourceHost = URL.parse(story.url)?.hostname;
+  const isNewsIndex = sourceHost === "news.google.com";
+  const isRuleBased = story.aiModel === "tier0-ontology" || story.aiModel === "tier0-ontology-fallback";
 
   return (
     <>
@@ -76,9 +80,12 @@ export default async function StoryProvenancePage({
         </h1>
 
         {story.authors && <p className="provenance-authors">Authors: {story.authors}</p>}
-        <p className="story-summary">{cleanDisplaySummary(story.summary).text || "No summary was recorded. Consult the original publication."}</p>
-        <p><strong>Recorded scope:</strong> {story.scopeReason || "No scope explanation recorded."}</p>
-        {story.aiReason && <p><strong>Recorded assessment:</strong> {story.aiReason} {story.aiModel ? `(${story.aiModel})` : ""} This is not independently verified and may reflect older rules.</p>}
+        <section aria-labelledby="evidence-heading">
+          <h2 id="evidence-heading" className="slot-subcard-title">What this record can tell you</h2>
+          <p className="story-summary"><strong>{indexedSummary ? "Indexed summary:" : "Headline only:"}</strong> {indexedSummary || "No summary was recorded. This record does not describe the underlying claim beyond the headline."}</p>
+          <p><strong>Source link:</strong> {isNewsIndex ? "Google News redirect. This record does not link directly to the publisher or underlying evidence." : sourceHost ? `Recorded destination: ${sourceHost}.` : "The destination could not be identified from the recorded URL."}</p>
+          <p><strong>Not established here:</strong> Whether the original material supports the claim or whether another source independently corroborates it. Read the source before citing the claim.</p>
+        </section>
 
         <div className="provenance-primary-cta">
           <a href={story.url} target="_blank" rel="noopener noreferrer" className="btn-primary btn-small">
@@ -130,7 +137,7 @@ export default async function StoryProvenancePage({
                 <div className="provenance-source-row">
                   <div>
                     <a href={src.url} target="_blank" rel="noopener noreferrer" className="provenance-source-link">{src.outlet ? `${src.outlet} (via ${src.name})` : src.name} ↗</a>
-                    <span className="provenance-source-meta">[{src.roleLabel} · {src.reviewLabel} · {src.independence}]</span>
+                    <span className="provenance-source-meta">[{src.roleLabel} · {src.reviewLabel}]</span>
                   </div>
                   <span className="mono-kicker">{index === 0 ? `First indexed ${dateTimeFormat.format(src.firstSeenAt)} UTC` : `+${src.lagMinutes} min lag`}</span>
                 </div>
@@ -143,10 +150,12 @@ export default async function StoryProvenancePage({
       <section className="panel-card slot-mb-lg" aria-labelledby="decision-heading">
         <span className="mono-kicker">SCORE AND EVIDENCE</span>
         <h2 id="decision-heading" className="slot-subcard-title">How this story was assessed</h2>
-        <p>Significance and rigor are heuristic scores out of 100; the assessment is out of 10. Topic tags are phrase matches, not semantic claim relationships. Scores, proof indicators and claim markers are not verification; check the original text. Legacy stored scores and assessments may reflect earlier rules.</p>
+        <p><strong>Recorded scope:</strong> {story.scopeReason || "No scope explanation recorded."}</p>
+        {story.aiReason && <p><strong>Recorded assessment:</strong> {story.aiReason} {story.aiModel ? `(${story.aiModel})` : ""}</p>}
+        <p>These scores help rank stories; they do not measure whether a claim is true. Topic tags are phrase matches. Stored assessments may reflect earlier rules.</p>
         <details className="advanced-filters-disclosure">
           <summary>Show recorded scores</summary>
-          <p>Composite {story.bestScore}/100 · Significance {story.significanceScore}/100 · Rigor {story.rigorScore}/100{story.aiScore !== null ? ` · Model rating ${story.aiScore}/10` : ""}</p>
+          <p>Composite {story.bestScore}/100 · Significance {story.significanceScore}/100 · Rigor signals {story.rigorScore}/100{story.aiScore !== null ? ` · ${isRuleBased ? "Rule-based assessment" : "Recorded assessment"} ${story.aiScore}/10` : ""}</p>
         </details>
         {story.topics.length > 0 && <ul className="stack-list">{story.topics.filter((topic) => topic.matched.length > 0).map((topic) => (
           <li className="stack-row slot-text-sm" key={topic.id}><strong>{topic.label}</strong>: matched {topic.matched.join(", ")}{topic.via ? ` · via ${topic.via}` : ""}</li>
@@ -163,7 +172,7 @@ export default async function StoryProvenancePage({
           <h2 id="cascade-heading" className="slot-subcard-title">
             Recorded Assessment Trail
           </h2>
-          <p>Confidence is the assessor&apos;s estimate, not verified evidence or a calibrated probability. Human consensus is shown when recorded.</p>
+          <p>Confidence refers to the recorded verdict below, not the truth of the story&apos;s claims. It is not a calibrated probability. Human consensus is shown when recorded.</p>
           <ul className="stack-list">
             {story.aiTrail.map((step, idx) => (
               <li key={`${step.tier}-${idx}`} className="stack-row slot-text-sm">
