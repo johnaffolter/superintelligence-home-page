@@ -1,6 +1,37 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildDailyEdition, buildEditorialDraft, storyPath } from "../../lib/editorial";
+import { buildDailyEdition, buildEditorialDraft, buildWeeklyDigest, buildWeeklyNewsletter, storyPath } from "../../lib/editorial";
+
+test("weekly picks span the exact rolling window, prioritize topic variety, and cap at five", () => {
+  const pick = (id: string, time: string, topic: string) => ({
+    ...candidate(id, time), rootTopics: [{ id: topic, label: topic }],
+  });
+  const digest = buildWeeklyDigest([
+    pick("newest", "2026-12-02T15:00:00Z", "Evaluation"),
+    pick("repeat", "2026-12-02T14:00:00Z", "Evaluation"),
+    pick("repeat", "2026-12-02T14:00:00Z", "Evaluation"),
+    pick("same-day", "2026-12-02T13:00:00Z", "Governance"),
+    pick("previous-day", "2026-12-01T10:00:00Z", "Interpretability"),
+    pick("boundary", "2026-11-25T16:00:00Z", "Policy"),
+    pick("older-repeat", "2026-11-29T15:59:00Z", "Evaluation"),
+    pick("too-early", "2026-11-25T15:59:59Z", "Training"),
+    pick("future", "2026-12-02T16:00:01Z", "Methods"),
+    { ...pick("irrelevant", "2026-12-02T15:01:00Z", "Other"), aiVerdict: "irrelevant" },
+    { ...pick("rejected", "2026-12-02T15:02:00Z", "Other"), aiVerdict: "reject" },
+  ], now, zone);
+  assert.deepEqual(digest.stories.map(({ id }) => id), ["newest", "same-day", "previous-day", "boundary", "repeat"]);
+  assert.deepEqual(digest.window, { from: "2026-11-25T16:00:00.000Z", through: now.toISOString(), timeZone: zone });
+});
+
+test("weekly digest preserves empty weeks and exports source links, not abstracts", () => {
+  assert.deepEqual(buildWeeklyDigest([], now, zone).stories, []);
+  const digest = buildWeeklyDigest([candidate("week/story", "2026-12-02T12:00:00Z")], now, zone);
+  const newsletter = buildWeeklyNewsletter(digest, "https://index.example");
+  assert.match(newsletter, /Weekly Editor’s Digest/);
+  assert.match(newsletter, /https:\/\/index.example\/stories\/week%2Fstory/);
+  assert.match(newsletter, /Original source: https:\/\/example.org\/paper/);
+  assert.doesNotMatch(newsletter, /An evidence summary/);
+});
 
 const now = new Date("2026-12-02T16:00:00Z");
 const zone = "America/Chicago";

@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DailyEdition } from "@/components/daily-edition";
 import { FEED_TIME_ZONE } from "@/lib/assess";
-import { buildDailyEdition } from "@/lib/editorial";
+import { WeeklyDigestSection } from "@/components/weekly-digest";
+import { buildDailyEdition, buildWeeklyDigest } from "@/lib/editorial";
 import { parseFeedQuery } from "@/lib/schemas";
-import { getWeeklyBrief, listStories } from "@/lib/stories";
+import { getWeeklyBrief, listStories, PAGE_SIZE } from "@/lib/stories";
 
 export const metadata: Metadata = {
   title: "Daily Research Brief",
-  description: "A short read on the latest indexed AI research, with original sources and drafts you can take to your own publication.",
+  description: "Read the daily AI research brief and weekly editor’s digest, with original sources, evidence notes, and a copyable newsletter draft.",
 };
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
@@ -23,7 +24,9 @@ export default async function BriefPage() {
     getWeeklyBrief(14),
     listStories(parseFeedQuery({ window: "7d" })),
   ]);
-  const edition = buildDailyEdition(stories, new Date(), FEED_TIME_ZONE);
+  const now = new Date();
+  const edition = buildDailyEdition(stories, now, FEED_TIME_ZONE);
+  const digest = buildWeeklyDigest(stories, now, FEED_TIME_ZONE);
 
   return (
     <>
@@ -33,6 +36,7 @@ export default async function BriefPage() {
           <p className="feed-subtitle">A quick read on advanced AI research. Start with the latest publications, then follow the evidence back to the source.</p>
         </div>
         <div className="utility-group">
+          <a href="#weekly-digest" className="btn-primary">Weekly digest ↓</a>
           <a href="/api/brief" className="btn-secondary">
             Validated JSON Spec
           </a>
@@ -43,6 +47,7 @@ export default async function BriefPage() {
       </div>
 
       <DailyEdition edition={edition} />
+      <WeeklyDigestSection digest={digest} sampleLimit={PAGE_SIZE} />
 
       <section aria-labelledby="landmarks-heading">
         <h2 id="landmarks-heading" className="section-heading">

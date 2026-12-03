@@ -735,6 +735,20 @@ a:hover {
 .daily-edition .stack-row-title { overflow-wrap: anywhere; }
 .daily-edition .stack-row:first-child .stack-row-title { font-size: clamp(1.2rem, 3vw, 1.65rem); }
 
+.weekly-digest { scroll-margin-block-start: 6rem; }
+
+.digest-json {
+  max-block-size: 22rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-elevated);
+  color: var(--text);
+}
+
 .draft-controls {
   display: flex;
   flex-wrap: wrap;

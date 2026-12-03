@@ -12,7 +12,9 @@ export type EditionStory = {
 
 export type ResearchEdition = { date: string; isToday: boolean; stories: EditionStory[] };
 
-type EditionCandidate = Pick<StoryView, "id" | "title" | "url" | "summary" | "publishedAt" | "evidenceLevel" | "rootTopics" | "aiVerdict">;
+type EditionCandidate = Pick<StoryView, "id" | "title" | "url" | "summary" | "publishedAt" | "evidenceLevel" | "aiVerdict"> & {
+  rootTopics: readonly Pick<StoryView["rootTopics"][number], "id" | "label">[];
+};
 
 function excerpt(value: string, max: number): string {
   const characters = Array.from(value.trim().replace(/\s+/g, " "));
@@ -39,6 +41,64 @@ export function buildDailyEdition(candidates: EditionCandidate[], now: Date, tim
       topic: story.rootTopics[0]?.label ?? "Advanced AI research",
     }));
   return { date, isToday: date === day.format(now), stories };
+}
+
+export type WeeklyDigest = {
+  window: { from: string; through: string; timeZone: string };
+  dateRange: string;
+  stories: (EditionStory & { publishedAt: string })[];
+};
+
+export function buildWeeklyDigest(candidates: EditionCandidate[], now: Date, timeZone: string): WeeklyDigest {
+  const from = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone });
+  const eligible = candidates
+    .filter((story) => story.aiVerdict !== "irrelevant" && story.aiVerdict !== "reject" && story.publishedAt >= from && story.publishedAt <= now)
+    .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.id.localeCompare(b.id));
+  const seenStories = new Set<string>();
+  const seenTopics = new Set<string>();
+  const firstByTopic: WeeklyDigest["stories"] = [];
+  const remaining: WeeklyDigest["stories"] = [];
+  for (const story of eligible) {
+    if (seenStories.has(story.id)) continue;
+    seenStories.add(story.id);
+    const root = story.rootTopics[0];
+    const pick = {
+      id: story.id,
+      title: story.title,
+      url: story.url,
+      excerpt: excerpt(cleanDisplaySummary(story.summary).text, 320),
+      evidence: story.evidenceLevel,
+      topic: root?.label ?? "Advanced AI research",
+      publishedAt: story.publishedAt.toISOString(),
+    };
+    if (root && !seenTopics.has(root.id)) {
+      seenTopics.add(root.id);
+      firstByTopic.push(pick);
+    } else {
+      remaining.push(pick);
+    }
+  }
+  return {
+    window: { from: from.toISOString(), through: now.toISOString(), timeZone },
+    dateRange: dateFormat.formatRange(from, now),
+    stories: [...firstByTopic, ...remaining].slice(0, 5),
+  };
+}
+
+export function buildWeeklyNewsletter(digest: WeeklyDigest, origin: string): string {
+  const picks = digest.stories.map((story) => [
+    `${story.topic}: ${excerpt(story.title, 180)}`,
+    `Index evidence label: ${story.evidence}`,
+    `Original source: ${story.url}`,
+    `Index notes: ${origin ? new URL(storyPath(story.id), origin).href : storyPath(story.id)}`,
+  ].join("\n"));
+  return [
+    `The Weekly Editor’s Digest · ${digest.dateRange}`,
+    "A reading list from the Research Index. Evidence labels are index assessments, not independent verification.",
+    ...picks,
+    "Before publishing: add your own account of what changed this week, what the evidence supports, and a question worth following.",
+  ].join("\n\n");
 }
 
 export const draftFormats = ["newsletter", "x", "instagram"] as const;
