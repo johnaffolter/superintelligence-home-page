@@ -71,6 +71,15 @@
 .research-path-name { display: flex; justify-content: space-between; gap: 0.35rem; font-weight: 650; line-height: 1.35; }
 .research-path:is(:hover, :focus-visible) .research-path-name { text-decoration: underline; text-underline-offset: 0.2em; }
 .research-path-description { color: var(--text-secondary); font-size: 0.875rem; line-height: 1.45; }
+.research-paths-more > summary {
+  padding-block: 0.75rem;
+  min-block-size: 2.75rem;
+  color: var(--text);
+  font-weight: 625;
+  cursor: pointer;
+}
+.account-feedback-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.account-feedback-actions a { min-block-size: 2.75rem; }
 @media (min-width: 52rem) {
   .research-arrival { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
   .research-paths ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -3137,16 +3146,6 @@ article.story h2 a:hover {
   color: var(--muted);
 }
 
-.auth-perks {
-  margin: 0;
-  padding: 0.65rem 0.75rem 0.65rem 1.875rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-}
-
 .auth-guest-note {
   margin: 0.5rem 0;
   font-size: 0.875rem;
@@ -3164,10 +3163,6 @@ article.story h2 a:hover {
 .auth-card .auth-form > label,
 .auth-card .field-hint {
   font-size: 0.875rem;
-}
-
-.auth-perks li + li {
-  margin-top: 0.25rem;
 }
 
 .auth-form {

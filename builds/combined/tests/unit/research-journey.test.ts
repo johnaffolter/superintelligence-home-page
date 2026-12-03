@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { getPageGuide, PERSONA_GUIDES } from "../../lib/page-guides";
+import { FIRST_VISIT_GUIDES, getPageGuide, MORE_RESEARCH_GUIDES, PERSONA_GUIDES } from "../../lib/page-guides";
+
+test("first-visit paths prioritize reader, skeptic, coverage and account needs without losing specialist tools", () => {
+  assert.deepEqual(FIRST_VISIT_GUIDES.map(({ id }) => id), ["brief", "evidence", "coverage", "reading-list"]);
+  assert.deepEqual(new Set([...FIRST_VISIT_GUIDES, ...MORE_RESEARCH_GUIDES]), new Set(PERSONA_GUIDES));
+});
 
 const source = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 

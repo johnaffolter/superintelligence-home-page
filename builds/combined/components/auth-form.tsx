@@ -10,11 +10,6 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid: "Could not complete that request. Please try again.",
 };
 
-const FREE_TIER_PERKS = [
-  "Save and export a private reading list.",
-  "Vote on stories and analyze research links within free usage limits.",
-];
-
 export function AuthForm({
   mode,
   errorCode,
@@ -37,22 +32,11 @@ export function AuthForm({
         <h1>{isSignUp ? "Create a free account" : "Sign in"}</h1>
         <p className="auth-lede">
           {isSignUp
-            ? "Use a username and password. No email or payment required."
+            ? "Save stories to a private reading list and export them as CSV or JSON. No email or payment required."
             : returnTo === "/saved"
               ? "Sign in to open your private reading list."
               : "Enter your username and password. If you came from another page, we’ll take you back after sign-in."}
         </p>
-
-        {isSignUp && (
-          <>
-            <ul className="auth-perks" aria-label="Free account benefits">
-              {FREE_TIER_PERKS.map((perk) => (
-                <li key={perk}>{perk}</li>
-              ))}
-            </ul>
-            <p className="auth-guest-note">Just reading or checking sources? <Link href="/">Browse without an account</Link>.</p>
-          </>
-        )}
 
         {errorMessage && (
           <p className="form-error" role="alert">
@@ -108,7 +92,8 @@ export function AuthForm({
         <button type="submit" className="btn-primary auth-submit-btn">
           {isSignUp ? "Create free account" : "Sign in"}
         </button>
-        {isSignUp && returnTo === "/saved" && <p className="field-hint">After signing up, you&apos;ll go to your reading list.</p>}
+        {isSignUp && returnTo === "/saved" && <p className="field-hint">Your reading list opens first. Choose Save on any story to add it.</p>}
+        {isSignUp && <p className="auth-guest-note"><Link href="/#research-controls">Browse research without an account</Link></p>}
 
         <p className="auth-switch">
           {isSignUp ? (
@@ -126,9 +111,10 @@ export function AuthForm({
           Have a reviewer pass? <Link href="/reviewers?track=operator#reviewer-access">Open the moderation sandbox</Link> instead.
         </p>
         {isSignUp && (
-          <p className="auth-switch">
-            <Link href="/limits">See every limit and how abuse is prevented</Link>
-          </p>
+          <details className="research-paths-more auth-switch">
+            <summary>What else can I do?</summary>
+            <p>Vote on stories and analyze research links within the <Link href="/limits">free usage limits</Link>. Reading stories, checking sources, and inspecting the method do not require an account.</p>
+          </details>
         )}
       </form>
     </div>

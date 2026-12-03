@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PERSONA_GUIDES } from "@/lib/page-guides";
+import { FIRST_VISIT_GUIDES, MORE_RESEARCH_GUIDES } from "@/lib/page-guides";
 import type { StoryView } from "@/lib/stories";
 import { domainOf } from "@/lib/text";
 
@@ -45,21 +45,32 @@ export function ResearchFrontDoor({ story, signedIn }: { story?: FeaturedStory; 
       </section>
       <nav id="research-paths" tabIndex={-1} className="research-paths" aria-labelledby="research-paths-title">
         <h2 id="research-paths-title">Find a starting point</h2>
-        <ul>
-          {PERSONA_GUIDES.map((goal) => (
-            <li key={goal.id}>
-              <Link
-                href={goal.id === "reading-list" && !signedIn ? "/signup?returnTo=%2Fsaved" : goal.href}
-                prefetch={false}
-                className="research-path"
-              >
-                <span className="research-path-name">{goal.title}<span aria-hidden="true">→</span></span>
-                <span className="research-path-description">{goal.description}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <ResearchPathList guides={FIRST_VISIT_GUIDES} signedIn={signedIn} />
+        <details className="research-paths-more">
+          <summary>More ways to use the index</summary>
+          <ResearchPathList guides={MORE_RESEARCH_GUIDES} signedIn={signedIn} />
+        </details>
       </nav>
     </>
+  );
+}
+
+function ResearchPathList({ guides, signedIn }: { guides: typeof FIRST_VISIT_GUIDES; signedIn: boolean }) {
+  return (
+    <ul>
+      {guides.map((goal) => {
+        const needsAccount = goal.id === "reading-list" && !signedIn;
+        return (
+          <li key={goal.id}>
+            <Link href={needsAccount ? "/signup?returnTo=%2Fsaved" : goal.href} prefetch={false} className="research-path">
+              <span className="research-path-name">{goal.title}<span aria-hidden="true">→</span></span>
+              <span className="research-path-description">
+                {goal.id === "reading-list" && signedIn ? "Open your private reading list or export it as CSV or JSON." : goal.description}
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

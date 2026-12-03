@@ -11,6 +11,12 @@ export const PERSONA_GUIDES = [
   { id: "build", title: "Compare design decisions", description: "See what each original build did and what the combined index kept or changed.", href: "/compare#areas-heading", action: "Compare the builds" },
 ] as const satisfies readonly (Guide & { id: string })[];
 
+type PersonaGuide = (typeof PERSONA_GUIDES)[number];
+const FIRST_VISIT_GOALS = new Set<PersonaGuide["id"]>(["brief", "evidence", "coverage", "reading-list"]);
+
+export const FIRST_VISIT_GUIDES = PERSONA_GUIDES.filter(({ id }) => FIRST_VISIT_GOALS.has(id));
+export const MORE_RESEARCH_GUIDES = PERSONA_GUIDES.filter(({ id }) => !FIRST_VISIT_GOALS.has(id));
+
 const PAGE_GUIDES: Partial<Record<string, Guide>> = {
   "/": { title: "Find a story worth reading", description: "Pick a topic or search for a paper. Use Why it matters & evidence for the index notes, or Open source to read the publication.", href: "/#research-paths", action: "Choose a starting point" },
   "/stories": { title: "Read the source, then check the assessment", description: "Separate what the publication claims from what the index recorded. A score helps sort stories; it is not a fact check.", href: "/analysis?tab=worked-examples", action: "See how scores are calculated" },
