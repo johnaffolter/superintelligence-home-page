@@ -8,6 +8,7 @@ import type { ThemeMode } from "@/lib/theme";
 
 const BASE_NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Research" },
+  { href: "/pulse", label: "Pulse" },
   { href: "/brief", label: "Read the brief" },
   { href: "/publish", label: "Publish" },
   { href: "/sources", label: "Sources" },
