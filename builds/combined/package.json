@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "next dev --port 3300",
+    "dev:si-home": "SI_HOME_PREVIEW=1 next dev --port 3200",
     "build": "node db/migrate.mjs && next build",
     "start": "next start --port 3300",
     "db:migrate": "node db/migrate.mjs",

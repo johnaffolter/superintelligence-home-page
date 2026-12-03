@@ -14,6 +14,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  ...(process.env.NODE_ENV === "development" && process.env.SI_HOME_PREVIEW === "1"
+    ? { distDir: ".next-si-home" }
+    : {}),
   async headers() {
     return [
       {

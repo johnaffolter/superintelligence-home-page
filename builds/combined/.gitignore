@@ -1,5 +1,6 @@
 /node_modules
 /.next
+/.next-si-home
 /out
 .env
 .env.*
