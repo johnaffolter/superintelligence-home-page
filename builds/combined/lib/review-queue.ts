@@ -16,6 +16,7 @@ export const VERDICT_LABEL: Record<ReviewVerdict, string> = {
 };
 
 export const VerdictInputSchema = z.object({
+  queueId: z.string().regex(/^\d{1,18}$/),
   verdict: ReviewVerdictSchema,
   note: z.string().trim().max(280).default(""),
 });
@@ -68,13 +69,13 @@ export async function listQueue(opts: { userId: string | null; status: "open" | 
              WHERE ss.story_id = s.id ORDER BY ss.first_seen_at ASC LIMIT 1) AS source_name,
            s.ai_score, s.in_scope, q.origin, q.reason, q.created_at,
            (SELECT jsonb_object_agg(v.verdict, v.n) FROM (
-              SELECT v.verdict, count(*)::int AS n FROM ${S()}.review_verdicts v
+              SELECT v.verdict, count(*)::int AS n FROM ${S()}.review_round_verdicts v
               JOIN ${S()}.users u ON u.id = v.user_id AND u.tier = 'reviewer'
-              WHERE v.story_id = s.id GROUP BY v.verdict
+              WHERE v.queue_id = q.id GROUP BY v.verdict
             ) v) AS tally,
-           (SELECT v.verdict FROM ${S()}.review_verdicts v
+           (SELECT v.verdict FROM ${S()}.review_round_verdicts v
             JOIN ${S()}.users u ON u.id = v.user_id AND u.tier = 'reviewer'
-            WHERE v.story_id = s.id AND v.user_id = ${opts.userId ?? null}::bigint) AS my_verdict
+            WHERE v.queue_id = q.id AND v.user_id = ${opts.userId ?? null}::bigint) AS my_verdict
     FROM ${S()}.review_queue q
     JOIN ${S()}.stories s ON s.id = q.story_id
     WHERE q.status = ${opts.status}
@@ -148,6 +149,7 @@ export function applyConsensus(aiScore: number | null, consensus: ReviewVerdict)
 export async function recordVerdict(opts: {
   userId: string;
   storyId: string;
+  queueId: string;
   verdict: ReviewVerdict;
   note: string;
 }): Promise<{ ok: boolean; consensus: ReviewVerdict | null }> {
@@ -156,34 +158,41 @@ export async function recordVerdict(opts: {
   const result = await sql.begin(async (tx) => {
     const [open] = await tx<{ id: string }[]>`
       SELECT q.id FROM ${schema}.review_queue q
-      WHERE q.story_id = ${opts.storyId}::bigint AND q.status = 'open'
+      WHERE q.id = ${opts.queueId}::bigint AND q.story_id = ${opts.storyId}::bigint AND q.status = 'open'
         AND EXISTS (SELECT 1 FROM ${schema}.users WHERE id = ${opts.userId}::bigint AND tier = 'reviewer')
       FOR UPDATE OF q
     `;
     if (!open) return { ok: false, consensus: null };
 
     await tx`
-      INSERT INTO ${schema}.review_verdicts (user_id, story_id, verdict, note)
-      VALUES (${opts.userId}::bigint, ${opts.storyId}::bigint, ${opts.verdict}, ${opts.note})
-      ON CONFLICT (user_id, story_id) DO UPDATE SET verdict = EXCLUDED.verdict, note = EXCLUDED.note, created_at = now()
+      INSERT INTO ${schema}.review_round_verdicts (user_id, queue_id, verdict, note)
+      VALUES (${opts.userId}::bigint, ${open.id}::bigint, ${opts.verdict}, ${opts.note})
+      ON CONFLICT (queue_id, user_id) DO UPDATE SET verdict = EXCLUDED.verdict, note = EXCLUDED.note, created_at = now()
     `;
 
     const rows = await tx<{ verdict: ReviewVerdict; n: number }[]>`
-      SELECT v.verdict, count(*)::int AS n FROM ${schema}.review_verdicts v
+      SELECT v.verdict, count(*)::int AS n FROM ${schema}.review_round_verdicts v
       JOIN ${schema}.users u ON u.id = v.user_id AND u.tier = 'reviewer'
-      WHERE v.story_id = ${opts.storyId}::bigint GROUP BY v.verdict
+      WHERE v.queue_id = ${open.id}::bigint GROUP BY v.verdict
     `;
     const tally = emptyTally();
     for (const r of rows) tally[r.verdict] = r.n;
     const consensus = decideConsensus(tally);
     if (!consensus) return { ok: true, consensus: null };
 
-    const [story] = await tx<{ ai_score: number | null }[]>`
-      SELECT ai_score FROM ${schema}.stories WHERE id = ${opts.storyId}::bigint FOR UPDATE
+    const [story] = await tx<{ ai_score: number | null; last_step: unknown }[]>`
+      SELECT ai_score, ai_trail->-1 AS last_step FROM ${schema}.stories WHERE id = ${opts.storyId}::bigint FOR UPDATE
     `;
-    const next = applyConsensus(story?.ai_score == null ? null : Number(story.ai_score), consensus);
+    // A fresh machine assessment replaces the trail. Older human steps did not record a baseline;
+    // keep their published score rather than guessing or applying another adjustment to it.
+    const prior = z.object({ tier: z.literal(3), baselineScore: z.number().min(1).max(10).nullable().optional() }).safeParse(story.last_step);
+    const publishedScore = story.ai_score === null ? null : Number(story.ai_score);
+    const baselineScore = prior.success ? prior.data.baselineScore : publishedScore;
+    const next = applyConsensus(baselineScore ?? null, consensus);
     const humanStep = {
       tier: 3,
+      queueId: String(open.id),
+      ...(baselineScore !== undefined && { baselineScore }),
       model: null,
       verdict: next.inScope ? "relevant" : "irrelevant",
       confidence: 1,
@@ -191,7 +200,7 @@ export async function recordVerdict(opts: {
     };
     await tx`
       UPDATE ${schema}.stories
-      SET ai_score = ${next.aiScore}, in_scope = ${next.inScope},
+      SET ai_score = ${baselineScore === undefined ? publishedScore : next.aiScore}, in_scope = ${next.inScope},
           ai_trail = COALESCE(ai_trail, '[]'::jsonb) || ${tx.json([humanStep])}
       WHERE id = ${opts.storyId}::bigint
     `;

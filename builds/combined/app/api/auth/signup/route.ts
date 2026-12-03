@@ -8,11 +8,10 @@ import {
   redirectTo,
   safeReturnPath,
 } from "@/lib/guards";
-import { decideSignup, emailDomain } from "@/lib/limits";
-import { checkAuthRateLimit, getSignupVelocity, hashIp, recordSignupEvent } from "@/lib/usage";
+import { emailDomain } from "@/lib/limits";
+import { checkAuthRateLimit, hashIp, recordSignupEvent } from "@/lib/usage";
 
-// Sign-up guard order: burst limiter → honeypot → per-network & global velocity → validation → insert.
-// Every attempt is recorded against a salted IP hash so repeat-signup networks surface on /limits.
+// The burst limiter and honeypot run before registration; successful signup accounting commits with the account.
 
 export async function POST(request: Request): Promise<Response> {
   if (!isSameOriginAuthRequest(request)) {
@@ -61,31 +60,17 @@ export async function POST(request: Request): Promise<Response> {
     return fail("invalid", "Could not create the account. Please try again.", 400, returnTo);
   }
 
-  const decision = decideSignup(await getSignupVelocity(ipHash));
-  if (!decision.allow) {
-    await recordSignupEvent({ ipHash, outcome: decision.outcome, reason: decision.reason, emailDomain: emailDomain(email) || null });
-    return fail(
-      decision.outcome === "blocked" ? "network" : "rate",
-      decision.outcome === "blocked"
-        ? "This network has created the maximum number of accounts today."
-        : "Too many sign-ups right now. Please try again later.",
-      429,
-      returnTo,
-    );
-  }
-
   const result = await registerUser({ username, email, password, ipHash });
   if (!result.ok) {
-    await recordSignupEvent({ ipHash, outcome: "rejected", reason: result.code, emailDomain: emailDomain(email) || null });
+    const domain = emailDomain(email) || null;
+    if ("decision" in result) {
+      await recordSignupEvent({ ipHash, outcome: result.decision.outcome, reason: result.decision.reason, emailDomain: domain });
+      return fail(result.code, result.message, 429, returnTo);
+    }
+    await recordSignupEvent({ ipHash, outcome: "rejected", reason: result.code, emailDomain: domain });
     return fail(result.code, result.message, result.code === "taken" ? 409 : 400, returnTo);
   }
 
-  await recordSignupEvent({
-    ipHash,
-    outcome: "created",
-    reason: decision.watch ? "watch: repeat network" : "",
-    emailDomain: emailDomain(email),
-  });
   await createSessionForUser(result.userId);
   if (wantJson) {
     return NextResponse.json({ ok: true, user: { id: result.userId, username: result.username } }, { status: 201 });

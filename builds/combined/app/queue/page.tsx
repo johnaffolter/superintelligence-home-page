@@ -108,6 +108,7 @@ function QueueRow({ item, canVote }: { item: QueueItem; canVote: boolean }) {
 
       {canVote ? (
         <form method="post" action={`/api/review/${item.storyId}/verdict`} className="verdict-form">
+        <input type="hidden" name="queueId" value={item.queueId} />
           <input type="hidden" name="returnTo" value="/queue" />
           <fieldset>
             <legend className="sr-only">Your verdict for {item.title}</legend>

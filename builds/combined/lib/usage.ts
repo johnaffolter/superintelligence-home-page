@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
+import type { TransactionSql } from "postgres";
 import { ensureSchema, S, sql } from "@/lib/db";
 import { clientIpFromRequest } from "@/lib/guards";
 import { reserveBudget, reserveUsage } from "@/lib/usage-reservations";
@@ -106,16 +107,17 @@ export async function getUsageSnapshot(actor: string): Promise<{
   };
 }
 
-export async function getSignupVelocity(ipHash: string): Promise<SignupVelocity> {
-  await ensureSchema();
-  const [row] = await sql<SignupVelocity[]>`
+export async function getSignupVelocity(ipHash: string, query?: TransactionSql): Promise<SignupVelocity> {
+  if (!query) await ensureSchema();
+  const read = query ?? sql;
+  const [row] = await read<SignupVelocity[]>`
     SELECT
-      count(*) FILTER (WHERE ip_hash = ${ipHash} AND outcome = 'created' AND created_at > now() - interval '1 hour')::int AS "ipLastHour",
-      count(*) FILTER (WHERE ip_hash = ${ipHash} AND outcome = 'created' AND created_at > now() - interval '1 day')::int AS "ipLastDay",
-      count(*) FILTER (WHERE ip_hash = ${ipHash} AND outcome = 'created' AND created_at > now() - interval '7 days')::int AS "ipLastWeek",
-      count(*) FILTER (WHERE outcome = 'created' AND created_at > now() - interval '10 minutes')::int AS "globalLast10Min"
+      count(*) FILTER (WHERE ip_hash = ${ipHash} AND created_at > statement_timestamp() - interval '1 hour')::int AS "ipLastHour",
+      count(*) FILTER (WHERE ip_hash = ${ipHash} AND created_at > statement_timestamp() - interval '1 day')::int AS "ipLastDay",
+      count(*) FILTER (WHERE ip_hash = ${ipHash})::int AS "ipLastWeek",
+      count(*) FILTER (WHERE created_at > statement_timestamp() - interval '10 minutes')::int AS "globalLast10Min"
     FROM ${S()}.signup_events
-    WHERE created_at > now() - interval '7 days'
+    WHERE outcome = 'created' AND created_at > statement_timestamp() - interval '7 days'
   `;
   return row ?? { ipLastHour: 0, ipLastDay: 0, ipLastWeek: 0, globalLast10Min: 0 };
 }
