@@ -21,8 +21,7 @@ export function ResearchFrontDoor({ story }: { story?: FeaturedStory }) {
           <h1 id="arrival-title">Read the research.<br /><em>Question the signal.</em></h1>
           <p className="research-arrival-summary">Trace advanced AI research and reporting from its indexed source to the recorded assessment. See why an item was included and what the index can&apos;t tell you.</p>
           <div className="research-arrival-actions">
-            <Link href="/pulse" prefetch={false} className="btn-primary">Read Superintelligence Pulse <span aria-hidden="true">→</span></Link>
-            <Link href="/brief" prefetch={false} className="research-text-link">Read the brief <span aria-hidden="true">→</span></Link>
+            <Link href="/brief" prefetch={false} className="btn-primary">Read the brief <span aria-hidden="true">→</span></Link>
             <a href="#research-paths" className="research-text-link">Choose a path <span aria-hidden="true">↓</span></a>
             <a href="#research-controls" className="research-text-link">Browse the index <span aria-hidden="true">↓</span></a>
           </div>

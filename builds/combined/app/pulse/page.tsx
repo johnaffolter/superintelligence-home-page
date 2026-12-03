@@ -6,6 +6,7 @@ import styles from "./pulse.module.css";
 
 export const metadata: Metadata = {
   title: "Superintelligence Pulse",
+  robots: { index: false },
   description: "Research reviews and independent analysis of how advanced AI could reshape industries, capital markets, and supply chains.",
 };
 

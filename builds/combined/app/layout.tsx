@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     template: "%s · Superintelligence Homepage",
   },
   description:
-    "Explore advanced AI research, inspect original sources, and read Superintelligence Pulse analysis on industries, capital markets, and supply chains.",
+    "Explore advanced AI research and reporting, trace original publications, and inspect the Research Index’s recorded assessments, methods, and coverage.",
   alternates: { types: { "application/atom+xml": "/api/feed.atom" } },
 };
 
