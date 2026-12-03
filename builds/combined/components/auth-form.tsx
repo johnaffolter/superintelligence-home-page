@@ -4,7 +4,6 @@ const ERROR_MESSAGES: Record<string, string> = {
   taken: "That username is already taken. Please choose another.",
   username: "Username must be 3 to 30 characters using letters, numbers, underscores or hyphens.",
   email: "Enter a valid, non-disposable email address.",
-  email_taken: "An account already uses that email. Sign in instead.",
   password: "Password must be at least 8 characters.",
   credentials: "Incorrect username or password.",
   rate: "Too many attempts right now. Please wait a few minutes and try again.",
@@ -15,7 +14,7 @@ const ERROR_MESSAGES: Record<string, string> = {
 const FREE_TIER_PERKS = [
   "Vote on stories and keep a saved reading list",
   "40 live paper analyses per day",
-  "Rate items in the human review queue",
+  "Browse the human review queue and try practice verdicts",
 ];
 
 export function AuthForm({
@@ -28,7 +27,11 @@ export function AuthForm({
   returnTo: string;
 }) {
   const isSignUp = mode === "signup";
-  const errorMessage = errorCode ? ERROR_MESSAGES[errorCode] ?? ERROR_MESSAGES.invalid : null;
+  const errorMessage = errorCode === undefined
+    ? null
+    : typeof errorCode === "string" && Object.hasOwn(ERROR_MESSAGES, errorCode)
+      ? ERROR_MESSAGES[errorCode]
+      : ERROR_MESSAGES.invalid;
 
   return (
     <div className="auth-card">
@@ -36,8 +39,8 @@ export function AuthForm({
         <h1>{isSignUp ? "Create a free account" : "Sign in"}</h1>
         <p className="auth-lede">
           {isSignUp
-            ? "A free account lets you vote, save and review stories. Your email is not shown publicly."
-            : "Sign in with your username to vote, save stories and review the queue."}
+            ? "A free account lets you vote on and save stories. We use your email domain for signup abuse checks; new accounts do not store the full address."
+            : "Sign in with your username to vote on and save stories."}
         </p>
 
         {isSignUp && (

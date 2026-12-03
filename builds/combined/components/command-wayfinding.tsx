@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   applyDocumentTheme,
   nextThemeMode,
@@ -47,7 +47,7 @@ export function CommandTriggerButton() {
       type="button"
       className="cmd-trigger-btn"
       aria-label="Open command and ontology jump menu (Command K)"
-      onClick={() => window.dispatchEvent(new CustomEvent("si:open-command"))}
+      onClick={(event) => window.dispatchEvent(new CustomEvent("si:open-command", { detail: event.currentTarget }))}
     >
       <span>Search</span>
       <kbd className="cmd-kbd">
@@ -78,7 +78,9 @@ export function CommandWayfinding({ isSignedIn }: { isSignedIn: boolean }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   const actions = useMemo<CommandAction[]>(() => {
     const nav: CommandAction[] = [
@@ -93,7 +95,7 @@ export function CommandWayfinding({ isSignedIn }: { isSignedIn: boolean }) {
       { id: "nav-limits", group: "Navigate", label: "Spend & Quota Governance", subtitle: "Per-tier rate limits and daily AI unit caps", href: "/limits" },
       ...(isSignedIn
         ? [{ id: "nav-saved", group: "Navigate" as const, label: "Saved Stories", subtitle: "Your private persistent reading list & JSON/CSV export", href: "/saved" }]
-        : [{ id: "nav-signin", group: "Navigate" as const, label: "Sign In / Join Free", subtitle: "Save stories, vote & participate in review quorum", href: "/signin" }]),
+        : [{ id: "nav-signin", group: "Navigate" as const, label: "Sign In / Join Free", subtitle: "Save stories and vote on the feed", href: "/signin" }]),
     ];
 
     const pillars: CommandAction[] = PILLAR_ITEMS.map((p) => ({
@@ -127,11 +129,16 @@ export function CommandWayfinding({ isSignedIn }: { isSignedIn: boolean }) {
   }, [actions, query]);
 
   useEffect(() => {
-    const onOpenEvt = () => {
+    function showPalette(opener: Element | null) {
+      if (open) return;
+      openerRef.current = opener instanceof HTMLElement && opener !== document.body
+        ? opener
+        : document.querySelector<HTMLButtonElement>(".cmd-trigger-btn");
       setOpen(true);
       setQuery("");
       setActiveIdx(0);
-    };
+    }
+    const onOpenEvt = (event: Event) => showPalette(event instanceof CustomEvent ? event.detail : document.activeElement);
     window.addEventListener("si:open-command", onOpenEvt);
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -139,20 +146,8 @@ export function CommandWayfinding({ isSignedIn }: { isSignedIn: boolean }) {
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setOpen((prev) => {
-          const next = !prev;
-          if (next) {
-            setQuery("");
-            setActiveIdx(0);
-          }
-          return next;
-        });
-        return;
-      }
-
-      if (e.key === "Escape" && open) {
-        e.preventDefault();
-        setOpen(false);
+        if (open) setOpen(false);
+        else showPalette(document.activeElement);
         return;
       }
 
@@ -192,10 +187,15 @@ export function CommandWayfinding({ isSignedIn }: { isSignedIn: boolean }) {
     };
   }, [open]);
 
-  useEffect(() => {
-    if (open) {
-      requestAnimationFrame(() => inputRef.current?.focus());
-    }
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+    dialog.showModal();
+    inputRef.current?.focus();
+    return () => {
+      dialog.close();
+      if (openerRef.current?.isConnected) openerRef.current.focus({ preventScroll: true });
+    };
   }, [open]);
 
   function executeAction(item: CommandAction) {
@@ -227,19 +227,29 @@ export function CommandWayfinding({ isSignedIn }: { isSignedIn: boolean }) {
   if (!open) return null;
 
   return (
-    <div
+    <dialog
+      ref={dialogRef}
       className="cmd-backdrop"
-      role="presentation"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) setOpen(false);
+      aria-label="Jump to section, ontology pillar, or theme slot"
+      onCancel={(event) => {
+        event.preventDefault();
+        setOpen(false);
+      }}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) setOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Tab") return;
+        const elements = event.currentTarget.querySelectorAll<HTMLElement>("input, button:not(:disabled)");
+        const first = elements[0];
+        const last = elements[elements.length - 1];
+        if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        }
       }}
     >
-      <div
-        className="cmd-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Jump to section, ontology pillar, or theme slot"
-      >
+      <div className="cmd-dialog">
         <div className="cmd-search-bar">
           <span className="mono-kicker">Jump</span>
           <input
@@ -306,6 +316,6 @@ export function CommandWayfinding({ isSignedIn }: { isSignedIn: boolean }) {
           <span>J / K traverses feed · T cycles theme</span>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

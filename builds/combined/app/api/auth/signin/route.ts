@@ -3,12 +3,16 @@ import { createSessionForUser, verifyCredentials } from "@/lib/auth";
 import { checkAuthRateLimit } from "@/lib/usage";
 import {
   clientIpFromRequest,
+  isSameOriginAuthRequest,
   prefersJsonResponse,
   redirectTo,
   safeReturnPath,
 } from "@/lib/guards";
 
 export async function POST(request: Request): Promise<Response> {
+  if (!isSameOriginAuthRequest(request)) {
+    return NextResponse.json({ error: "Sign-in requests must come from this site." }, { status: 403 });
+  }
   const ip = clientIpFromRequest(request);
   const wantJson = prefersJsonResponse(request);
 

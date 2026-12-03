@@ -43,7 +43,9 @@ export type QueueItem = {
 
 const emptyTally = (): Record<ReviewVerdict, number> => ({ confirm: 0, overrated: 0, underrated: 0, off_topic: 0 });
 
-export async function listQueue(opts: { userId: string | null; status: "open" | "resolved"; limit?: number }): Promise<QueueItem[]> {
+export const QUEUE_PAGE_SIZE = 50;
+
+export async function listQueue(opts: { userId: string | null; status: "open" | "resolved"; after?: string }): Promise<QueueItem[]> {
   await ensureSchema();
   const rows = await sql<
     {
@@ -66,14 +68,19 @@ export async function listQueue(opts: { userId: string | null; status: "open" | 
              WHERE ss.story_id = s.id ORDER BY ss.first_seen_at ASC LIMIT 1) AS source_name,
            s.ai_score, s.in_scope, q.origin, q.reason, q.created_at,
            (SELECT jsonb_object_agg(v.verdict, v.n) FROM (
-              SELECT verdict, count(*)::int AS n FROM ${S()}.review_verdicts WHERE story_id = s.id GROUP BY verdict
+              SELECT v.verdict, count(*)::int AS n FROM ${S()}.review_verdicts v
+              JOIN ${S()}.users u ON u.id = v.user_id AND u.tier = 'reviewer'
+              WHERE v.story_id = s.id GROUP BY v.verdict
             ) v) AS tally,
-           (SELECT verdict FROM ${S()}.review_verdicts WHERE story_id = s.id AND user_id = ${opts.userId ?? null}::bigint) AS my_verdict
+           (SELECT v.verdict FROM ${S()}.review_verdicts v
+            JOIN ${S()}.users u ON u.id = v.user_id AND u.tier = 'reviewer'
+            WHERE v.story_id = s.id AND v.user_id = ${opts.userId ?? null}::bigint) AS my_verdict
     FROM ${S()}.review_queue q
     JOIN ${S()}.stories s ON s.id = q.story_id
     WHERE q.status = ${opts.status}
-    ORDER BY q.created_at DESC
-    LIMIT ${Math.min(opts.limit ?? 50, 100)}
+    ${opts.after ? sql`AND q.id < ${opts.after}::bigint` : sql``}
+    ORDER BY q.id DESC
+    LIMIT ${QUEUE_PAGE_SIZE + 1}
   `;
   return rows.map((r) => ({
     queueId: String(r.queue_id),
@@ -120,7 +127,7 @@ export function decideConsensus(tally: Record<ReviewVerdict, number>, quorum = C
   const total = entries.reduce((sum, [, n]) => sum + n, 0);
   if (total < quorum) return null;
   const [top, topN] = entries.sort((a, b) => b[1] - a[1])[0];
-  return topN * 2 > total ? top : null;
+  return topN >= quorum && topN * 2 > total ? top : null;
 }
 
 // Pure: how a consensus changes the published 1–10 rating.
@@ -145,43 +152,52 @@ export async function recordVerdict(opts: {
   note: string;
 }): Promise<{ ok: boolean; consensus: ReviewVerdict | null }> {
   await ensureSchema();
-  const [open] = await sql<{ id: string }[]>`
-    SELECT id FROM ${S()}.review_queue WHERE story_id = ${opts.storyId}::bigint AND status = 'open'
-  `;
-  if (!open) return { ok: false, consensus: null };
+  const schema = S();
+  const result = await sql.begin(async (tx) => {
+    const [open] = await tx<{ id: string }[]>`
+      SELECT q.id FROM ${schema}.review_queue q
+      WHERE q.story_id = ${opts.storyId}::bigint AND q.status = 'open'
+        AND EXISTS (SELECT 1 FROM ${schema}.users WHERE id = ${opts.userId}::bigint AND tier = 'reviewer')
+      FOR UPDATE OF q
+    `;
+    if (!open) return { ok: false, consensus: null };
 
-  await sql`
-    INSERT INTO ${S()}.review_verdicts (user_id, story_id, verdict, note)
-    VALUES (${opts.userId}::bigint, ${opts.storyId}::bigint, ${opts.verdict}, ${opts.note})
-    ON CONFLICT (user_id, story_id) DO UPDATE SET verdict = EXCLUDED.verdict, note = EXCLUDED.note, created_at = now()
-  `;
+    await tx`
+      INSERT INTO ${schema}.review_verdicts (user_id, story_id, verdict, note)
+      VALUES (${opts.userId}::bigint, ${opts.storyId}::bigint, ${opts.verdict}, ${opts.note})
+      ON CONFLICT (user_id, story_id) DO UPDATE SET verdict = EXCLUDED.verdict, note = EXCLUDED.note, created_at = now()
+    `;
 
-  const rows = await sql<{ verdict: ReviewVerdict; n: number }[]>`
-    SELECT verdict, count(*)::int AS n FROM ${S()}.review_verdicts WHERE story_id = ${opts.storyId}::bigint GROUP BY verdict
-  `;
-  const tally = emptyTally();
-  for (const r of rows) tally[r.verdict] = r.n;
-  const consensus = decideConsensus(tally);
-  if (!consensus) return { ok: true, consensus: null };
+    const rows = await tx<{ verdict: ReviewVerdict; n: number }[]>`
+      SELECT v.verdict, count(*)::int AS n FROM ${schema}.review_verdicts v
+      JOIN ${schema}.users u ON u.id = v.user_id AND u.tier = 'reviewer'
+      WHERE v.story_id = ${opts.storyId}::bigint GROUP BY v.verdict
+    `;
+    const tally = emptyTally();
+    for (const r of rows) tally[r.verdict] = r.n;
+    const consensus = decideConsensus(tally);
+    if (!consensus) return { ok: true, consensus: null };
 
-  const [story] = await sql<{ ai_score: number | null }[]>`
-    SELECT ai_score FROM ${S()}.stories WHERE id = ${opts.storyId}::bigint
-  `;
-  const next = applyConsensus(story?.ai_score === null || story === undefined ? null : Number(story.ai_score), consensus);
-  const humanStep = {
-    tier: 3,
-    model: null,
-    verdict: next.inScope ? "relevant" : "irrelevant",
-    confidence: 1,
-    note: `Human consensus (${CONSENSUS_QUORUM}+ reviewers): ${VERDICT_LABEL[consensus]}`,
-  };
-  await sql`
-    UPDATE ${S()}.stories
-    SET ai_score = ${next.aiScore}, in_scope = ${next.inScope},
-        ai_trail = COALESCE(ai_trail, '[]'::jsonb) || ${sql.json([humanStep])}
-    WHERE id = ${opts.storyId}::bigint
-  `;
-  await sql`UPDATE ${S()}.review_queue SET status = 'resolved' WHERE id = ${open.id}`;
-  invalidateJitSchema();
-  return { ok: true, consensus };
+    const [story] = await tx<{ ai_score: number | null }[]>`
+      SELECT ai_score FROM ${schema}.stories WHERE id = ${opts.storyId}::bigint FOR UPDATE
+    `;
+    const next = applyConsensus(story?.ai_score == null ? null : Number(story.ai_score), consensus);
+    const humanStep = {
+      tier: 3,
+      model: null,
+      verdict: next.inScope ? "relevant" : "irrelevant",
+      confidence: 1,
+      note: `Human consensus (${CONSENSUS_QUORUM}+ reviewers): ${VERDICT_LABEL[consensus]}`,
+    };
+    await tx`
+      UPDATE ${schema}.stories
+      SET ai_score = ${next.aiScore}, in_scope = ${next.inScope},
+          ai_trail = COALESCE(ai_trail, '[]'::jsonb) || ${tx.json([humanStep])}
+      WHERE id = ${opts.storyId}::bigint
+    `;
+    await tx`UPDATE ${schema}.review_queue SET status = 'resolved' WHERE id = ${open.id}`;
+    return { ok: true, consensus };
+  });
+  if (result.consensus) invalidateJitSchema();
+  return result;
 }

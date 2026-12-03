@@ -3,6 +3,7 @@ import { createSessionForUser, registerUser } from "@/lib/auth";
 import {
   clientIpFromRequest,
   isBotHoneypotTriggered,
+  isSameOriginAuthRequest,
   prefersJsonResponse,
   redirectTo,
   safeReturnPath,
@@ -14,6 +15,9 @@ import { checkAuthRateLimit, getSignupVelocity, hashIp, recordSignupEvent } from
 // Every attempt is recorded against a salted IP hash so repeat-signup networks surface on /limits.
 
 export async function POST(request: Request): Promise<Response> {
+  if (!isSameOriginAuthRequest(request)) {
+    return NextResponse.json({ error: "Sign-up requests must come from this site." }, { status: 403 });
+  }
   const ip = clientIpFromRequest(request);
   const ipHash = hashIp(ip);
   const wantJson = prefersJsonResponse(request);
@@ -73,7 +77,7 @@ export async function POST(request: Request): Promise<Response> {
   const result = await registerUser({ username, email, password, ipHash });
   if (!result.ok) {
     await recordSignupEvent({ ipHash, outcome: "rejected", reason: result.code, emailDomain: emailDomain(email) || null });
-    return fail(result.code, result.message, result.code === "taken" || result.code === "email_taken" ? 409 : 400, returnTo);
+    return fail(result.code, result.message, result.code === "taken" ? 409 : 400, returnTo);
   }
 
   await recordSignupEvent({

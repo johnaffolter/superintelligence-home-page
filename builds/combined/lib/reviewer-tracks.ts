@@ -26,7 +26,7 @@ export const REVIEW_TRACKS: Record<ReviewTrack, { title: string; goal: string; t
     goal: "Can a reader understand review decisions and keep track of research without affecting live data during practice?",
     tasks: [
       { title: "Practice a verdict", action: "Use the fictional case below to see how matching verdicts affect the result.", expected: "Your choice changes the case, not the live queue.", href: "#practice", label: "Try the practice case" },
-      { title: "Return to the queue after sign-in", action: "Open the live queue, then choose Sign in. For a live vote or save, use your own free account.", expected: "After signing in, you return to the queue. Marked saved stories are available in Saved.", href: "/queue", label: "Open live review queue" },
+      { title: "Return to the queue after sign-in", action: "Open the live queue, then choose Sign in. Free accounts can vote on and save feed stories; live verdicts require an approved reviewer account.", expected: "After signing in, you return to the queue. Marked saved stories are available in Saved.", href: "/queue", label: "Open live review queue" },
     ],
   },
   operator: {

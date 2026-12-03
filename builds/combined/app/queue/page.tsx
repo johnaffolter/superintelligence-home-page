@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import {
   CONSENSUS_QUORUM,
   listQueue,
+  QUEUE_PAGE_SIZE,
   queueCounts,
   ReviewVerdictSchema,
   VERDICT_LABEL,
@@ -18,11 +19,16 @@ export const metadata: Metadata = {
 const VERDICTS = ReviewVerdictSchema.options;
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
-export default async function QueuePage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default async function QueuePage({ searchParams }: { searchParams: Promise<{ status?: string; after?: string }> }) {
   const params = await searchParams;
   const status = params.status === "resolved" ? "resolved" : "open";
+  const after = typeof params.after === "string" && /^\d{1,18}$/.test(params.after) ? params.after : undefined;
   const user = await getCurrentUser();
-  const [items, counts] = await Promise.all([listQueue({ userId: user?.id ?? null, status }), queueCounts()]);
+  const [rows, counts] = await Promise.all([listQueue({ userId: user?.id ?? null, status, after }), queueCounts()]);
+  const items = rows.slice(0, QUEUE_PAGE_SIZE);
+  const nextCursor = rows.length > QUEUE_PAGE_SIZE ? items.at(-1)?.queueId : undefined;
+  const queueHref = status === "resolved" ? "/queue?status=resolved" : "/queue";
+  const canVote = user?.tier === "reviewer" && status === "open";
 
   return (
     <>
@@ -31,8 +37,7 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
           <p className="eyebrow-label">Human review</p>
           <h1 className="feed-heading">Review queue</h1>
           <p className="feed-subtitle">
-            When the scorer is unsure, a story waits here. {CONSENSUS_QUORUM} matching votes from readers settle it and
-            adjust its rating.
+            When the scorer is unsure, a story waits here. A majority of at least {CONSENSUS_QUORUM} matching votes from approved reviewers settles it and adjusts its rating.
           </p>
         </div>
       </div>
@@ -46,9 +51,10 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
         </Link>
       </nav>
 
-      {!user && status === "open" ? (
+      {!canVote && status === "open" ? (
         <p className="form-note">
-          <Link href="/signin?returnTo=%2Fqueue">Sign in</Link> to vote. Anyone can read the queue or <Link href="/reviewers?track=curator#practice">try a practice verdict</Link> without an account.
+          {user ? "Only approved reviewers can submit live verdicts. " : <><Link href="/signin?returnTo=%2Fqueue">Sign in</Link> with an approved reviewer account to submit live verdicts. </>}
+          Anyone can <Link href="/reviewers?track=curator#practice">try a practice verdict</Link> without an account.
         </p>
       ) : null}
 
@@ -59,16 +65,22 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
       ) : (
         <ol className="queue-list">
           {items.map((item) => (
-            <QueueRow key={item.queueId} item={item} canVote={Boolean(user) && status === "open"} />
+            <QueueRow key={item.queueId} item={item} canVote={canVote} />
           ))}
         </ol>
       )}
+      {after || nextCursor ? (
+        <nav className="status-tabs" aria-label="Queue pages">
+          {after ? <Link href={queueHref}>Back to first page</Link> : null}
+          {nextCursor ? <Link href={`${queueHref}${status === "resolved" ? "&" : "?"}after=${nextCursor}`}>Next page</Link> : null}
+        </nav>
+      ) : null}
     </>
   );
 }
 
 function QueueRow({ item, canVote }: { item: QueueItem; canVote: boolean }) {
-  const totalVotes = VERDICTS.reduce((sum, v) => sum + item.tally[v], 0);
+  const matchingVotes = Math.max(...VERDICTS.map((verdict) => item.tally[verdict]));
   return (
     <li className="queue-item">
       <div className="story-top-meta">
@@ -85,7 +97,7 @@ function QueueRow({ item, canVote }: { item: QueueItem; canVote: boolean }) {
         {item.reason}
       </p>
 
-      <ul className="verdict-tally" aria-label={`${totalVotes} of ${CONSENSUS_QUORUM} votes needed`}>
+      <ul className="verdict-tally" aria-label={`Most matching approved verdicts: ${matchingVotes}; at least ${CONSENSUS_QUORUM} and a majority required`}>
         {VERDICTS.map((v) => (
           <li key={v} className={item.myVerdict === v ? "mine" : undefined}>
             <span>{VERDICT_LABEL[v]}</span>

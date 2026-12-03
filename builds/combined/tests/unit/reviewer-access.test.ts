@@ -4,7 +4,24 @@ import { generateReviewPass, readReviewPass, redeemReviewPass, reviewPassesEnabl
 import { REVIEW_TRACKS, ReviewTrackSchema, reviewTrack, reviewerHref } from "../../lib/reviewer-tracks";
 import { limitFor } from "../../lib/limits";
 
+import { isSameOriginAuthRequest, safeReturnPath } from "../../lib/guards";
+
 const now = 1_800_000_000;
+
+test("auth POSTs require a same-origin browser request", () => {
+  const trusted = "https://example.test";
+  const makeRequest = (headers: HeadersInit) => new Request(`${trusted}/api/auth/signin`, { method: "POST", headers });
+  assert.equal(isSameOriginAuthRequest(makeRequest({ origin: trusted })), true);
+  assert.equal(isSameOriginAuthRequest(makeRequest({})), false);
+  assert.equal(isSameOriginAuthRequest(makeRequest({ origin: "null" })), false);
+  assert.equal(isSameOriginAuthRequest(makeRequest({ origin: "https://other.test", "sec-fetch-site": "same-site" })), false);
+});
+
+test("return paths remain local after URL parsing", () => {
+  assert.equal(safeReturnPath("/queue?status=resolved#review"), "/queue?status=resolved#review");
+  assert.equal(safeReturnPath("/queue\n"), "/");
+  assert.equal(safeReturnPath("https://other.test/"), "/");
+});
 
 test("a pass creates a distinct sandbox-only credential and expires at the exact cutoff", () => {
   const { code, grant, expires } = generateReviewPass(1, now);
