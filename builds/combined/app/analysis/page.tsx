@@ -71,6 +71,7 @@ export default async function AnalysisLabPage({
       <header className="guide-intro">
         <p className="guide-kicker">Methodology</p>
         <h1 className="guide-title">How scoring works</h1>
+        <p className="form-note">Scores describe how the index classifies research. They are not legal, medical, health, or investment advice.</p>
         <p className="guide-lede">See why the index keeps or filters a story and which signals shape its score.</p>
         <p className="guide-note"><strong>Scores are not fact checks.</strong> The public examples check for regressions; they do not show how scoring performs on unseen cases.</p>
       </header>

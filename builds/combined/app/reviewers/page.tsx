@@ -61,7 +61,8 @@ export default async function ReviewersPage({ searchParams }: { searchParams: Pr
       {track === "operator" ? (
         <section id="reviewer-access" className="panel-card slot-mb-lg" aria-labelledby="access-heading">
           <h2 id="access-heading" className="slot-subcard-title">Temporary reviewer access</h2>
-          <p>This pass unlocks simulated moderation actions only. It does not sign you into a reader account or grant production administration.</p>
+          <p>Try the administrator’s review workflow below without a pass. The example shows vote counts, a disputed topic match, and the controls to reopen or resolve a case. It changes only this fictional record. A reviewer pass also shows background job information; it never grants production administration.</p>
+          <ReviewerPractice moderation />
           {pass ? (
             <>
               <p>Sandbox access active until <time dateTime={new Date(pass.expires * 1000).toISOString()}>{new Date(pass.expires * 1000).toISOString().replace("T", " ").slice(0, 16)} UTC</time>.</p>
@@ -69,7 +70,6 @@ export default async function ReviewersPage({ searchParams }: { searchParams: Pr
               <Suspense fallback={<p role="status">Loading background jobs…</p>}>
                 <OperatorBackgroundJobs />
               </Suspense>
-              <ReviewerPractice moderation />
             </>
           ) : reviewPassesEnabled() ? (
             <form action={activateReviewerPass} className="auth-form">

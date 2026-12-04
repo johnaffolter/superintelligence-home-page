@@ -82,6 +82,7 @@ export default async function StoryProvenancePage({
         {story.authors && <p className="provenance-authors">Authors: {story.authors}</p>}
         <section aria-labelledby="evidence-heading">
           <h2 id="evidence-heading" className="slot-subcard-title">What this record can tell you</h2>
+        <p className="form-note">This assessment is for research and education, not legal, medical, health, or investment advice.</p>
           <p className="story-summary"><strong>{indexedSummary ? "Indexed summary:" : "Headline only:"}</strong> {indexedSummary || "No summary was recorded. This record does not describe the underlying claim beyond the headline."}</p>
           <p><strong>Source link:</strong> {isNewsIndex ? "Google News redirect. This record does not link directly to the publisher or underlying evidence." : sourceHost ? `Recorded destination: ${sourceHost}.` : "The destination could not be identified from the recorded URL."}</p>
           <p><strong>Recorded scope:</strong> {story.scopeReason || "No scope explanation recorded."}</p>
