@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 export const REVIEW_COOKIE = 'si_review_sandbox';
-export const MAX_PASS_SECONDS = 48 * 3600;
+export const MAX_PASS_SECONDS = 7 * 24 * 3600;
 const codePattern = /^[A-Za-z0-9_-]{43}$/;
 
 const digest = (code) => createHash('sha256').update(code).digest('hex');
@@ -21,7 +21,7 @@ function activeGrants(config, now) {
 }
 
 export function generateReviewPass(hours = 24, now = Math.floor(Date.now() / 1000)) {
-  if (!Number.isSafeInteger(hours) || hours < 1 || hours > 48) throw new Error('Pass duration must be 1–48 whole hours.');
+  if (!Number.isSafeInteger(hours) || hours < 1 || hours * 3600 > MAX_PASS_SECONDS) throw new Error('Pass duration must be 1–168 whole hours.');
   const code = randomBytes(32).toString('base64url');
   const expires = now + hours * 3600;
   return { code, grant: `${now}.${expires}.${digest(code)}`, expires };

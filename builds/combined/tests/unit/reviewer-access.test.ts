@@ -72,7 +72,7 @@ test("a pass creates a distinct sandbox-only credential and expires at the exact
 });
 
 test("unknown, revoked, future, modified and oversized grants fail closed", () => {
-  const { code, grant, expires } = generateReviewPass(48, now);
+  const { code, grant, expires } = generateReviewPass(168, now);
   const other = generateReviewPass(24, now);
   const pass = redeemReviewPass(code, `${other.grant},${grant}`, now);
   assert.ok(pass);
@@ -82,7 +82,11 @@ test("unknown, revoked, future, modified and oversized grants fail closed", () =
   assert.equal(redeemReviewPass(code, grant.replace(String(expires), String(expires + 1)), now), null);
   assert.equal(reviewPassesEnabled("", now), false);
   assert.equal(reviewPassesEnabled("invalid", now), false);
-  assert.throws(() => generateReviewPass(49, now));
+  assert.equal(expires - now, 7 * 24 * 3600);
+  assert.ok(readReviewPass(pass.session, grant, expires - 1));
+  assert.equal(readReviewPass(pass.session, grant, expires), null);
+  assert.equal(redeemReviewPass(code, grant.replace(String(expires), String(expires + 1)), now), null);
+  assert.throws(() => generateReviewPass(169, now));
 });
 
 test("tracks are bounded, linkable and have concrete expected results", () => {
