@@ -19,12 +19,12 @@ export function ResearchFrontDoor({ story, signedIn }: { story?: FeaturedStory; 
         <div className="research-arrival-intro">
           <p className="research-edition-label">Superintelligence Research Index</p>
           <h1 id="arrival-title">Read the research.<br /><em>Question the signal.</em></h1>
-          <p className="research-arrival-summary">Find research on AI capabilities, safety, and governance. Follow source links and see why the index included a story. No account needed.</p>
+          <p className="research-arrival-summary">Search AI capabilities, safety, and governance by topic or keyword. Open a story to see why it was included, then follow the original source. No account needed.</p>
           <div className="research-arrival-actions">
-            <a href="#research-controls" className="btn-primary">Browse research <span aria-hidden="true">↓</span></a>
-            <Link href="/analysis?tab=worked-examples#examples-heading" prefetch={false} className="research-text-link">Check the scoring <span aria-hidden="true">→</span></Link>
+            <a href="#research-controls" className="btn-primary">Search or pick a topic <span aria-hidden="true">↓</span></a>
+            <Link href="/brief" prefetch={false} className="research-text-link">Read the daily brief <span aria-hidden="true">→</span></Link>
           </div>
-          <a href="#research-paths" className="research-text-link">Find a starting point <span aria-hidden="true">↓</span></a>
+          <a href="#research-paths" className="research-text-link">What would you like to do? <span aria-hidden="true">↓</span></a>
         </div>
         <article className="research-dispatch" aria-labelledby="dispatch-title">
           <p className="research-edition-label">{story ? "From the latest results" : "How to read the index"}</p>

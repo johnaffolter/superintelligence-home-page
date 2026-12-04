@@ -5,6 +5,7 @@ import { ResearchFrontDoor } from "@/components/research-front-door";
 import { ResearchMethods } from "@/components/research-methods";
 import { StoryCard } from "@/components/story-card";
 import { getCurrentUser } from "@/lib/auth";
+import { PublicFeedBusyError } from "@/lib/db";
 import { TOPIC_LABEL_BY_ID } from "@/lib/ontology";
 import { parseFeedQuery, serializeFeedQuery } from "@/lib/schemas";
 import { listStories, normalizeTopicFilter, PAGE_SIZE } from "@/lib/stories";
@@ -20,11 +21,23 @@ export default async function HomePage({
   const query = parseFeedQuery(rawParams);
   const user = await getCurrentUser().catch(() => null);
 
-  const { stories, hasMore, totalMatching, topicCounts } = await listStories(query, user?.id);
-
+  const returnTo = serializeFeedQuery(query);
+  const feed = await listStories(query, user?.id).catch((error: unknown) => {
+    if (error instanceof PublicFeedBusyError) return null;
+    throw error;
+  });
+  if (!feed) {
+    return (
+      <section className="empty-state" aria-labelledby="feed-busy-heading">
+        <h1 id="feed-busy-heading">The research feed is busy</h1>
+        <p>Your filters are still in the link. Try again in a moment.</p>
+        <a href={returnTo} className="btn-secondary">Retry research feed</a>
+      </section>
+    );
+  }
+  const { stories, hasMore, totalMatching, topicCounts } = feed;
   const activeTopicId = normalizeTopicFilter(query.topic);
   const activeTopicLabel = activeTopicId ? TOPIC_LABEL_BY_ID.get(activeTopicId) : null;
-  const returnTo = serializeFeedQuery(query);
 
   return (
     <>
@@ -58,7 +71,7 @@ export default async function HomePage({
       <div id="research-controls" className="research-anchor" tabIndex={-1}>
         <FeedToolbar query={query} topicCounts={topicCounts} totalMatching={totalMatching} />
       </div>
-      <p className="section-lede">Scores and topic matches are heuristic signals, not verification. Check the original source. <Link href="/review">How stories are assessed →</Link></p>
+      <p className="section-lede">Open a title for the index&apos;s assessment, or choose <strong>Open source</strong> for the publication. Scores and topic matches are not fact checks. <Link href="/review">How assessment works →</Link></p>
 
       {/* Feed Corpus */}
       <div id="results" tabIndex={-1} className="feed-results-heading">

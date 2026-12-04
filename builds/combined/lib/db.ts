@@ -29,18 +29,20 @@ export function resolveSchemaName(): string {
 
 declare global {
   var __siCombinedSql: ReturnType<typeof postgres> | undefined;
+  var __siPublicFeedSql: ReturnType<typeof postgres> | undefined;
+  var __siPublicFeedInFlight: number | undefined;
   var __siCombinedBootstrapped: Set<string> | undefined;
   var __siCombinedBootstrapInflight: Map<string, Promise<void>> | undefined;
 }
 
-function createClient(): ReturnType<typeof postgres> {
+function createClient(max = 5): ReturnType<typeof postgres> {
   loadWorkspaceEnvIfNeeded();
   const connectionString = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!connectionString) {
     throw new Error("DATABASE_URL is required to connect to Postgres.");
   }
   return postgres(connectionString, {
-    max: 5,
+    max,
     idle_timeout: 20,
     connect_timeout: 15,
     onnotice: () => {},
@@ -58,6 +60,35 @@ export const sql: ReturnType<typeof postgres> = new Proxy((() => {}) as unknown 
     return typeof val === "function" ? val.bind(globalThis.__siCombinedSql) : val;
   },
 });
+
+const PUBLIC_FEED_SLOTS = 2;
+
+export class PublicFeedBusyError extends Error {
+  constructor() {
+    super("The public feed is busy. Please try again in a moment.");
+  }
+}
+
+export type QuerySql = postgres.ISql;
+
+export async function withPublicFeedRead<T>(read: (tx: QuerySql) => Promise<T>): Promise<T> {
+  globalThis.__siPublicFeedInFlight ??= 0;
+  if (globalThis.__siPublicFeedInFlight >= PUBLIC_FEED_SLOTS) throw new PublicFeedBusyError();
+  globalThis.__siPublicFeedInFlight++;
+  try {
+    await ensureSchema();
+    globalThis.__siPublicFeedSql ??= createClient(PUBLIC_FEED_SLOTS);
+    return await globalThis.__siPublicFeedSql.begin("READ ONLY", async (tx) => {
+      await tx`SET LOCAL statement_timeout = '4s'`;
+      return { value: await read(tx) };
+    }).then(({ value }) => value);
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "57014") throw new PublicFeedBusyError();
+    throw error;
+  } finally {
+    globalThis.__siPublicFeedInFlight--;
+  }
+}
 
 // Safe dynamic schema identifier for queries: SELECT * FROM ${S()}.stories
 export function S() {

@@ -1,7 +1,7 @@
 import { computeBestStoryScore, detectBenchmarks } from "./analysis";
 import { dailyCap, FEED_TIME_ZONE, JUDGE_MIN_SCORE } from "./assess";
 export { computeBestStoryScore };
-import { ensureSchema, S, sql } from "./db";
+import { ensureSchema, resolveSchemaName, S, sql, withPublicFeedRead, type QuerySql } from "./db";
 import { buildHistoryTasks } from "./history";
 import { getOrComputeJit, scopedJitKey } from "./jit";
 import { expandSearchToTopicIds, ROOT_TOPICS, TOPIC_LABEL_BY_ID } from "./ontology";
@@ -270,7 +270,8 @@ function hydrateStory(r: RawStoryRow): StoryView {
   };
 }
 
-function selectStoryColumns(viewerUserId: string) {
+function selectStoryColumns(viewerUserId: string | null, sql: QuerySql = sharedSql) {
+  const S = () => sql(resolveSchemaName());
   return sql`
     s.id, s.title, s.url, s.summary, s.authors, s.published_at, s.first_seen_at,
     s.in_scope, s.scope_reason, s.significance_score, s.rigor_score, s.hype_score,
@@ -339,19 +340,16 @@ export type TopicCount = {
   count: number;
 };
 
-export async function listStories(
-  query: FeedQuery,
-  userId?: string,
-): Promise<{
-  stories: StoryView[];
-  hasMore: boolean;
-  totalMatching: number;
-  topicCounts: TopicCount[];
-  activeSourceCount: number;
-  activeKindCount: number;
-}> {
+const sharedSql = sql;
+
+export async function listStories(query: FeedQuery, userId?: string) {
+  if (!userId) return withPublicFeedRead((tx) => queryStories(query, null, tx));
   await ensureSchema();
-  const viewerId = userId ?? "0";
+  return queryStories(query, userId, sharedSql);
+}
+
+async function queryStories(query: FeedQuery, userId: string | null, sql: QuerySql) {
+  const S = () => sql(resolveSchemaName());
   const page = Math.max(1, Math.floor(query.page || 1));
   const offset = (page - 1) * PAGE_SIZE;
 
@@ -478,7 +476,7 @@ export async function listStories(
 
   const [rows, countRows, corpusMeta] = await Promise.all([
     sql<RawStoryRow[]>`
-      SELECT ${selectStoryColumns(viewerId)}
+      SELECT ${selectStoryColumns(userId, sql)}
       FROM ${S()}.stories s
       WHERE s.in_scope = true
         ${curationClause}
@@ -499,7 +497,7 @@ export async function listStories(
         ${evidenceClause}
         ${searchClause}
     `,
-    getOrComputeJit(scopedJitKey("corpus-telemetry"), 15_000, async () => {
+    getOrComputeJit(scopedJitKey(userId ? "corpus-telemetry" : "public-corpus-telemetry"), 15_000, async () => {
       const [topicCountRows, sourceStatsRows] = await Promise.all([
         sql<{ topic_id: string; n: string }[]>`
           SELECT st.topic_id, count(DISTINCT s.id)::text AS n
