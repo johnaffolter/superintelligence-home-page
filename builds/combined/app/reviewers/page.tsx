@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
+import { Avatar } from "@/components/affect/avatar";
 import { OperatorBackgroundJobs } from "@/components/operator-background-jobs";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { ClassWalkthrough } from "@/components/class-walkthrough";
@@ -24,12 +25,13 @@ export default async function ReviewersPage({ searchParams }: { searchParams: Pr
       <header className="guide-intro">
         <p className="guide-kicker">Reviewer guide</p>
         <h1 className="guide-title">Review the Research Index</h1>
-        <p className="guide-lede">Pick a track and try two tasks. You don&apos;t need an account for public tasks.</p>
+        <p className="guide-lede">Pick a track and try two tasks. No account needed for public tasks. Each track is a checklist, not a real reviewer, and passing one is not user research or approval.</p>
       </header>
       <nav id="review-tracks" tabIndex={-1} className="guide-nav research-anchor" aria-label="Review tracks">
         {ReviewTrackSchema.options.map((id) => (
           <Link key={id} href={reviewerHref(id)} aria-current={track === id ? "page" : undefined}>
-            {REVIEW_TRACKS[id].title}
+            <Avatar kind="agent" seed={`review-lens-${id}`} size={24} color="var(--brass)" className="guide-lens-mark" />
+            <span>{REVIEW_TRACKS[id].title}</span>
           </Link>
         ))}
       </nav>
