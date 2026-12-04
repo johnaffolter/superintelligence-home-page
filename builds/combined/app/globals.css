@@ -154,6 +154,9 @@
 .guide-nav a[aria-current="page"] { border-block-end-color: var(--brass); }
 .guide-nav a:hover { text-decoration: underline; text-underline-offset: 0.22em; }
 .guide-nav a:focus-visible { outline-offset: -3px; }
+.guide-nav a.guide-nav-link { gap: 0.55rem; }
+.guide-lens-mark { --aui-surface: var(--surface-muted); --ui-avtc-edge: var(--border-strong); }
+.guide-lens-note { margin-block: 0.5rem 0; }
 .guide-utilities { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-block: 0.75rem 1.5rem; }
 .guide-utilities :is(a, button), .guide-task > a, .guide-section-intro > a { min-block-size: 2.75rem; }
 .guide-track { margin-block-start: 1.5rem; }
