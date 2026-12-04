@@ -1,21 +1,4 @@
 import { XMLParser } from "fast-xml-parser";
-import { htmlToText } from "./text";
-
-function sourceExcerpt(title: string, outlet: string | null, ...fields: unknown[]): string {
-  const headline = htmlToText(title);
-  for (const field of fields) {
-    const raw = readText(field);
-    const text = htmlToText(raw);
-    if (!text) continue;
-    if (headline && text.toLowerCase().startsWith(headline.toLowerCase())) {
-      const rest = text.slice(headline.length).replace(/^[\s:·|–—-]+/, "");
-      if (!rest || rest.toLowerCase() === outlet?.toLowerCase()) continue;
-      if (/^\s*[:·|–—-]\s*/.test(text.slice(headline.length))) return rest;
-    }
-    return raw;
-  }
-  return "";
-}
 
 // Fault-isolated RSS 2.0 / Atom 1.0 / RDF feed parser (REQ-001, REQ-008).
 
@@ -113,6 +96,7 @@ export function parseFeedXml(xml: string, maxItems = 40): ParsedFeedItem[] {
       const item = raw as Record<string, unknown>;
       let title = readText(item.title);
       const link = readText(item.link) || extractAtomLink(item.link) || readText(item.guid);
+      const summary = readText(item.description ?? item["content:encoded"] ?? item.summary);
       const authors = extractAuthors(item.author ?? item["dc:creator"]);
       const published = parseDate(item.pubDate ?? item["dc:date"] ?? item.published);
 
@@ -128,7 +112,6 @@ export function parseFeedXml(xml: string, maxItems = 40): ParsedFeedItem[] {
         }
       }
 
-      const summary = sourceExcerpt(title, outlet, item.description, item["content:encoded"], item.summary);
       return { title, link, summary, authors, published, outlet, outletUrl };
     });
   }
@@ -141,7 +124,7 @@ export function parseFeedXml(xml: string, maxItems = 40): ParsedFeedItem[] {
       const entry = raw as Record<string, unknown>;
       const title = readText(entry.title);
       const link = extractAtomLink(entry.link) || readText(entry.id);
-      const summary = sourceExcerpt(title, null, entry.summary, entry.content);
+      const summary = readText(entry.summary ?? entry.content);
       const authors = extractAuthors(entry.author);
       const published = parseDate(entry.published ?? entry.updated);
       return { title, link, summary, authors, published, outlet: null, outletUrl: null };

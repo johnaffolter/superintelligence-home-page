@@ -184,13 +184,6 @@ export function cleanDisplaySummary(raw: string | null | undefined): {
   return { text: cleaned, wasTocBoilerplate: false };
 }
 
-export function headlineContext(url: string): string {
-  const host = domainOf(url);
-  return host === "news.google.com"
-    ? "Only the headline was indexed. Follow the Google News link to read the publisher’s account."
-    : `Only the headline was indexed. Read the linked publication${host ? ` at ${host}` : ""} for the full account.`;
-}
-
 export function domainOf(rawUrl: string | null | undefined): string {
   if (!rawUrl) return "";
   try {
