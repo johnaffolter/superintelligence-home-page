@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { FIRST_VISIT_GUIDES, getPageGuide, MORE_RESEARCH_GUIDES, PERSONA_GUIDES } from "../../lib/page-guides";
+
+test("first-visit paths prioritize reader, skeptic, coverage and account needs without losing specialist tools", () => {
+  assert.deepEqual(FIRST_VISIT_GUIDES.map(({ id }) => id), ["brief", "evidence", "coverage", "reading-list"]);
+  assert.deepEqual(new Set([...FIRST_VISIT_GUIDES, ...MORE_RESEARCH_GUIDES]), new Set(PERSONA_GUIDES));
+});
+
+const source = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+
+test("research cards link to evidence and distinguish unverified signals", () => {
+  const card = source("components/story-card.tsx");
+  assert.match(card, /<Link href=\{storyHref\}>\{story.title\}<\/Link>/);
+  assert.match(card, /No summary was recorded/);
+  assert.match(card, /Heuristic scores and extracted mentions are not verification/);
+  assert.match(card, /story\.formalRung !== "none"/);
+});
+
+test("story details introduce scope and feed provenance before scoring", () => {
+  const story = source("app/stories/[id]/page.tsx");
+  assert.ok(story.indexOf("Recorded scope:") < story.indexOf('aria-labelledby="coverage-heading"'));
+  assert.ok(story.indexOf('aria-labelledby="coverage-heading"') < story.indexOf('aria-labelledby="decision-heading"'));
+  assert.match(story, /does not establish independent reporting/);
+  assert.match(story, /No scope explanation recorded/);
+});
+
+test("filtered empty pages offer recovery and audit controls expose pressed state", () => {
+  const page = source("app/page.tsx");
+  const drawer = source("components/story-audit-drawer.tsx");
+  assert.match(page, /query\.page > 1/);
+  assert.match(page, /query\.evidence !== "all"/);
+  assert.match(page, /Reset to full research corpus/);
+  assert.match(drawer, /role="group" aria-label="Explanation reading level"/);
+  assert.match(drawer, /aria-pressed=\{level === "intuitive"\}/);
+  assert.doesNotMatch(drawer, /role="tablist"/);
+  assert.match(source("components/feed-toolbar.tsx"), /<form key=\{currentHref\}/);
+});
+
+test("each public page has contextual help and persona routes stay distinct", () => {
+  for (const route of ["/", "/stories/123", "/brief", "/publish", "/sources", "/review", "/analysis", "/compare", "/limits", "/queue", "/reviewers", "/saved", "/signin", "/signup"]) {
+    assert.ok(getPageGuide(route), route);
+  }
+  assert.notEqual(getPageGuide("/review")?.title, getPageGuide("/reviewers")?.title);
+  assert.equal(getPageGuide("/not-a-page"), undefined);
+  assert.equal(new Set(PERSONA_GUIDES.map(({ href }) => href)).size, PERSONA_GUIDES.length);
+  assert.match(source("app/publish/page.tsx"), new RegExp(`id="${getPageGuide("/publish")?.href.split("#")[1]}"`));
+  for (const id of ["publishing", "reviewing"]) {
+    assert.equal(readFileSync(join(process.cwd(), `public/demos/${id}.mp4`)).subarray(4, 8).toString(), "ftyp");
+  }
+});

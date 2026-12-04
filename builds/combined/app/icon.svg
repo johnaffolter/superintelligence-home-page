@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <style>
+    .stroke { stroke: #151413; }
+    .core { fill: #9a7020; }
+    @media (prefers-color-scheme: dark) {
+      .stroke { stroke: #f1eee7; }
+      .core { fill: #d4a84f; }
+    }
+  </style>
+  <circle class="stroke" cx="12" cy="12" r="9.5" stroke-width="1.8" />
+  <path class="stroke" d="M 12 5 L 19 12 L 12 19 L 5 12 Z" stroke-width="1.5" stroke-linejoin="round" />
+  <circle class="core" cx="12" cy="12" r="2.15" />
+</svg>
