@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { domainOf, headlineContext } from "@/lib/text";
 
 export interface ReadingListItem {
   id: string;
@@ -33,7 +34,7 @@ interface ReadingListCardProps {
   children?: ReactNode;
 }
 
-const MISSING_EXCERPT = "No summary is available. Read the original source for the authors’ claims.";
+
 
 function MetaLine({ parts, className }: { parts: ReadonlyArray<ReactNode>; className: string }) {
   return (
@@ -71,10 +72,10 @@ export function ReadingListCard({
             <li className="reading-list-item" key={item.id}>
               <MetaLine parts={item.kicker} className="reading-list-meta" />
               <h3 className="reading-list-item-title"><Link href={item.href}>{item.title}</Link></h3>
-              <p className="reading-list-excerpt">{item.excerpt || MISSING_EXCERPT}</p>
+              <p className="reading-list-excerpt">{item.excerpt || headlineContext(item.sourceUrl)}</p>
               <div className="reading-list-item-foot">
                 <span>Index evidence label: {item.evidence}</span>
-                <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer">Original source ↗</a>
+                <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer">{domainOf(item.sourceUrl) === "news.google.com" ? "Read via Google News" : "Original source"} ↗</a>
               </div>
             </li>
           ))}

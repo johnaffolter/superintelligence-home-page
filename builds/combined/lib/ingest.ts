@@ -60,11 +60,7 @@ export async function ingestFeedItem(
   const title = htmlToText(item.title);
   if (!title || title.length < 4) return { outcome: "skipped" };
 
-  let rawSummary = htmlToText(item.summary);
-  if (item.outlet && rawSummary.toLowerCase().startsWith(title.toLowerCase())) {
-    rawSummary = "";
-  }
-  const summary = truncate(rawSummary, 300);
+  const summary = truncate(htmlToText(item.summary), 300);
   const authors = truncate(htmlToText(item.authors), 200);
   const codeUrls = extractCodeUrls(`${item.summary ?? ""} ${link}`);
 
