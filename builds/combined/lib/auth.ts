@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { cache } from "react";
+import { z } from "zod";
 import { ensureSchema, resolveSchemaName, S, sql } from "./db";
 import { AUTH_PASSWORD_MAX, isReservedUsername } from "./guards";
 import { decideSignup, type SignupDecision } from "./limits";
@@ -139,7 +140,7 @@ export async function destroyCurrentSession(): Promise<void> {
 
 export type RegisterResult =
   | { ok: true; userId: string; username: string }
-  | { ok: false; code: "username" | "password" | "taken"; message: string }
+  | { ok: false; code: "username" | "password" | "email" | "taken"; message: string }
   | { ok: false; code: "network" | "rate"; message: string; decision: Extract<SignupDecision, { allow: false }> };
 
 function signupDenied(decision: Extract<SignupDecision, { allow: false }>): RegisterResult {
@@ -152,7 +153,12 @@ export async function registerUser(opts: {
   username: string;
   password: string;
   ipHash: string;
+  email?: string;
 }): Promise<RegisterResult> {
+  const email = opts.email?.trim() || null;
+  if (email !== null && !z.email().max(254).safeParse(email).success) {
+    return { ok: false, code: "email", message: "Enter a valid email address or leave it blank." };
+  }
   const username = opts.username.trim();
   const uErr = validateUsername(username);
   if (uErr) return { ok: false, code: "username", message: uErr };
@@ -173,8 +179,8 @@ export async function registerUser(opts: {
       if (!decision.allow) return signupDenied(decision);
 
       const [row] = await tx<{ id: string; username: string }[]>`
-        INSERT INTO ${schema}.users (username, password_hash, signup_ip_hash)
-        VALUES (${username}, ${passwordHash}, ${opts.ipHash})
+        INSERT INTO ${schema}.users (username, password_hash, signup_ip_hash, email)
+        VALUES (${username}, ${passwordHash}, ${opts.ipHash}, ${email})
         RETURNING id, username
       `;
       await tx`

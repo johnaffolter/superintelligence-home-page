@@ -21,10 +21,23 @@ test("research cards link to evidence and distinguish unverified signals", () =>
 
 test("story details introduce scope and feed provenance before scoring", () => {
   const story = source("app/stories/[id]/page.tsx");
-  assert.ok(story.indexOf("Recorded scope:") < story.indexOf('aria-labelledby="coverage-heading"'));
+  assert.ok(story.indexOf('id="assessment"') < story.indexOf('aria-labelledby="coverage-heading"'));
   assert.ok(story.indexOf('aria-labelledby="coverage-heading"') < story.indexOf('aria-labelledby="decision-heading"'));
+  assert.match(story, /Why it matched[\s\S]+How it ranked[\s\S]+What wasn&apos;t verified/);
   assert.match(story, /does not establish independent reporting/);
-  assert.match(story, /No scope explanation recorded/);
+  assert.match(story, /No direct publisher URL is recorded/);
+  assert.match(story, /<details[^>]*>\s*<summary>Show recorded verdicts and technical details/);
+});
+
+test("featured and guest account links preserve the story entry point", () => {
+  const frontDoor = source("components/research-front-door.tsx");
+  const bar = source("components/story-actions-bar.tsx");
+  assert.ok(frontDoor.indexOf("#assessment") < frontDoor.indexOf('className="research-dispatch-note"'));
+  const guestStart = bar.indexOf("if (!signedIn)");
+  const guestControls = bar.slice(guestStart, bar.indexOf('<form method="post"', guestStart));
+  assert.match(guestControls, /signin\?returnTo=\$\{accountReturn\}[^>]*>Sign in to save/);
+  assert.doesNotMatch(guestControls, /<form/);
+  assert.match(source("components/auth-form.tsx"), /href=\{returnTo\}>Return to the story without an account/);
 });
 
 test("filtered empty pages offer recovery and audit controls expose pressed state", () => {

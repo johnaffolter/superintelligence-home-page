@@ -34,7 +34,7 @@ export const REVIEW_TRACKS: Record<ReviewTrack, { title: string; goal: string; t
     goal: "Can a reviewer diagnose a bad classification and distinguish a practice action from a production change?",
     tasks: [
       { title: "Find a filtered story", action: "Open Method, choose an audit status, and compare the reason with the title.", expected: "The ledger shows what was filtered and why, without presenting a score as a fact check.", href: "/review", label: "Open public audit ledger" },
-      { title: "Try an isolated override", action: "Redeem a temporary pass. Return a fictional case to review, then resolve it as an operator.", expected: "Only the practice case changes; the live queue and user records are not affected.", href: "#reviewer-access", label: "Go to reviewer access" },
+      { title: "Try an isolated override", action: "No pass needed. Return the fictional case to review, then resolve it as an operator.", expected: "Only the practice case changes; the live queue and user records are not affected.", href: "#practice", label: "Try operator controls" },
     ],
   },
 };

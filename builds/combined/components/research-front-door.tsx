@@ -30,17 +30,17 @@ export function ResearchFrontDoor({ story, signedIn }: { story?: FeaturedStory; 
           <p className="research-edition-label">{story ? "From the latest results" : "How to read the index"}</p>
           <h2 id="dispatch-title">{story?.title ?? "A ranking is a starting point"}</h2>
           {story && <p className="research-dispatch-meta"><time dateTime={story.publishedAt.toISOString()}>{publicationDate.format(story.publishedAt)}</time>{domainOf(story.url) && <> · {domainOf(story.url)}</>}</p>}
+          <div className="research-arrival-actions">
+            {story ? <>
+              <a href={`/stories/${story.id}#assessment`} className="research-text-link">Inspect assessment <span aria-hidden="true">→</span></a>
+              <a href={story.url} target="_blank" rel="noopener noreferrer" className="research-text-link">{domainOf(story.url) === "news.google.com" ? "Open Google News link" : "Open source"} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span></a>
+            </> : <Link href="/review" prefetch={false} className="research-text-link">See how stories are assessed <span aria-hidden="true">→</span></Link>}
+          </div>
           <dl className="research-dispatch-note">
             <dt>{story ? "What the index recorded" : "Method and limits"}</dt>
             <dd>{recordedReason || (story ? "No assessment or scope explanation was recorded for this item." : "Topic matches and assessment scores help you navigate the research. They don’t establish whether a claim is true.")}</dd>
             {recordedReason && <dd className="research-dispatch-meta">An indexing judgment, not independent verification.</dd>}
           </dl>
-          <div className="research-arrival-actions">
-            {story ? <>
-              <Link href={`/stories/${story.id}`} prefetch={false} className="research-text-link">Inspect assessment <span aria-hidden="true">→</span></Link>
-              <a href={story.url} target="_blank" rel="noopener noreferrer" className="research-text-link">Open source link <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span></a>
-            </> : <Link href="/review" prefetch={false} className="research-text-link">See how stories are assessed <span aria-hidden="true">→</span></Link>}
-          </div>
         </article>
       </section>
       <nav id="research-paths" tabIndex={-1} className="research-paths" aria-labelledby="research-paths-title">

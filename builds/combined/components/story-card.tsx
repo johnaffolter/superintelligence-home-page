@@ -4,11 +4,12 @@ import { StoryAuditDrawer } from "@/components/story-audit-drawer";
 import type { StoryView } from "@/lib/stories";
 import { cleanDisplaySummary, domainOf, formatRelativeTime } from "@/lib/text";
 
-export function StoryCard({ story, returnTo = "/" }: { story: StoryView; returnTo?: string }) {
+export function StoryCard({ story, returnTo = "/", signedIn }: { story: StoryView; returnTo?: string; signedIn: boolean }) {
   const domain = domainOf(story.url);
   const primarySource = story.sources[0];
   const extraFeedCount = Math.max(0, story.sources.length - 1);
   const summary = cleanDisplaySummary(story.summary);
+  const isNewsRedirect = domain === "news.google.com";
   const storyHref = `/stories/${story.id}?returnTo=${encodeURIComponent(returnTo)}`;
 
   return (
@@ -23,15 +24,15 @@ export function StoryCard({ story, returnTo = "/" }: { story: StoryView; returnT
       <h2 className="story-headline"><Link href={storyHref}>{story.title}</Link></h2>
       {summary.text ? (
         <p className={`story-summary${summary.wasTocBoilerplate ? " summary-outline" : ""}`}>{summary.text}</p>
-      ) : <p className="story-summary">No summary was recorded. Consult the original publication.</p>}
+      ) : <p className="story-summary"><strong>{isNewsRedirect ? "Indexed news headline." : "Headline only."}</strong> No summary was recorded.{isNewsRedirect && " The index has no direct publisher link for this item."}</p>}
       {story.rootTopics.length > 0 && (
         <ul className="topics-clean" aria-label="Matched topics">
           {story.rootTopics.slice(0, 3).map((t) => <li key={t.id}><Link href={`/?topic=${encodeURIComponent(t.id)}`} prefetch={false} className="topic-pill root">{t.label}</Link></li>)}
         </ul>
       )}
       <div className="story-reading-links">
-        <Link href={storyHref}>Why it matters &amp; evidence →</Link>
-        <a href={story.url} target="_blank" rel="noopener noreferrer">Open source ↗</a>
+        <Link href={storyHref}>{isNewsRedirect && !summary.text ? "Check why it matched" : "Why it matters & evidence"} <span aria-hidden="true">→</span></Link>
+        <a href={story.url} target="_blank" rel="noopener noreferrer">{isNewsRedirect ? "Open Google News link" : "Open source"} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span></a>
       </div>
       <details className="advanced-filters-disclosure">
         <summary>More signals and links</summary>
@@ -44,7 +45,7 @@ export function StoryCard({ story, returnTo = "/" }: { story: StoryView; returnT
         {story.codeUrls.map((url) => <p key={url}><a href={url} target="_blank" rel="noopener noreferrer">Code artifact ↗</a></p>)}
       </details>
       <StoryAuditDrawer storyId={story.id} storyTitle={story.title} returnTo={returnTo} />
-      <StoryActionsBar storyId={story.id} returnTo={returnTo} initialVotes={story.votes} initialVoted={story.voted} initialSaved={story.saved} showProvenanceLink={false} />
+      <StoryActionsBar storyId={story.id} returnTo={returnTo} initialVotes={story.votes} initialVoted={story.voted} initialSaved={story.saved} signedIn={signedIn} showProvenanceLink={false} />
     </article>
   );
 }

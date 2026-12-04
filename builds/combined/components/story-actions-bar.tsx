@@ -9,6 +9,7 @@ interface StoryActionsBarProps {
   initialVotes: number;
   initialVoted: boolean;
   initialSaved: boolean;
+  signedIn: boolean;
   showProvenanceLink?: boolean;
 }
 
@@ -24,6 +25,7 @@ export function StoryActionsBar({
   initialVotes,
   initialVoted,
   initialSaved,
+  signedIn,
   showProvenanceLink = true,
 }: StoryActionsBarProps) {
   const [votes, setVotes] = useState(initialVotes);
@@ -119,6 +121,22 @@ export function StoryActionsBar({
     } finally {
       setPendingKind(null);
     }
+  }
+
+  if (!signedIn) {
+    const storyPath = returnTo.startsWith("/stories/")
+      ? returnTo
+      : `/stories/${storyId}?returnTo=${encodeURIComponent(returnTo)}`;
+    const accountReturn = encodeURIComponent(storyPath);
+    return (
+      <div className="story-actions">
+        <div className="story-actions-left">
+          <Link href={`/signin?returnTo=${accountReturn}`} className="action-btn btn-small">Sign in to save</Link>
+          <span className="mono-num" aria-label={`${votes} community votes`}>{votes} {votes === 1 ? "vote" : "votes"}</span>
+        </div>
+        {showProvenanceLink && <Link href={storyPath} className="provenance-link">Full provenance →</Link>}
+      </div>
+    );
   }
 
   return (

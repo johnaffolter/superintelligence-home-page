@@ -4,6 +4,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   taken: "That username is already taken. Please choose another.",
   username: "Username must be 3 to 30 characters using letters, numbers, underscores or hyphens.",
   password: "Password must be at least 8 characters.",
+  email: "Enter a valid email address or leave it blank.",
   credentials: "Incorrect username or password.",
   rate: "Too many attempts right now. Please wait a few minutes and try again.",
   network: "This network has reached today's sign-up limit. Please try again tomorrow.",
@@ -20,6 +21,7 @@ export function AuthForm({
   returnTo: string;
 }) {
   const isSignUp = mode === "signup";
+  const returnsToStory = /^\/stories\/\d+(?:[?#]|$)/.test(returnTo);
   const errorMessage = errorCode === undefined
     ? null
     : typeof errorCode === "string" && Object.hasOwn(ERROR_MESSAGES, errorCode)
@@ -72,6 +74,11 @@ export function AuthForm({
           </span>
         )}
 
+        {isSignUp && <>
+          <label htmlFor="auth-email">Email (optional)</label>
+          <input type="email" id="auth-email" name="email" autoComplete="email" maxLength={254} aria-describedby="auth-email-hint" />
+          <span id="auth-email-hint" className="field-hint">Leave blank for class practice. If provided, it is stored with your account, not used for sign-in or password resets.</span>
+        </>}
         <label htmlFor="auth-password">Password</label>
         <input
           id="auth-password"
@@ -93,7 +100,9 @@ export function AuthForm({
           {isSignUp ? "Create free account" : "Sign in"}
         </button>
         {isSignUp && returnTo === "/saved" && <p className="field-hint">Your reading list opens first. Choose Save on any story to add it.</p>}
-        {isSignUp && <p className="auth-guest-note"><Link href="/#research-controls">Browse research without an account</Link></p>}
+        {returnsToStory ? (
+          <p className="auth-guest-note">You&apos;ll return to the story after {isSignUp ? "creating an account" : "signing in"}. Choose Save there to add it to your list. <Link href={returnTo}>Return to the story without an account</Link>.</p>
+        ) : isSignUp && <p className="auth-guest-note"><Link href="/#research-controls">Browse research without an account</Link></p>}
 
         <p className="auth-switch">
           {isSignUp ? (

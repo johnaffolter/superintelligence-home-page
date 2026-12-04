@@ -61,7 +61,7 @@ export default async function HomePage({
       <p className="section-lede">Scores and topic matches are heuristic signals, not verification. Check the original source. <Link href="/review">How stories are assessed →</Link></p>
 
       {/* Feed Corpus */}
-      <div id="results" className="feed-results-heading">
+      <div id="results" tabIndex={-1} className="feed-results-heading">
         <h2>Research results</h2>
         <p>
           {stories.length > 0
@@ -89,7 +89,7 @@ export default async function HomePage({
       ) : (
         <div className="story-list">
           {stories.map((story) => (
-            <StoryCard key={story.id} story={story} returnTo={returnTo} />
+            <StoryCard key={story.id} story={story} returnTo={returnTo} signedIn={Boolean(user)} />
           ))}
         </div>
       )}
@@ -98,7 +98,7 @@ export default async function HomePage({
         <nav className="pager" aria-label="Pagination">
           {query.page > 1 ? (
             <Link
-              href={serializeFeedQuery({ ...query, page: query.page - 1 })}
+              href={`${serializeFeedQuery({ ...query, page: query.page - 1 })}#results`}
               className="btn-secondary"
             >
               ← Newer stories
@@ -109,7 +109,7 @@ export default async function HomePage({
           <span className="mono-kicker">Page {query.page}</span>
           {hasMore ? (
             <Link
-              href={serializeFeedQuery({ ...query, page: query.page + 1 })}
+              href={`${serializeFeedQuery({ ...query, page: query.page + 1 })}#results`}
               className="btn-secondary"
             >
               Older stories →
@@ -120,6 +120,10 @@ export default async function HomePage({
         </nav>
       )}
 
+      <nav className="utility-group" aria-label="Return within research feed">
+        <a href="#results">Top of results ↑</a>
+        <a href="#research-controls">Change filters ↑</a>
+      </nav>
       <InteractiveSiAtlas topicCounts={topicCounts} defaultCollapsed />
       <ResearchMethods />
     </>

@@ -20,7 +20,7 @@ Unified Milestone M4 synthesis combining the best of **Build A (`builds/matt/`)*
 
 The public review guide is at `/reviewers`. Its moderation track can unlock a fictional sandbox, not a live account or production admin privileges.
 
-A maintainer can generate an individual pass from this directory with `node scripts/issue-review-pass.mjs 24` (1–48 hours). Add only the generated grant to the deployment's `REVIEW_ACCESS_GRANTS` variable, separated from other grants by commas, and redeploy. Share the raw pass privately with its intended recipient, never in a URL or issue. To revoke a pass early, remove its grant and redeploy; any previously deployed instance that still has the grant must also be retired. An expired pass needs no cleanup to stop working.
+A maintainer can generate an individual pass from this directory with `node scripts/issue-review-pass.mjs 24` (1–168 hours; use 168 for the one-week class sandbox). Add only the generated grant to the deployment's `REVIEW_ACCESS_GRANTS` variable, separated from other grants by commas, and redeploy. Share the raw pass privately with its intended recipient, never in a URL or issue. To revoke a pass early, remove its grant and redeploy; any previously deployed instance that still has the grant must also be retired. An expired pass needs no cleanup to stop working.
 
 ## Commands
 

@@ -62,7 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="site-footer-inner">
             <div className="site-footer-note">
               <Link href="/" className="site-footer-title">Superintelligence Research Index</Link>
-              <p>For research and education only. Not investment advice.</p>
+              <p>For research and education only. Nothing on this site is legal, medical, health, or investment advice.</p>
             </div>
             <nav className="footer-links" aria-label="Explore the Research Index">
               <section aria-labelledby="footer-read">
