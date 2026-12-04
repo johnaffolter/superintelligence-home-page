@@ -22,30 +22,19 @@ export default async function ReviewersPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <header className="guide-intro">
-        <div>
-          <p className="guide-kicker">Field guide / Four review tracks</p>
-          <h1 className="guide-title">Review the Research Index</h1>
-          <p className="guide-lede">Choose a track, try its two tasks, and compare what you expected with what happened.</p>
-        </div>
-        <aside className="guide-aside" aria-label="Reviewer resources">
-          <p className="guide-kicker">Before you start</p>
-          <p>No account is needed for public tasks. Moderation practice is separate from the live queue.</p>
-          <div className="guide-aside-links">
-            <a href="#demos">Watch short demos</a>
-            <a href={track === "reader" ? "#class-walkthrough" : "/reviewers#class-walkthrough"}>Class walkthrough</a>
-          </div>
-        </aside>
+        <p className="guide-kicker">Reviewer guide</p>
+        <h1 className="guide-title">Review the Research Index</h1>
+        <p className="guide-lede">Pick a track and try two tasks. You don&apos;t need an account for public tasks.</p>
       </header>
       <nav id="review-tracks" tabIndex={-1} className="guide-nav research-anchor" aria-label="Review tracks">
         {ReviewTrackSchema.options.map((id) => (
           <Link key={id} href={reviewerHref(id)} aria-current={track === id ? "page" : undefined}>
-            <strong>{REVIEW_TRACKS[id].title}</strong>
+            {REVIEW_TRACKS[id].title}
           </Link>
         ))}
       </nav>
       <section className="guide-track slot-mb-lg" aria-labelledby="track-heading">
         <header className="guide-section-intro">
-          <p className="guide-kicker">Selected track</p>
           <h2 id="track-heading" className="section-heading">{selected.title}</h2>
           <p className="section-lede">{selected.goal}</p>
         </header>
@@ -90,12 +79,16 @@ export default async function ReviewersPage({ searchParams }: { searchParams: Pr
           ) : <p className="form-note">No active passes are configured on this deployment. You can still use the public audit ledger or the <Link href="/reviewers?track=curator#practice">free practice queue</Link>.</p>}
         </section>
       ) : null}
-      {track === "reader" && <ClassWalkthrough />}
-      <DemoLibrary />
       <section className="panel-card slot-mb-lg" aria-labelledby="feedback-heading">
         <h2 id="feedback-heading" className="slot-subcard-title">Report what you found</h2>
-        <p>In your class feedback, include the track, task, device, what you expected, and what happened. Share the track link, not your password or pass.</p>
+        <p>Include the track, task, device, what you expected, and what happened. Share the track link, not your password or pass.</p>
+        <nav className="guide-resource-links" aria-label="Reviewer resources">
+          <a href={track === "reader" ? "#class-walkthrough" : "/reviewers#class-walkthrough"}>Class walkthrough</a>
+          <a href="#demos">Short demos</a>
+        </nav>
       </section>
+      {track === "reader" && <ClassWalkthrough />}
+      <DemoLibrary />
     </>
   );
 }

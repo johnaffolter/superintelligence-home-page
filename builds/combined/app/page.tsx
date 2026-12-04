@@ -28,7 +28,7 @@ export default async function HomePage({
 
   return (
     <>
-      {returnTo === "/" ? <ResearchFrontDoor story={stories[0]} /> : (
+      {returnTo === "/" ? <ResearchFrontDoor story={stories[0]} signedIn={Boolean(user)} /> : (
       <div className="feed-banner">
         <div className="feed-banner-copy">
           <div className="banner-eyebrow-row">

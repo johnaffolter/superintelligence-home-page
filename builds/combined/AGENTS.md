@@ -1,0 +1,7 @@
+# Combined site: required pre-delivery review
+
+Do not publish, send, or present a material change or research deliverable as final until the final revision has been re-reviewed through every applicable lens in `lib/reviewer-tracks.ts`. This applies to outgoing drafts and handoffs as well as site changes. A private draft or an explicit blocker report is not a release.
+
+1. Review the actual flow or deliverable, not an idealized persona script. First-time reader: can someone on a 390px phone understand it and take the next step? Evidence reviewer: trace material claims to the original source where available; distinguish indexed text, independent corroboration, and unverified assertions. Community curator: check that editorial labels, review status, and permissions do not mislead. Moderation reviewer: check the relevant fallbacks, error states, and boundaries between practice and live data. Note why a lens is out of scope rather than claiming it passed.
+2. Fix blocking findings and re-check the affected lenses against the changed revision. If a material check cannot be completed, keep the work in draft and report what is blocked. Do not send or publish it as ready.
+3. In the handoff, distinguish what was observed from what was inferred, and say what was not verified. Persona-based review is a checklist, not independent user research or approval. Use real routes, records, and sources where available; label fixtures and do not use them to substantiate real-world claims.

@@ -2,14 +2,20 @@ type Guide = { title: string; description: string; href: string; action: string;
 
 export const PERSONA_GUIDES = [
   { id: "brief", title: "Catch up on research", description: "Read the latest dated picks, then follow the items that matter to you.", href: "/brief", action: "Read the brief" },
-  { id: "evidence", title: "Check the evidence", description: "Compare worked examples to see what a score measures and what it cannot prove.", href: "/analysis?tab=worked-examples#examples-heading", action: "Open scoring examples" },
-  { id: "coverage", title: "Trace the coverage", description: "Inspect which feeds are monitored and download the source list in OPML.", href: "/sources", action: "Inspect the sources" },
-  { id: "ledger", title: "Audit an indexing decision", description: "See recorded reasons for accepting or filtering stories, not just what made the feed.", href: "/review#audit-ledger", action: "Open the audit ledger" },
-  { id: "reading-list", title: "Save stories for later", description: "Build an exportable private reading list. Saving requires an account.", href: "/saved", action: "Open saved stories" },
+  { id: "evidence", title: "Check the scoring", description: "Compare examples. A score helps sort stories; it does not verify a claim.", href: "/analysis?tab=worked-examples#examples-heading", action: "Open scoring examples" },
+  { id: "coverage", title: "See what’s covered", description: "Check which feeds the index follows and export the source list.", href: "/sources", action: "Inspect the sources" },
+  { id: "ledger", title: "See what was filtered out", description: "Read the recorded reasons for keeping or excluding stories.", href: "/review#audit-ledger", action: "Open the audit ledger" },
+  { id: "reading-list", title: "Save stories for later", description: "Keep a private reading list and export it. Requires a free account.", href: "/saved", action: "Open saved stories" },
   { id: "practice", title: "Practice reviewing", description: "Try a verdict on a fictional case. Nothing changes in the live queue.", href: "/reviewers?track=curator#practice", action: "Try a practice verdict", demo: "reviewing" },
   { id: "publishing", title: "Draft a post or follow a feed", description: "Prepare a sourced draft, export a newsletter, or follow the index in a feed reader. Nothing is posted automatically.", href: "/publish", action: "Open publishing tools", demo: "publishing" },
   { id: "build", title: "Compare design decisions", description: "See what each original build did and what the combined index kept or changed.", href: "/compare#areas-heading", action: "Compare the builds" },
 ] as const satisfies readonly (Guide & { id: string })[];
+
+type PersonaGuide = (typeof PERSONA_GUIDES)[number];
+const FIRST_VISIT_GOALS = new Set<PersonaGuide["id"]>(["brief", "evidence", "coverage", "reading-list"]);
+
+export const FIRST_VISIT_GUIDES = PERSONA_GUIDES.filter(({ id }) => FIRST_VISIT_GOALS.has(id));
+export const MORE_RESEARCH_GUIDES = PERSONA_GUIDES.filter(({ id }) => !FIRST_VISIT_GOALS.has(id));
 
 const PAGE_GUIDES: Partial<Record<string, Guide>> = {
   "/": { title: "Find a story worth reading", description: "Pick a topic or search for a paper. Use Why it matters & evidence for the index notes, or Open source to read the publication.", href: "/#research-paths", action: "Choose a starting point" },

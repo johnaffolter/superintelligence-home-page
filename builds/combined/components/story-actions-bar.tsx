@@ -165,9 +165,14 @@ export function StoryActionsBar({
         >
           <span>{feedback.message}</span>
           {feedback.kind === "auth" && (
-            <Link href={`/signin?returnTo=${encodeURIComponent(returnTo)}`} className="btn-secondary btn-small">
-              Sign in →
-            </Link>
+            <div className="account-feedback-actions">
+              <Link href={`/signup?returnTo=${encodeURIComponent(returnTo)}`} className="btn-primary btn-small">
+                Create free account
+              </Link>
+              <Link href={`/signin?returnTo=${encodeURIComponent(returnTo)}`} className="btn-secondary btn-small">
+                Sign in
+              </Link>
+            </div>
           )}
         </div>
       )}

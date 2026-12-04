@@ -10,11 +10,6 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid: "Could not complete that request. Please try again.",
 };
 
-const FREE_TIER_PERKS = [
-  "Vote on stories and keep a saved reading list",
-  "Analyze research links within the free usage limits",
-];
-
 export function AuthForm({
   mode,
   errorCode,
@@ -37,19 +32,11 @@ export function AuthForm({
         <h1>{isSignUp ? "Create a free account" : "Sign in"}</h1>
         <p className="auth-lede">
           {isSignUp
-            ? "Choose a username and password. No email is needed."
+            ? "Save stories to a private reading list and export them as CSV or JSON. No email or payment required."
             : returnTo === "/saved"
               ? "Sign in to open your private reading list."
               : "Enter your username and password. If you came from another page, we’ll take you back after sign-in."}
         </p>
-
-        {isSignUp && (
-          <ul className="auth-perks">
-            {FREE_TIER_PERKS.map((perk) => (
-              <li key={perk}>{perk}</li>
-            ))}
-          </ul>
-        )}
 
         {errorMessage && (
           <p className="form-error" role="alert">
@@ -75,6 +62,8 @@ export function AuthForm({
           maxLength={30}
           pattern={String.raw`[A-Za-z0-9_\-]{3,30}`}
           autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
           aria-describedby={isSignUp ? "auth-username-hint" : undefined}
         />
         {isSignUp && (
@@ -96,13 +85,15 @@ export function AuthForm({
         />
         {isSignUp && (
           <span id="auth-password-hint" className="field-hint">
-            Use at least 8 characters.
+            Use at least 8 characters. Keep it somewhere safe; there&apos;s no email reset.
           </span>
         )}
 
         <button type="submit" className="btn-primary auth-submit-btn">
           {isSignUp ? "Create free account" : "Sign in"}
         </button>
+        {isSignUp && returnTo === "/saved" && <p className="field-hint">Your reading list opens first. Choose Save on any story to add it.</p>}
+        {isSignUp && <p className="auth-guest-note"><Link href="/#research-controls">Browse research without an account</Link></p>}
 
         <p className="auth-switch">
           {isSignUp ? (
@@ -116,12 +107,14 @@ export function AuthForm({
           )}
         </p>
         <p className="auth-switch">
-          Just exploring? <Link href="/">Browse research without an account</Link>. Have a reviewer pass? <Link href="/reviewers?track=operator#reviewer-access">Open the moderation sandbox</Link> instead.
+          {!isSignUp && <>Just exploring? <Link href="/">Browse research without an account</Link>. </>}
+          Have a reviewer pass? <Link href="/reviewers?track=operator#reviewer-access">Open the moderation sandbox</Link> instead.
         </p>
         {isSignUp && (
-          <p className="auth-switch">
-            <Link href="/limits">See every limit and how abuse is prevented</Link>
-          </p>
+          <details className="research-paths-more auth-switch">
+            <summary>What else can I do?</summary>
+            <p>Vote on stories and analyze research links within the <Link href="/limits">free usage limits</Link>. Reading stories, checking sources, and inspecting the method do not require an account.</p>
+          </details>
         )}
       </form>
     </div>
