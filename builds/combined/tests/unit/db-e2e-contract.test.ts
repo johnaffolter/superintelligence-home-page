@@ -18,10 +18,11 @@ for (const candidate of [
 process.env.DB_SCHEMA = `si_combined_test_${process.pid}_${Date.now()}`;
 process.env.JUDGE = "fixtures";
 
-const { ensureSchema, S, sql } = await import("../../lib/db.ts");
+const { ensureSchema, PublicFeedBusyError, S, sql, withPublicFeedRead } = await import("../../lib/db.ts");
 const { hashSessionToken, registerUser, verifyCredentials } = await import("../../lib/auth.ts");
 const { fetchAllSources, seedDefaultSources } = await import("../../lib/ingest.ts");
-const { toggleUserInteraction } = await import("../../lib/interactions.ts");
+const { setUserInteraction } = await import("../../lib/interactions.ts");
+const { readInteractionRequest } = await import("../../lib/interaction-request.ts");
 const { parseFeedQuery } = await import("../../lib/schemas.ts");
 const {
   buildAtomFeedXml,
@@ -407,11 +408,15 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
     const story2 = feed.stories[1];
 
     // Alice votes and saves story1; Bob saves story2
-    const v1 = await toggleUserInteraction({ kind: "vote", sessionUserId: aliceId, storyId: story1.id });
-    assert.equal(v1.ok && v1.active, true);
+    const vote = { kind: "vote", sessionUserId: aliceId, storyId: story1.id } as const;
+    const explicit = await Promise.all([setUserInteraction({ ...vote, active: true }), setUserInteraction({ ...vote, active: true })]);
+    assert.deepEqual(explicit, [
+      { ok: true, active: true, votesCount: 1 },
+      { ok: true, active: true, votesCount: 1 },
+    ]);
 
-    await toggleUserInteraction({ kind: "save", sessionUserId: aliceId, storyId: story1.id });
-    await toggleUserInteraction({ kind: "save", sessionUserId: bobId, storyId: story2.id });
+    await setUserInteraction({ kind: "save", sessionUserId: aliceId, storyId: story1.id, active: true });
+    await setUserInteraction({ kind: "save", sessionUserId: bobId, storyId: story2.id, active: true });
 
     // AT-10: Alice's vote shows as Alice's
     const aliceFeed = await listStories(parseFeedQuery({}), aliceId);
@@ -425,31 +430,44 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
     assert.deepEqual(aliceSaved.map((s) => s.id), [story1.id]);
     assert.deepEqual(bobSaved.map((s) => s.id), [story2.id]);
 
-    // AT-12: Bob tries to remove Alice's vote by passing claimedUserId = aliceId -> 403 Forbidden!
-    const tamper = await toggleUserInteraction({
-      kind: "vote",
-      sessionUserId: bobId,
-      storyId: story1.id,
-      claimedUserId: aliceId,
-    });
-    assert.equal(tamper.ok, false);
-    if (!tamper.ok) assert.equal(tamper.status, 403);
-
-    // Confirm Alice's vote is completely untouched
-    const recheck = await listStories(parseFeedQuery({}), aliceId);
-    assert.equal(recheck.stories.find((s) => s.id === story1.id)?.votes, 1);
+    const concurrent = await Promise.all([setUserInteraction(vote), setUserInteraction({ ...vote, storyId: `0${story1.id}` })]);
+    assert.deepEqual(concurrent.map((result) => result.ok && result.active).sort(), [false, true]);
+    assert.equal((await getStoryById(story1.id, aliceId))?.voted, true);
 
     const aliceStory = { kind: "save", sessionUserId: aliceId, storyId: story1.id } as const;
-    for (const saveIntent of ["add", "add", "remove", "remove"] as const) {
-      const result = await toggleUserInteraction({ ...aliceStory, saveIntent });
+    for (const active of [true, true, false, false]) {
+      const result = await setUserInteraction({ ...aliceStory, active });
       assert.equal(result.ok, true);
-      if (result.ok) assert.equal(result.active, saveIntent === "add");
-      assert.deepEqual((await listSavedStories(aliceId)).map(({ id }) => id), saveIntent === "add" ? [story1.id] : []);
+      if (result.ok) assert.equal(result.active, active);
+      assert.deepEqual((await listSavedStories(aliceId)).map(({ id }) => id), active ? [story1.id] : []);
     }
-    const blocked = await toggleUserInteraction({ ...aliceStory, saveIntent: "remove", claimedUserId: bobId, storyId: story2.id });
-    assert.deepEqual(blocked, { ok: false, status: 403, error: "You can only change your own votes and saves." });
+
+    // AT-12: The request boundary rejects supplied identity claims before calling the state writer.
+    const blocked = await readInteractionRequest(new Request(`https://index.test/api/stories/${story2.id}/save?userId=${bobId}`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ intent: "remove" }),
+    }), "save");
+    assert.equal(blocked.ok ? 200 : blocked.status, 403);
     assert.deepEqual((await listSavedStories(bobId)).map(({ id }) => id), [story2.id]);
-    assert.equal((await getStoryById(story1.id, aliceId))?.voted, true);
+
+    const guestView = (await listStories(parseFeedQuery({}))).stories.find(({ id }) => id === story1.id);
+    assert.equal(guestView?.voted, false);
+    assert.equal(guestView?.saved, false);
+    assert.equal(guestView?.votes, 1);
+  });
+
+  it("sheds excess anonymous feed work without using the account query pool", async () => {
+    const held = Promise.withResolvers<void>();
+    const first = withPublicFeedRead(() => held.promise);
+    const second = withPublicFeedRead(() => held.promise);
+    try {
+      await assert.rejects(() => listStories(parseFeedQuery({ q: "held" })), PublicFeedBusyError);
+      const [accountQuery] = await sql`SELECT 1 AS available`;
+      assert.equal(accountQuery.available, 1);
+    } finally {
+      held.resolve();
+      await Promise.all([first, second]);
+    }
+    assert.ok((await listStories(parseFeedQuery({}))).stories.length > 0);
   });
 
   it("AT-13, AT-C3 & AT-C4: filters strictly by Alignment and serves Brief, Review Ledger, Atom & OPML", async () => {

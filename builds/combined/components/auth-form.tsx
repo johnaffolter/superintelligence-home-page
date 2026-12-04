@@ -4,7 +4,6 @@ const ERROR_MESSAGES: Record<string, string> = {
   taken: "That username is already taken. Please choose another.",
   username: "Username must be 3 to 30 characters using letters, numbers, underscores or hyphens.",
   password: "Password must be at least 8 characters.",
-  email: "Enter a valid email address or leave it blank.",
   credentials: "Incorrect username or password.",
   rate: "Too many attempts right now. Please wait a few minutes and try again.",
   network: "This network has reached today's sign-up limit. Please try again tomorrow.",
@@ -74,11 +73,6 @@ export function AuthForm({
           </span>
         )}
 
-        {isSignUp && <>
-          <label htmlFor="auth-email">Email (optional)</label>
-          <input type="email" id="auth-email" name="email" autoComplete="email" maxLength={254} aria-describedby="auth-email-hint" />
-          <span id="auth-email-hint" className="field-hint">Leave blank for class practice. If provided, it is stored with your account, not used for sign-in or password resets.</span>
-        </>}
         <label htmlFor="auth-password">Password</label>
         <input
           id="auth-password"

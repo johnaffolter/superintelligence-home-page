@@ -61,7 +61,7 @@ export function StoryActionsBar({
           Accept: "application/json",
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ returnTo }),
+        body: JSON.stringify({ returnTo, voted: nextVoted }),
       });
 
       if (res.status === 401) {
@@ -149,6 +149,7 @@ export function StoryActionsBar({
         <div className="story-actions-left">
           <form method="post" action={`/api/stories/${storyId}/vote`} onSubmit={handleVote}>
             <input type="hidden" name="returnTo" value={returnTo} />
+            <input type="hidden" name="voted" value={String(!voted)} />
             <button
               type="submit"
               className="action-btn btn-small"
