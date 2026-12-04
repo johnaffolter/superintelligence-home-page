@@ -30,7 +30,7 @@ export default async function ReviewersPage({ searchParams }: { searchParams: Pr
       <nav id="review-tracks" tabIndex={-1} className="guide-nav research-anchor" aria-label="Review tracks">
         {ReviewTrackSchema.options.map((id) => (
           <Link key={id} href={reviewerHref(id)} aria-current={track === id ? "page" : undefined}>
-            <Avatar kind="agent" seed={`review-lens-${id}`} size={28} color="var(--brass)" className="guide-lens-mark" />
+            <Avatar kind="agent" seed={`review-lens-${id}`} size={24} color="var(--brass)" className="guide-lens-mark" />
             <span>{REVIEW_TRACKS[id].title}</span>
           </Link>
         ))}

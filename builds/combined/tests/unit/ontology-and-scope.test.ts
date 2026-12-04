@@ -87,6 +87,30 @@ describe("Unified Ontology & Context-Disambiguated Scope Gate (REQ-003, REQ-005,
     assert.equal(interp.via, "Chain-of-thought monitoring");
   });
 
+  it("tags the technological singularity under Recursive self improvement", () => {
+    const res = tagText(
+      "Revisiting the technological singularity",
+      "An essay on whether an AI singularity follows from recursive capability gains.",
+    );
+    assert.equal(res.inScope, true);
+    const rsi = res.rootTopics.find((t) => t.id === "recursive-self-improvement");
+    assert.ok(rsi, "expected recursive-self-improvement topic");
+    assert.ok(rsi.matched.includes("technological singularity"), `matched was ${rsi.matched.join(", ")}`);
+  });
+
+  it("does not treat physics or container-runtime 'singularity' as in scope", () => {
+    const physics = tagText(
+      "Resolving the singularity inside rotating black holes",
+      "General relativity predicts a curvature singularity at the core.",
+    );
+    assert.equal(physics.inScope, false);
+    const containers = tagText(
+      "Running Singularity containers on HPC clusters",
+      "A guide to Singularity images for reproducible scientific computing.",
+    );
+    assert.equal(containers.inScope, false);
+  });
+
   it("expands domain search queries like RLHF to canonical topic IDs", () => {
     const expanded = expandSearchToTopicIds("RLHF");
     assert.ok(expanded.includes("alignment"));

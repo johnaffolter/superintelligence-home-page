@@ -84,6 +84,7 @@ export default async function StoryProvenancePage({
           <h2 id="evidence-heading" className="slot-subcard-title">What this record can tell you</h2>
           <p className="story-summary"><strong>{indexedSummary ? "Indexed summary:" : "Headline only:"}</strong> {indexedSummary || "No summary was recorded. This record does not describe the underlying claim beyond the headline."}</p>
           <p><strong>Source link:</strong> {isNewsIndex ? "Google News redirect. This record does not link directly to the publisher or underlying evidence." : sourceHost ? `Recorded destination: ${sourceHost}.` : "The destination could not be identified from the recorded URL."}</p>
+          <p><strong>Recorded scope:</strong> {story.scopeReason || "No scope explanation recorded."}</p>
           <p><strong>Not established here:</strong> Whether the original material supports the claim or whether another source independently corroborates it. Read the source before citing the claim.</p>
         </section>
 
@@ -150,7 +151,6 @@ export default async function StoryProvenancePage({
       <section className="panel-card slot-mb-lg" aria-labelledby="decision-heading">
         <span className="mono-kicker">SCORE AND EVIDENCE</span>
         <h2 id="decision-heading" className="slot-subcard-title">How this story was assessed</h2>
-        <p><strong>Recorded scope:</strong> {story.scopeReason || "No scope explanation recorded."}</p>
         {story.aiReason && <p><strong>Recorded assessment:</strong> {story.aiReason} {story.aiModel ? `(${story.aiModel})` : ""}</p>}
         <p>These scores help rank stories; they do not measure whether a claim is true. Topic tags are phrase matches. Stored assessments may reflect earlier rules.</p>
         <details className="advanced-filters-disclosure">

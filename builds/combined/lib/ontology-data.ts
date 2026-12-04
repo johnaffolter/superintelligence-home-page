@@ -73,6 +73,8 @@ export const ONTOLOGY_TOPICS: TopicDefinition[] = [
       "recursive self-improvement",
       "self-improving AI",
       "intelligence explosion",
+      "technological singularity",
+      "AI singularity",
     ],
     extendedTerms: [
       "recursive self improvement",
@@ -85,6 +87,11 @@ export const ONTOLOGY_TOPICS: TopicDefinition[] = [
       "self-improving frontier*",
       "continual recursive self-improvement",
       "self-improvement memory",
+      // Only qualified forms: bare "singularity" also means black holes, math, and the Singularity container runtime.
+      "singularity hypothesis",
+      "intelligence singularity",
+      "post-singularity",
+      "Vingean singularity",
     ],
   },
   {
@@ -539,4 +546,4 @@ export const NARROW_APPLIED_AI_RE =
 
 // Unambiguous core superintelligence anchors that override narrow-domain ambiguity.
 export const CORE_SI_ANCHOR_RE =
-  /\b(?:superintelligen\w*|artificial\s+general\s+intelligence|agi\s+timelines?|human-level\s+ai|intelligence\s+explosion|recursive\s+self-improvement|deceptive\s+alignment|alignment\s+faking|scalable\s+oversight|superalignment|mesa-optimiz\w*|existential\s+risks?|x-risk|loss\s+of\s+control|frontier\s+ai\s+(?:regulation|safety|governance)|compute\s+governance|transformative\s+ai)\b/i;
+  /\b(?:superintelligen\w*|artificial\s+general\s+intelligence|agi\s+timelines?|human-level\s+ai|intelligence\s+explosion|(?:technological|ai)\s+singularity|recursive\s+self-improvement|deceptive\s+alignment|alignment\s+faking|scalable\s+oversight|superalignment|mesa-optimiz\w*|existential\s+risks?|x-risk|loss\s+of\s+control|frontier\s+ai\s+(?:regulation|safety|governance)|compute\s+governance|transformative\s+ai)\b/i;
