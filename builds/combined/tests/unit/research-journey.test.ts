@@ -35,7 +35,7 @@ test("featured and guest account links preserve the story entry point", () => {
   assert.ok(frontDoor.indexOf("#assessment") < frontDoor.indexOf('className="research-dispatch-note"'));
   const guestStart = bar.indexOf("if (!signedIn)");
   const guestControls = bar.slice(guestStart, bar.indexOf('<form method="post"', guestStart));
-  assert.match(guestControls, /signin\?returnTo=\$\{accountReturn\}[^>]*>Sign in to save/);
+  assert.match(guestControls, /signin\?returnTo=\$\{accountReturn\}[^>]*>Sign in to vote or save/);
   assert.doesNotMatch(guestControls, /<form/);
   assert.match(source("components/auth-form.tsx"), /href=\{returnTo\}>Return to the story without an account/);
 });
@@ -52,8 +52,17 @@ test("filtered empty pages offer recovery and audit controls expose pressed stat
   assert.match(source("components/feed-toolbar.tsx"), /<form key=\{currentHref\}/);
 });
 
+test("the Saved list refreshes only after a confirmed change and offers a focus target", () => {
+  const bar = source("components/story-actions-bar.tsx");
+  const savedPage = source("app/saved/page.tsx");
+  assert.match(bar, /name="intent" value=\{saveIntent\}/);
+  assert.match(bar, /typeof data\?\.saved !== "boolean"[\s\S]+setSaved\(data.saved\)[\s\S]+router\.refresh\(\)/);
+  assert.match(bar, /getElementById\("saved-heading"\)\?\.focus\(\)/);
+  assert.match(savedPage, /id="saved-heading"[^>]*tabIndex=\{-1\}/);
+});
+
 test("each public page has contextual help and persona routes stay distinct", () => {
-  for (const route of ["/", "/stories/123", "/brief", "/publish", "/sources", "/review", "/analysis", "/compare", "/limits", "/queue", "/reviewers", "/saved", "/signin", "/signup"]) {
+  for (const route of ["/", "/stories/123", "/brief", "/pulse", "/publish", "/sources", "/review", "/analysis", "/compare", "/limits", "/queue", "/reviewers", "/saved", "/signin", "/signup"]) {
     assert.ok(getPageGuide(route), route);
   }
   assert.notEqual(getPageGuide("/review")?.title, getPageGuide("/reviewers")?.title);

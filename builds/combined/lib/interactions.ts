@@ -5,6 +5,7 @@ import { ensureSchema, S, sql } from "./db";
 // ownership exclusively from the authenticated session user.
 
 export type InteractionKind = "vote" | "save";
+export type SaveIntent = "add" | "remove";
 
 export type InteractionOutcome =
   | { ok: true; active: boolean; votesCount: number }
@@ -22,8 +23,9 @@ export async function toggleUserInteraction(opts: {
   sessionUserId: string;
   storyId: string;
   claimedUserId?: string | null;
+  saveIntent?: SaveIntent;
 }): Promise<InteractionOutcome> {
-  const { kind, sessionUserId, storyId, claimedUserId } = opts;
+  const { kind, sessionUserId, storyId, claimedUserId, saveIntent } = opts;
 
   // AT-12: If a request attempts to specify another user's ID (via form field, JSON body, or query),
   // explicitly refuse the request with 403 and leave the target user's state untouched.
@@ -63,12 +65,12 @@ export async function toggleUserInteraction(opts: {
       active = true;
     }
   } else {
-    const deleted = await sql`
+    const deleted = saveIntent === "add" ? [] : await sql`
       DELETE FROM ${S()}.saves
       WHERE user_id = ${sessionUserId} AND story_id = ${storyId}
       RETURNING 1
     `;
-    if (deleted.length > 0) {
+    if (saveIntent === "remove" || deleted.length > 0) {
       active = false;
     } else {
       await sql`

@@ -34,7 +34,7 @@ export function AuthForm({
         <h1>{isSignUp ? "Create a free account" : "Sign in"}</h1>
         <p className="auth-lede">
           {isSignUp
-            ? "Save stories to a private reading list and export them as CSV or JSON. No email or payment required."
+            ? "Vote on stories and keep a private reading list. You only need a username and password. No email or payment required."
             : returnTo === "/saved"
               ? "Sign in to open your private reading list."
               : "Enter your username and password. If you came from another page, we’ll take you back after sign-in."}
@@ -101,7 +101,7 @@ export function AuthForm({
         </button>
         {isSignUp && returnTo === "/saved" && <p className="field-hint">Your reading list opens first. Choose Save on any story to add it.</p>}
         {returnsToStory ? (
-          <p className="auth-guest-note">You&apos;ll return to the story after {isSignUp ? "creating an account" : "signing in"}. Choose Save there to add it to your list. <Link href={returnTo}>Return to the story without an account</Link>.</p>
+          <p className="auth-guest-note">You&apos;ll return to the story after {isSignUp ? "creating an account" : "signing in"}. Choose Vote or Save on the story. Nothing is voted on or saved automatically. <Link href={returnTo}>Return to the story without an account</Link>.</p>
         ) : isSignUp && <p className="auth-guest-note"><Link href="/#research-controls">Browse research without an account</Link></p>}
 
         <p className="auth-switch">

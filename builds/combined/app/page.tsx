@@ -58,7 +58,7 @@ export default async function HomePage({
       <div id="research-controls" className="research-anchor" tabIndex={-1}>
         <FeedToolbar query={query} topicCounts={topicCounts} totalMatching={totalMatching} />
       </div>
-      <p className="section-lede">Scores and topic matches are heuristic signals, not verification. Check the original source. <Link href="/review">How stories are assessed →</Link></p>
+      <p className="section-lede">Open a title for the index&apos;s assessment, or choose <strong>Open source</strong> for the publication. Scores and topic matches are not fact checks. <Link href="/review">How assessment works →</Link></p>
 
       {/* Feed Corpus */}
       <div id="results" tabIndex={-1} className="feed-results-heading">

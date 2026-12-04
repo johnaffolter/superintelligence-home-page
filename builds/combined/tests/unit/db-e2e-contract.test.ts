@@ -438,6 +438,18 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
     // Confirm Alice's vote is completely untouched
     const recheck = await listStories(parseFeedQuery({}), aliceId);
     assert.equal(recheck.stories.find((s) => s.id === story1.id)?.votes, 1);
+
+    const aliceStory = { kind: "save", sessionUserId: aliceId, storyId: story1.id } as const;
+    for (const saveIntent of ["add", "add", "remove", "remove"] as const) {
+      const result = await toggleUserInteraction({ ...aliceStory, saveIntent });
+      assert.equal(result.ok, true);
+      if (result.ok) assert.equal(result.active, saveIntent === "add");
+      assert.deepEqual((await listSavedStories(aliceId)).map(({ id }) => id), saveIntent === "add" ? [story1.id] : []);
+    }
+    const blocked = await toggleUserInteraction({ ...aliceStory, saveIntent: "remove", claimedUserId: bobId, storyId: story2.id });
+    assert.deepEqual(blocked, { ok: false, status: 403, error: "You can only change your own votes and saves." });
+    assert.deepEqual((await listSavedStories(bobId)).map(({ id }) => id), [story2.id]);
+    assert.equal((await getStoryById(story1.id, aliceId))?.voted, true);
   });
 
   it("AT-13, AT-C3 & AT-C4: filters strictly by Alignment and serves Brief, Review Ledger, Atom & OPML", async () => {

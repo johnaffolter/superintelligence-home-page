@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 interface StoryActionsBarProps {
@@ -32,7 +33,14 @@ export function StoryActionsBar({
   const [voted, setVoted] = useState(initialVoted);
   const [saved, setSaved] = useState(initialSaved);
   const [pendingKind, setPendingKind] = useState<"vote" | "save" | null>(null);
-  const [feedback, setFeedback] = useState<{ kind: "auth" | "error"; message: string } | null>(null);
+  const [feedback, setFeedback] = useState<{ kind: "auth" | "error" | "success"; message: string } | null>(null);
+  const router = useRouter();
+  const onSavedPage = returnTo === "/saved";
+  const saveIntent = saved ? "remove" : "add";
+  const storyPath = returnTo.startsWith("/stories/")
+    ? returnTo
+    : `/stories/${storyId}?returnTo=${encodeURIComponent(returnTo)}`;
+  const accountReturn = encodeURIComponent(storyPath);
 
   async function handleVote(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -59,7 +67,7 @@ export function StoryActionsBar({
       if (res.status === 401) {
         setVoted(prevVoted);
         setVotes(prevVotes);
-        setFeedback({ kind: "auth", message: "Sign in to vote on research stories and calibrate rankings." });
+        setFeedback({ kind: "auth", message: "Sign in again to cast a community vote." });
         return;
       }
 
@@ -86,8 +94,6 @@ export function StoryActionsBar({
     e.preventDefault();
     if (pendingKind) return;
 
-    const prevSaved = saved;
-    setSaved(!prevSaved);
     setPendingKind("save");
     setFeedback(null);
 
@@ -98,40 +104,38 @@ export function StoryActionsBar({
           Accept: "application/json",
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ returnTo }),
+        body: JSON.stringify({ returnTo, intent: saveIntent }),
       });
 
       if (res.status === 401) {
-        setSaved(prevSaved);
-        setFeedback({ kind: "auth", message: "Sign in to save stories to your private reading list." });
+        setFeedback({ kind: "auth", message: "Sign in again to update your private reading list." });
         return;
       }
 
       const data = (await res.json().catch(() => null)) as { saved?: boolean; error?: string } | null;
-      if (!res.ok || !data) {
-        setSaved(prevSaved);
-        setFeedback({ kind: "error", message: data?.error ?? "Unable to update reading list." });
+      if (!res.ok || typeof data?.saved !== "boolean") {
+        setFeedback({ kind: "error", message: data?.error ?? "Could not update your reading list. Please try again." });
         return;
       }
 
-      if (typeof data.saved === "boolean") setSaved(data.saved);
+      setSaved(data.saved);
+      setFeedback({ kind: "success", message: data.saved ? "Added to your reading list." : "Removed from your reading list." });
+      if (!data.saved && onSavedPage) {
+        document.getElementById("saved-heading")?.focus();
+      }
+      router.refresh();
     } catch {
-      setSaved(prevSaved);
-      setFeedback({ kind: "error", message: "Network interruption while updating reading list." });
+      setFeedback({ kind: "error", message: "Network interruption while updating your reading list. Please try again." });
     } finally {
       setPendingKind(null);
     }
   }
 
   if (!signedIn) {
-    const storyPath = returnTo.startsWith("/stories/")
-      ? returnTo
-      : `/stories/${storyId}?returnTo=${encodeURIComponent(returnTo)}`;
-    const accountReturn = encodeURIComponent(storyPath);
     return (
       <div className="story-actions">
         <div className="story-actions-left">
-          <Link href={`/signin?returnTo=${accountReturn}`} className="action-btn btn-small">Sign in to save</Link>
+          <Link href={`/signin?returnTo=${accountReturn}`} className="action-btn btn-small">Sign in to vote or save</Link>
           <span className="mono-num" aria-label={`${votes} community votes`}>{votes} {votes === 1 ? "vote" : "votes"}</span>
         </div>
         {showProvenanceLink && <Link href={storyPath} className="provenance-link">Full provenance →</Link>}
@@ -149,7 +153,7 @@ export function StoryActionsBar({
               type="submit"
               className="action-btn btn-small"
               aria-pressed={voted}
-              disabled={pendingKind === "vote"}
+              disabled={pendingKind !== null}
             >
               <span aria-hidden="true">▲</span>
               <span>{voted ? "Voted" : "Vote"}</span>
@@ -159,15 +163,16 @@ export function StoryActionsBar({
 
           <form method="post" action={`/api/stories/${storyId}/save`} onSubmit={handleSave}>
             <input type="hidden" name="returnTo" value={returnTo} />
+            <input type="hidden" name="intent" value={saveIntent} />
             <button
               type="submit"
               className="action-btn btn-small"
-              aria-pressed={saved}
-              disabled={pendingKind === "save"}
+              disabled={pendingKind !== null || (onSavedPage && !saved)}
             >
-              {saved ? "Saved" : "Save"}
+              {pendingKind === "save" ? (saved ? "Removing…" : "Saving…") : saved || onSavedPage ? "Remove from Saved" : "Save"}
             </button>
           </form>
+          {saved && !onSavedPage && <Link href="/saved" prefetch={false} className="research-text-link">View Saved</Link>}
         </div>
 
         {showProvenanceLink && <Link href={`/stories/${storyId}?returnTo=${encodeURIComponent(returnTo)}`} className="provenance-link">
@@ -177,7 +182,7 @@ export function StoryActionsBar({
 
       {feedback && (
         <div
-          className={`inline-feedback-banner${feedback.kind === "error" ? " error" : ""}`}
+          className={`inline-feedback-banner${feedback.kind === "error" ? " error" : feedback.kind === "success" ? " ok" : ""}`}
           role="status"
           aria-live="polite"
         >
