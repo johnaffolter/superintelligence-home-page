@@ -42,6 +42,18 @@ describe("RSS / Atom / Google News Parser & URL Workspace State", () => {
     assert.equal(items[0].outletUrl, "https://example.org");
   });
 
+  it("uses free source content after blank, markup-only or repeated headlines", () => {
+    for (const description of ["", "<b></b>", "<a>AI research update</a> - Journal"]) {
+      const item = `<title>AI research update - Journal</title><source url="https://example.org">Journal</source><description><![CDATA[${description}]]></description>`;
+      const parse = (body: string) => parseFeedXml(`<rss><channel><item>${item}${body}</item></channel></rss>`)[0];
+      assert.equal(parse("<content:encoded>Publisher excerpt.</content:encoded>").summary, "Publisher excerpt.");
+      assert.equal(parse("").summary, "");
+    }
+    const atom = (body: string) => parseFeedXml(`<feed><entry><title>AI report</title>${body}</entry></feed>`)[0];
+    assert.equal(atom("<summary/><content>Paper abstract.</content>").summary, "Paper abstract.");
+    assert.equal(atom("<summary>AI report — The authors compare two methods.</summary>").summary, "The authors compare two methods.");
+  });
+
   it("validates URL workspace presets and falls back gracefully on malformed query params", () => {
     const presetState = parseFeedQuery({ preset: "alignment-safety" });
     assert.equal(presetState.topic, "alignment");
