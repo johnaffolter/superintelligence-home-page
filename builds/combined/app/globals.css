@@ -90,8 +90,7 @@
 }
 
 .guide-intro {
-  padding-block: clamp(1rem, 3vw, 2.25rem) 1rem;
-  border-block-start: 1px solid var(--border-strong);
+  padding-block: clamp(1.25rem, 3vw, 2.25rem) 0;
 }
 .guide-kicker {
   margin: 0;
@@ -130,33 +129,30 @@
   text-underline-offset: 0.22em;
 }
 .guide-nav {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  border: 1px solid var(--border-strong);
-  background: var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 1.25rem;
 }
 .guide-nav a {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  gap: 0.5rem;
   min-block-size: 2.75rem;
-  padding: 0.6rem 0.75rem;
-  border-block-end: 3px solid transparent;
-  background: var(--surface);
-  color: var(--text);
+  padding: 0.35rem 0.9rem 0.35rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
   font-size: 0.9375rem;
-  font-weight: 650;
-  line-height: 1.35;
+  font-weight: 600;
+  line-height: 1.2;
   text-decoration: none;
-  overflow-wrap: anywhere;
+  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
 }
-.guide-nav a:is(:hover, [aria-current="page"]) { background: var(--surface-muted); }
-.guide-nav a[aria-current="page"] { border-block-end-color: var(--brass); }
-.guide-nav a:hover { text-decoration: underline; text-underline-offset: 0.22em; }
-.guide-nav a:focus-visible { outline-offset: -3px; }
-.guide-nav a.guide-nav-link { gap: 0.55rem; }
+.guide-nav a:hover { border-color: var(--border-strong); color: var(--text); }
+.guide-nav a[aria-current="page"] { border-color: var(--text); background: var(--surface-muted); color: var(--text); }
 .guide-lens-mark { --aui-surface: var(--surface-muted); --ui-avtc-edge: var(--border-strong); }
-.guide-lens-note { margin-block: 0.5rem 0; }
 .guide-utilities { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-block: 0.75rem 1.5rem; }
 .guide-utilities :is(a, button), .guide-task > a, .guide-section-intro > a { min-block-size: 2.75rem; }
 .guide-track { margin-block-start: 1.5rem; }
@@ -167,14 +163,15 @@
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
-  padding: clamp(1rem, 2.5vw, 1.5rem);
-  border: 1px solid var(--border-strong);
+  padding: clamp(1.1rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
   background: var(--surface);
 }
-.guide-task h3 { margin: 0.35rem 0 0; font: 400 1.55rem/1.15 var(--font-display), Georgia, serif; text-wrap: balance; }
-.guide-task h3 + p { margin: 0.55rem 0 0.85rem; }
-.guide-task dl { margin: auto 0 1rem; padding: 0.65rem 0.75rem; background: var(--surface-muted); color: var(--text); }
-.guide-task dt { font-size: 0.875rem; font-weight: 650; }
+.guide-task h3 { margin: 0.35rem 0 0; font: 400 1.45rem/1.2 var(--font-display), Georgia, serif; text-wrap: balance; }
+.guide-task h3 + p { margin: 0.5rem 0 1rem; }
+.guide-task dl { margin: auto 0 1.1rem; padding-block-start: 0.85rem; border-block-start: 1px solid var(--border); color: var(--text); }
+.guide-task dt { color: var(--muted); font-size: 0.8125rem; font-weight: 650; }
 .guide-task dd { margin: 0.15rem 0 0; }
 .guide-task > a { align-self: flex-start; white-space: normal; }
 .guide-harness-disclosure { border-block-start: 1px solid var(--border); }

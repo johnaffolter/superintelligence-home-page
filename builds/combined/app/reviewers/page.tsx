@@ -25,17 +25,16 @@ export default async function ReviewersPage({ searchParams }: { searchParams: Pr
       <header className="guide-intro">
         <p className="guide-kicker">Reviewer guide</p>
         <h1 className="guide-title">Review the Research Index</h1>
-        <p className="guide-lede">Pick a track and try two tasks. You don&apos;t need an account for public tasks.</p>
+        <p className="guide-lede">Pick a track and try two tasks. No account needed for public tasks. Each track is a checklist, not a real reviewer, and passing one is not user research or approval.</p>
       </header>
       <nav id="review-tracks" tabIndex={-1} className="guide-nav research-anchor" aria-label="Review tracks">
         {ReviewTrackSchema.options.map((id) => (
-          <Link key={id} href={reviewerHref(id)} aria-current={track === id ? "page" : undefined} className="guide-nav-link">
-            <Avatar kind="agent" seed={`review-lens-${id}`} size={24} color="var(--brass)" className="guide-lens-mark" />
+          <Link key={id} href={reviewerHref(id)} aria-current={track === id ? "page" : undefined}>
+            <Avatar kind="agent" seed={`review-lens-${id}`} size={28} color="var(--brass)" className="guide-lens-mark" />
             <span>{REVIEW_TRACKS[id].title}</span>
           </Link>
         ))}
       </nav>
-      <p className="form-note guide-lens-note">Each mark is a review lens, a checklist, not a real reviewer. Passing a lens is not user research or approval.</p>
       <section className="guide-track slot-mb-lg" aria-labelledby="track-heading">
         <header className="guide-section-intro">
           <h2 id="track-heading" className="section-heading">{selected.title}</h2>
