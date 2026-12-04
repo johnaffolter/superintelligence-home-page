@@ -89,7 +89,7 @@ export default async function HomePage({
       ) : (
         <div className="story-list">
           {stories.map((story) => (
-            <StoryCard key={story.id} story={story} returnTo={returnTo} />
+            <StoryCard key={story.id} story={story} returnTo={returnTo} signedIn={Boolean(user)} />
           ))}
         </div>
       )}

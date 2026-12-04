@@ -48,7 +48,7 @@ export default async function SavedStoriesPage() {
       ) : (
         <div className="story-list">
           {stories.map((story) => (
-            <StoryCard key={story.id} story={story} returnTo="/saved" />
+            <StoryCard key={story.id} story={story} returnTo="/saved" signedIn />
           ))}
         </div>
       )}

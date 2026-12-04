@@ -21,6 +21,7 @@ export function AuthForm({
   returnTo: string;
 }) {
   const isSignUp = mode === "signup";
+  const returnsToStory = /^\/stories\/\d+(?:[?#]|$)/.test(returnTo);
   const errorMessage = errorCode === undefined
     ? null
     : typeof errorCode === "string" && Object.hasOwn(ERROR_MESSAGES, errorCode)
@@ -99,7 +100,9 @@ export function AuthForm({
           {isSignUp ? "Create free account" : "Sign in"}
         </button>
         {isSignUp && returnTo === "/saved" && <p className="field-hint">Your reading list opens first. Choose Save on any story to add it.</p>}
-        {isSignUp && <p className="auth-guest-note"><Link href="/#research-controls">Browse research without an account</Link></p>}
+        {returnsToStory ? (
+          <p className="auth-guest-note">You&apos;ll return to the story after {isSignUp ? "creating an account" : "signing in"}. Choose Save there to add it to your list. <Link href={returnTo}>Return to the story without an account</Link>.</p>
+        ) : isSignUp && <p className="auth-guest-note"><Link href="/#research-controls">Browse research without an account</Link></p>}
 
         <p className="auth-switch">
           {isSignUp ? (

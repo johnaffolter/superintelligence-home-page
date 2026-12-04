@@ -50,6 +50,8 @@ export default async function StoryProvenancePage({
   const sourceHost = URL.parse(story.url)?.hostname;
   const isNewsIndex = sourceHost === "news.google.com";
   const isRuleBased = story.aiModel === "tier0-ontology" || story.aiModel === "tier0-ontology-fallback";
+  const matchedTopics = story.topics.filter((topic) => topic.matched.length > 0);
+  const headlineOnlyReporting = isNewsIndex && !indexedSummary;
 
   return (
     <>
@@ -62,9 +64,8 @@ export default async function StoryProvenancePage({
       <article className="panel-card elevated-plate slot-mb-lg">
         <div className="story-header-row slot-mb-sm">
           <div className="story-kicker">
-            <span>{story.updateType}</span>
-            <span className="kicker-sep">·</span>
-            <span>{story.evidenceLevel}</span>
+            <span>{headlineOnlyReporting ? "Indexed news headline" : story.updateType}</span>
+            {!headlineOnlyReporting && <><span className="kicker-sep" aria-hidden="true">·</span><span>{story.evidenceLevel}</span></>}
             <span className="kicker-sep">·</span>
             <time dateTime={story.publishedAt.toISOString()}>
               {dateTimeFormat.format(story.publishedAt)} UTC
@@ -73,27 +74,32 @@ export default async function StoryProvenancePage({
 
         </div>
 
-        <h1 className="provenance-headline">
-          <a href={story.url} target="_blank" rel="noopener noreferrer" className="no-underline">
-            {story.title} ↗
-          </a>
-        </h1>
+        <h1 className="provenance-headline">{story.title}</h1>
 
         {story.authors && <p className="provenance-authors">Authors: {story.authors}</p>}
         <section aria-labelledby="evidence-heading">
           <h2 id="evidence-heading" className="slot-subcard-title">What this record can tell you</h2>
-        <p className="form-note">This assessment is for research and education, not legal, medical, health, or investment advice.</p>
           <p className="story-summary"><strong>{indexedSummary ? "Indexed summary:" : "Headline only:"}</strong> {indexedSummary || "No summary was recorded. This record does not describe the underlying claim beyond the headline."}</p>
-          <p><strong>Source link:</strong> {isNewsIndex ? "Google News redirect. This record does not link directly to the publisher or underlying evidence." : sourceHost ? `Recorded destination: ${sourceHost}.` : "The destination could not be identified from the recorded URL."}</p>
-          <p><strong>Recorded scope:</strong> {story.scopeReason || "No scope explanation recorded."}</p>
-          <p><strong>Not established here:</strong> Whether the original material supports the claim or whether another source independently corroborates it. Read the source before citing the claim.</p>
+          <p><strong>Source:</strong> {isNewsIndex ? "This Google News link may not reach the publisher. No direct publisher URL is recorded." : sourceHost ? `Recorded destination: ${sourceHost}.` : "The destination could not be identified from the recorded URL."}</p>
+          <p><a href="#assessment">Jump to the assessment</a></p>
         </section>
 
-        <div className="provenance-primary-cta">
-          <a href={story.url} target="_blank" rel="noopener noreferrer" className="btn-primary btn-small">
-            Open source link ↗
-          </a>
-        </div>
+        <section aria-labelledby="assessment">
+          <h2 id="assessment" tabIndex={-1} className="slot-subcard-title">Assessment at a glance</h2>
+          <dl className="story-assessment-summary">
+            <dt>Why it matched</dt>
+            <dd>{matchedTopics.length > 0 ? <>{matchedTopics.slice(0, 2).map((topic) => `${topic.label} (“${topic.matched[0]}”)`).join("; ")}. These are phrase matches, not findings.</> : (story.scopeReason || "No scope explanation recorded.")}</dd>
+            <dt>How it ranked</dt>
+            <dd>{!indexedSummary ? "This record has no summary to assess. Any stored ranking signals are based on limited information." : <>The index assigned <strong>{story.significanceScore}/100 for significance</strong> based on signals such as topic and update type. This helps sort stories; it does not rate how likely the claim is to be true.</>}</dd>
+            <dt>What wasn&apos;t verified</dt>
+            <dd>{headlineOnlyReporting ? "The index has not established what the reporting says beyond the headline or whether it documents a research advance." : "The index has not verified that the source supports its claims or that another source independently corroborates them."}</dd>
+          </dl>
+          <div className="provenance-primary-cta">
+            <a href={story.url} target="_blank" rel="noopener noreferrer" className="btn-primary btn-small">
+              {isNewsIndex ? "Open Google News link" : "Open source"} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </div>
+        </section>
 
         <StoryActionsBar
           storyId={story.id}
@@ -101,6 +107,7 @@ export default async function StoryProvenancePage({
           initialVotes={story.votes}
           initialVoted={story.voted}
           initialSaved={story.saved}
+          signedIn={Boolean(user)}
           showProvenanceLink={false}
         />
 
@@ -173,16 +180,19 @@ export default async function StoryProvenancePage({
           <h2 id="cascade-heading" className="slot-subcard-title">
             Recorded Assessment Trail
           </h2>
-          <p>Confidence refers to the recorded verdict below, not the truth of the story&apos;s claims. It is not a calibrated probability. Human consensus is shown when recorded.</p>
-          <ul className="stack-list">
-            {story.aiTrail.map((step, idx) => (
-              <li key={`${step.tier}-${idx}`} className="stack-row slot-text-sm">
-                <strong>Tier {step.tier}</strong> ({step.model ?? "deterministic ontology"}) →{" "}
-                <span className="landmark-seal">{step.verdict}</span> · confidence{" "}
-                {Math.round(step.confidence * 100)}%{step.note ? ` · ${step.note}` : ""}
-              </li>
-            ))}
-          </ul>
+          <details className="advanced-filters-disclosure">
+            <summary>Show recorded verdicts and technical details</summary>
+            <p>The confidence number describes how strongly a rule or model favored that verdict. It is neither a calibrated probability nor confidence that the claims are true. Human consensus is shown when recorded.</p>
+            <ul className="stack-list">
+              {story.aiTrail.map((step, idx) => (
+                <li key={`${step.tier}-${idx}`} className="stack-row slot-text-sm">
+                  <strong>Tier {step.tier}</strong> ({step.model ?? "deterministic ontology"}) →{" "}
+                  <span className="landmark-seal">{step.verdict}</span> · verdict confidence{" "}
+                  {Math.round(step.confidence * 100)}%{step.note ? ` · ${step.note}` : ""}
+                </li>
+              ))}
+            </ul>
+          </details>
         </section>
       )}
 
