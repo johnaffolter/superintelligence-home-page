@@ -10,12 +10,16 @@ made the change. The contract also keeps its own version history in
 
 | Date | Person | Change | Commit(s) |
 |------|--------|--------|-----------|
+| 2026-12-08 | John / v0 | Combined branch: enforced shared signup, vote and save limits; bounded feed reads for guests and signed-in readers; paginated Saved without truncating exports. | `910815a` |
 | 2026-12-08 | John / v0 | Combined branch: clarified the research-note label after readers questioned why discussions were categorized as research. The assessment shows the index’s explanation and states that the label does not establish a research finding. | `2156162` |
 | 2026-12-08 | John / v0 | Combined branch: simplified mobile navigation by collapsing reader guides and taking readers to named results. The homepage explains that the featured item is the newest, not necessarily the highest-scoring. | `e1f2125` |
+| 2026-12-04 | John / v0 | Combined branch: removed email from signup and hardened how the app handles concurrent account creation and story interactions. | `38a75f4` |
 | 2026-12-04 | John / v0 | Combined branch, team QA: fixed removal from Saved so the reading list updates without a manual reload. Repeating a removal no longer saves the story again. | `287f7c7` |
+| 2026-12-03 | John / v0 | Combined branch: research navigation links now land on their intended sections and move keyboard focus to the destination. | `afd9b4b` |
 | 2026-12-03 | John / v0 | Class release candidate: pagination returns to results; one-week passes unlock fictional moderation only. | `943e2f1` |
 | 2026-12-03 | Combined integration | Preserved GitHub main’s unrelated files while integrating John’s Combined tree and the desktop header fix from Matt’s shared branch. | `0bb1b89`, `3832318` → `93ef1a1`, `49274e2` |
 | 2026-12-03 | John / v0 | Combined research journey: clarified story provenance, reviewer guides, weekly brief and missing-source-excerpt handling. | `5eca945`, `82d90a5`, `10ecbac`, `190682d` |
+| 2026-11-28 | John / v0 | Added a link to the Combined build preview in the README so readers could find the site from the repository. | `0b2cb7a` |
 | 2026-11-28 | Matt (with Claude Code) | CI lab steps 4–5 (pull request 5): a contract field was renamed on purpose without updating the tests, CI failed, then the code was fixed to match the contract with the tests unchanged, and CI passed. Net change: a "Checks" section in `builds/matt/README.md`. | `c065f9a`, `afe30eb`, `c619bbd`, merged in `e8309d6` |
 | 2026-11-22 | Matt (with Claude Code) | Build A: more frontier labs (Anthropic News and Research, Meta AI, xAI, Microsoft AI; DeepMind history) and a "How stories are chosen" page (`/review`) showing every story's AI score, reason and whether it's on the feed. Fixed the history fill doing only one month on a real run. Matt's agent log entry on changing sources. | `36081a7` |
 | 2026-11-22 | Matt (with Claude Code) | Build A history fill: stories back to January 2023 from Google News, OpenAI, arXiv, the Alignment Forum, LessWrong, five newsletters and MIRI, through the same AI judge and daily cap; resumable via `/api/cron/history` and a nightly job. Fixed a flaky account test. | `8ba6b97` |
