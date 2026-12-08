@@ -10,6 +10,7 @@ made the change. The contract also keeps its own version history in
 
 | Date | Person | Change | Commit(s) |
 |------|--------|--------|-----------|
+| 2026-12-08 | Matt and John (with Claude Code) | Contract v2.1 and working agreement: either partner may push straight to main until the final submission (John agreed); contract approval can be in person or by text; the working agreement now names John's fork as where the final work lives. | `18f30aa` |
 | 2026-12-08 | Matt and John (with Claude Code) | Merged Matt's repo (Matt-Baxter/superintelligence-home-page) into this fork so the final repo has the full history: the nine Build A rows below dated Nov 14–28, Matt's agent log entries, the updated 001 spec files and the Build A CI workflow. Their commit hashes are now in this repo's history. | `6a66067` |
 | 2026-12-08 | Matt and John (with Claude Code) | Contract v2.0: recorded the combined build (`builds/combined/`) as the final version, replacing "pick one base and move over up to two features". Reason: each build had a strength the other lacked (Build A's key phrases, Build B's topic filters and explainable scores). The decision was made Nov 23; this records it. | `e2d7c99` |
 | 2026-11-28 | Matt (with Claude Code) | CI lab steps 4–5 (pull request 5): a contract field was renamed on purpose without updating the tests, CI failed, then the code was fixed to match the contract with the tests unchanged, and CI passed. Net change: a "Checks" section in `builds/matt/README.md`. | `c065f9a`, `afe30eb`, `c619bbd`, merged in `e8309d6` |
