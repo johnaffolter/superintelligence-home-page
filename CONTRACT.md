@@ -1,7 +1,7 @@
 # Bake-off Contract
 
 **Project:** Superintelligence Homepage | **Partners:** Matt Baxter, John Affolter |
-**Current version:** 2.0 (final version: the combined build; see Section 6)
+**Current version:** 2.1 (final version: the combined build; see Section 6)
 
 **Main question:** Is our comparison of the two builds fair?
 
@@ -140,7 +140,8 @@ M4 is the latest date that still shares the app with the class 2 weeks before th
 ## 7. How this contract changes
 
 - Either partner proposes a change; the other must approve it, including any change drafted by an
-  agent. Each change gets a row in the changelog.
+  agent. Approval can be given in person or by text, and the change can then go straight to
+  `main` (working agreement, Repo workflow). Each change gets a row in the changelog.
 - Any change to the scope or tests applies to both builds, with an agreed date for updating them.
 - Criteria and weights cannot change after scoring begins at M3.
 - Major changes, which remove or redefine a required feature or test, increase the first version
@@ -162,3 +163,4 @@ M4 is the latest date that still shares the app with the class 2 weeks before th
 | 1.3 | Nov 13, 2026 | Matt | Set milestone dates from our Dec 9 presentation date: M1 Nov 16, M2 Nov 18, M3 Nov 22, M4 Nov 25. |
 | 1.4 | Nov 13, 2026 | Matt | Clarified AT-15's expected result: nothing runs or loads, and the summary shows as readable text (builds may strip HTML from summaries instead of showing raw tags). Clarification, not a change in direction. |
 | 2.0 | Nov 23, 2026 | John and Matt | Final version: instead of picking one build as the base and moving over up to two features (Section 6), we built a third, combined site (`builds/combined/`) from both builds. Reason: each build had a strength the other lacked: Build A's key phrases kept the feed on topic, and Build B had topic filters and explainable scores. Major change: it replaces how the final version is chosen. Live at https://si-home-combined.vercel.app. |
+| 2.1 | Dec 8, 2026 | Matt and John | Approval can be given in person or by text, and agreed changes can go straight to main; the working agreement now lets either partner push to main until the final submission. Clarification, not a change in direction. |

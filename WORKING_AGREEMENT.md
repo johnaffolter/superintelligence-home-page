@@ -2,7 +2,7 @@
 
 **Team:** Matt Baxter & John Affolter
 **Course:** SEIS 606: Vibe Coding (Fall 2026), Project 2
-**Last updated:** 2026-11-11
+**Last updated:** 2026-12-08
 
 ## Project choice
 
@@ -35,9 +35,10 @@ reviews their pull requests and can step in.
 
 - **Matt:** Claude Code (with Spec Kit).
 - **John:** v0.
-- **Shared:** GitHub for code and reviews (repo on Matt's account, John as a collaborator), Vercel
-  for hosting (deployed from John's Vercel account, connected to Matt's repo), and a Neon
-  Postgres database through Vercel.
+- **Shared:** GitHub for code and reviews (final work in John's fork,
+  johnaffolter/superintelligence-home-page, with Matt as a collaborator; Builds A and B started in
+  Matt's repo), Vercel for hosting (deployed from John's Vercel account), and a Neon Postgres
+  database through Vercel.
 
 ## Communication
 
@@ -56,6 +57,9 @@ reviews their pull requests and can step in.
   like sign-in, permissions, database changes or deployments, usually go on a branch
   (`feature/short-name`) and into a pull request the other partner reviews. We trust each other's
   judgment, so we review what needs it without burdening each other with unnecessary reviews.
+- **From Dec 8 to the final submission (agreed by John and Matt):** either partner may push
+  straight to `main` in this repo, including changes to `builds/combined/`, the contract and the
+  changelog. Tell the other partner what you pushed the same day.
 - **Before merging a pull request:** tests pass, it works for two different signed-in users, no
   secrets are in the diff, and any agent mistake from that work is in the agent log.
 
