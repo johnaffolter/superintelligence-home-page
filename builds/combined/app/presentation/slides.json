@@ -22,7 +22,7 @@
       ],
       [
         "After peer review",
-        "Use the same inclusion phrases. The contract calls for three classmates to judge relevance without seeing build names; that test is still proposed."
+        "One phrase list for both builds. Next test: hide the build names and let three classmates judge relevance."
       ],
       [
         "Takeaway",
@@ -46,7 +46,7 @@
       ],
       [
         "Takeaway",
-        "Why show Combined? A reader can filter the feed and inspect why a story matched."
+        "Combined lets a reader filter by topic, then inspect the words that matched."
       ]
     ],
     "source": "Source: Matt’s forwarded Claude scorecard and the December 2 midpoint handoff"
@@ -79,7 +79,7 @@
     "blocks": [
       [
         "Mistake",
-        "The first spec described general AI news. The project called for research on superintelligence."
+        "The agent drafted a general AI newsroom. Our brief was a superintelligence research index."
       ],
       [
         "How Matt caught it",
