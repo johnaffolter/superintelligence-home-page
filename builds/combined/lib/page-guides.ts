@@ -20,6 +20,7 @@ export const MORE_RESEARCH_GUIDES = PERSONA_GUIDES.filter(({ id }) => !FIRST_VIS
 
 const PAGE_GUIDES: Partial<Record<string, Guide>> = {
   "/": { title: "Find a story worth reading", description: "Pick a topic or search for a paper. Use Why it matters & evidence for the index notes, or Open source to read the publication.", href: "/#research-paths", action: "Choose a starting point" },
+  "/presentation": { title: "Follow the project in eight slides", description: "Use Next to follow the team’s argument, or go straight to the live story on slide four. The PDF keeps the projector layout.", href: "/presentation?slide=4", action: "Jump to the live demo" },
   "/stories": { title: "Read the source, then check the assessment", description: "Separate what the publication claims from what the index recorded. A score helps sort stories; it is not a fact check.", href: "/analysis?tab=worked-examples", action: "See how scores are calculated" },
   "/brief": { title: "Catch up or share a pick", description: "Start with a daily pick or jump to the weekly digest. Open the original source before sharing a claim and use Publish for a sourced draft.", href: "/publish", action: "Open publishing tools", demo: "publishing" },
   "/publish": { title: "Turn a story into a draft", description: "Choose a story and a destination, then check the source and edit the text before posting. Use Atom for a feed reader or JSON for a tool you maintain.", href: "/publish#story-post", action: "Jump to the draft tools", demo: "publishing" },

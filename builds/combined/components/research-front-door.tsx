@@ -22,12 +22,10 @@ export function ResearchFrontDoor({ story, signedIn }: { story?: FeaturedStory; 
           <p className="research-arrival-summary">Search AI capabilities, safety, and governance by topic or keyword. Open a story to see why it was included, then follow the original source. No account needed.</p>
           <div className="research-arrival-actions">
             <a href="#research-controls" className="btn-primary">Search or pick a topic <span aria-hidden="true">↓</span></a>
-            <Link href="/brief" prefetch={false} className="research-text-link">Read the daily brief <span aria-hidden="true">→</span></Link>
           </div>
-          <a href="#research-paths" className="research-text-link">What would you like to do? <span aria-hidden="true">↓</span></a>
         </div>
         <article className="research-dispatch" aria-labelledby="dispatch-title">
-          <p className="research-edition-label">{story ? "From the latest results" : "How to read the index"}</p>
+          <p className="research-edition-label">{story ? "Latest story by publication date" : "How to read the index"}</p>
           <h2 id="dispatch-title">{story?.title ?? "A ranking is a starting point"}</h2>
           {story && <p className="research-dispatch-meta"><time dateTime={story.publishedAt.toISOString()}>{publicationDate.format(story.publishedAt)}</time>{domainOf(story.url) && <> · {domainOf(story.url)}</>}</p>}
           <div className="research-arrival-actions">

@@ -470,7 +470,7 @@ function classifyArtifactKind(
   return {
     id: "research-note",
     label: "Research synthesis / analysis",
-    why: "Forum, research organization or curated synthesis post",
+    why: "No more specific publication type matched the indexed text and source information. Discussion posts and personal accounts can receive this fallback label; it does not mean they contain original research.",
     canShow: "Cited primary studies, concrete figures, explicit caveats and clear separation of forecasts from data",
     isSurvey: false,
     isReporting: true,
