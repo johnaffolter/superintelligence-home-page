@@ -1,7 +1,7 @@
 # Bake-off Contract
 
 **Project:** Superintelligence Homepage | **Partners:** Matt Baxter, John Affolter |
-**Current version:** 1.4 (draft: both partners approve it at our next check-in, which completes milestone M1)
+**Current version:** 2.0 (final version: the combined build; see Section 6)
 
 **Main question:** Is our comparison of the two builds fair?
 
@@ -15,6 +15,7 @@ there the next time they sign in.
 |-------|-------|------------|-------|--------|
 | Build A | Matt | Claude Code, with Spec Kit | Chosen in Matt's `/speckit-plan`; hosted on Vercel with Neon Postgres | `builds/matt/` |
 | Build B | John | v0 | Chosen by John; hosted on Vercel with Neon Postgres | `builds/john/` |
+| Combined (final, v2.0) | Both | v0, drawing on both builds | Next.js and TypeScript; hosted on Vercel with Postgres | `builds/combined/` |
 
 **Question we are testing:** Given the same superintelligence spec, which approach produces the
 better Superintelligence Homepage: Claude Code driven by a Spec Kit spec, or v0 starting from
@@ -130,6 +131,11 @@ M4 is the latest date that still shares the app with the class 2 weeks before th
   switches to adding features and tests to it.
 - The final report includes both sets of scores and explains what the comparison did and did not
   show.
+- **Decision (v2.0, Nov 23):** instead of picking one build as the base and moving over up to two
+  features, we built a third, combined site in `builds/combined/` from both builds. John proposed
+  it and Matt agreed. Reason: each build had a strength the other lacked. Build A's fixed key
+  phrases kept the feed on topic; Build B had topic filters and scores readers can inspect. The
+  combined site is live at https://si-home-combined.vercel.app.
 
 ## 7. How this contract changes
 
@@ -155,3 +161,4 @@ M4 is the latest date that still shares the app with the class 2 weeks before th
 | 1.2 | Nov 13, 2026 | Matt | Changes from peer review: key phrases now decide what counts as superintelligence and are fixed for both builds; new feature F9 (plain-text feed content, not-investment-advice notice, keyboard access) with tests AT-15 to AT-17; a separate database per build; relevance judged by three classmates who don't know which build is which; a points rubric for maintainability; note that tests are run by hand until after the CI/CD class. |
 | 1.3 | Nov 13, 2026 | Matt | Set milestone dates from our Dec 9 presentation date: M1 Nov 16, M2 Nov 18, M3 Nov 22, M4 Nov 25. |
 | 1.4 | Nov 13, 2026 | Matt | Clarified AT-15's expected result: nothing runs or loads, and the summary shows as readable text (builds may strip HTML from summaries instead of showing raw tags). Clarification, not a change in direction. |
+| 2.0 | Nov 23, 2026 | John and Matt | Final version: instead of picking one build as the base and moving over up to two features (Section 6), we built a third, combined site (`builds/combined/`) from both builds. Reason: each build had a strength the other lacked: Build A's key phrases kept the feed on topic, and Build B had topic filters and explainable scores. Major change: it replaces how the final version is chosen. Live at https://si-home-combined.vercel.app. |
