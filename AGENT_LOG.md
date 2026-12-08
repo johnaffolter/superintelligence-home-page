@@ -71,3 +71,21 @@ for an initial result, but I kept it in mind going forward to give the AI clear 
 what to do and what not to do in each prompt so that it doesn't try to one-shot too much at once.
 
 **Related:** commit `43dfd45` (Add constitution and shared bake-off spec via Spec Kit)
+
+## John’s transcript excerpts and related evidence
+
+The quotes are verbatim. They are source material, not new entries. The transcript does not establish either session date; the dates below are commit dates.
+
+### Missing README link
+
+> “I’m looking at it and I don’t see a link to the new site. Can you add it to the readme?”
+
+**Related:** [README → Builds](README.md#builds). The reply’s Git record confirms that [`0b2cb7a`](https://github.com/johnaffolter/superintelligence-home-page/commit/0b2cb7a) (Nov 28) added a **Combined** row linking to the development preview. The current row links to the public site instead.
+
+### Responsive layout and boundaries
+
+> “you have a ton of respobsiveness and boundarie issues in the code and layouts”
+
+**Related:** The session’s follow-up inspected the Combined [header and navigation CSS](builds/combined/app/globals.css) (`.site-header-inner`, `.nav-link`) and [Atlas component](builds/combined/components/interactive-si-atlas.tsx). The recorded local homepage checks at 390 px and 780 px found no horizontal overflow after edits; those are agent checks, not John’s firsthand test results.
+
+[`93ef1a1`](https://github.com/johnaffolter/superintelligence-home-page/commit/93ef1a1) (Dec 1) documents a related, specific fix: desktop navigation tabs no longer overlap the logo or Search. The original quote does not name that screen or breakpoint, so the commit is related evidence, not proof that this was the issue John saw.
