@@ -22,7 +22,7 @@
       ],
       [
         "After peer review",
-        "Both builds use the same fixed phrases. Three classmates judge relevance without seeing the build names."
+        "Use the same inclusion phrases. The contract calls for three classmates to judge relevance without seeing build names; that test is still proposed."
       ],
       [
         "Takeaway",
@@ -58,11 +58,11 @@
     "blocks": [
       [
         "Index",
-        "Find “Counting Arguments for AI Doom.”"
+        "Find story 340: its summary mentions “AI Safety.” That phrase explains the topic match."
       ],
       [
         "Assessment",
-        "Read why the story matched. A score sorts stories; it does not verify them."
+        "19/100 significance: 8 for the source type, 7 for the update type, 4 for the topic. None measures truth."
       ],
       [
         "Original source",
@@ -114,7 +114,7 @@
   {
     "section": "CLASSMATE TESTING",
     "speaker": "Matt  /  6:25–7:10",
-    "title": "The score made sense. The label didn’t.",
+    "title": "What changed on a phone?",
     "blocks": [
       [
         "Scott and Ryan  /  Dec 4–5",
@@ -126,7 +126,7 @@
       ],
       [
         "Takeaway",
-        "Francis found mobile navigation cluttered. Niamh reported that saves and votes persisted."
+        "Francis lost his place on mobile. Topic links now land at named results; secondary guides stay folded until needed."
       ]
     ],
     "source": "Source: four Canvas replies  /  Changes on the working branch, not a production retest."

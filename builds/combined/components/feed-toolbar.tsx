@@ -149,7 +149,7 @@ export function FeedToolbar({
           return (
             <Link
               key={t.id}
-              href={serializeFeedQuery({ ...query, topic: t.id, preset: "", page: 1 })}
+              href={`${serializeFeedQuery({ ...query, topic: t.id, preset: "", page: 1 })}#results`}
               className="taxonomy-chip"
               aria-current={isCurrent ? "true" : undefined}
             >

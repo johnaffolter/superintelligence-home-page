@@ -75,7 +75,8 @@ export default async function HomePage({
 
       {/* Feed Corpus */}
       <div id="results" tabIndex={-1} className="feed-results-heading">
-        <h2>Research results</h2>
+        <h2>{activeTopicLabel ? `${activeTopicLabel} results` : "Research results"}</h2>
+        <a href="#research-controls" className="research-text-link">Change search or topic ↑</a>
         <p>
           {stories.length > 0
             ? `Showing ${(query.page - 1) * PAGE_SIZE + 1}–${(query.page - 1) * PAGE_SIZE + stories.length} of ${totalMatching} matching stories`
