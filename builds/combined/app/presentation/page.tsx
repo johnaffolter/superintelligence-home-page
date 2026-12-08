@@ -18,6 +18,13 @@ export default async function Presentation({ searchParams }: { searchParams: Pro
       {n > 1 && <Link className="btn-secondary" href={`/presentation?slide=${n - 1}`}>Previous slide</Link>}
       {n < slides.length ? <Link className="btn-primary" href={`/presentation?slide=${n + 1}`}>Next slide →</Link> : <Link href="/presentation" className="btn-secondary">Back to the start</Link>}
     </nav>
+    {(n === 4 || n === slides.length) && <details className="panel-card">
+      <summary>Presenter Q&amp;A: Who selects the articles, and where do the scores come from?</summary>
+      <p><strong>Short answer:</strong> We choose the feeds. The index checks each title and short feed summary against nine superintelligence topics, records the matching words, and groups repeat appearances of the same story. The default feed shows in-scope stories newest first, excluding hard rejections. It is not a list of the highest AI scores.</p>
+      <p><strong>Take one story:</strong> The LessWrong post “Counting Arguments for AI Doom” matched Safety &amp; risk because its summary said “AI Safety.” Its December 7 audit shows 8 points for the forum source type, 7 for a research-analysis update, and 4 for the topic: 19/100 significance. Rigor was 0 because the indexed excerpt had no detected evidence markers, not because the full article was proven weak.</p>
+      <p><strong>Where AI fits:</strong> Significance and rigor are calculated by rules. There is a separate 1–10 assessment: rules can settle it, or a budget-limited model can judge the supplied text. Check the recorded tier and model before attributing a score to AI. An optional Best sort combines that assessment with significance and rigor, minus a hype penalty. Neither votes nor the number of feeds adds points to that composite.</p>
+      <p><Link href="/sources">See the feed list</Link> · <Link href="/stories/340#assessment">Inspect the story</Link> · <a href="/api/stories/340/audit">See its recorded point breakdown</a></p>
+    </details>}
     <p><a href="/team-7-presentation.pdf">Open projector slides (PDF)</a></p>
   </article>;
 }
