@@ -48,7 +48,7 @@ jobs:
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 10
     env:
       DATABASE_URL: postgresql://postgres:disposable_ci_only@localhost:5432/classroom_ci
-      JUDGE: fixtures
+      JUDGE: deterministic
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
