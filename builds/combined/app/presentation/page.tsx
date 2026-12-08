@@ -9,7 +9,7 @@ export default async function Presentation({ searchParams }: { searchParams: Pro
   const n = typeof raw === 'string' && /^[1-8]$/.test(raw) ? Number(raw) : 1;
   return <article aria-labelledby="slide-heading">
     <SlideStage key={n} n={n} />
-    {n === 4 && <nav className="utility-group" aria-label="Demonstrate the reader workflow"><Link href="/?topic=interpretability#results">Browse a topic</Link><Link href="/stories/340#assessment">Inspect story 340</Link><a href="/api/stories/340/audit">Read the score breakdown</a></nav>}
+    {n === 4 && <aside aria-label="30-second demo cue"><a className="btn-primary" href="/stories/340#assessment" target="_blank" rel="noreferrer">Open story 340 in a new tab</a><p>Pre-open the assessment. Show the matched phrase, point to the original source, then return by 3:00. If the page stalls, use the diagram above.</p></aside>}
     {n === 7 && <p><Link href="/reviewers?track=operator#practice">Try a moderation decision in the fictional sandbox →</Link> No admin pass or live edits.</p>}
     <nav aria-label="Slide navigation" className="utility-group">
       {n > 1 && <Link className="btn-secondary" href={`/presentation?slide=${n - 1}`}>Previous slide</Link>}
