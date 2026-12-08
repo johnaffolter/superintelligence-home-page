@@ -7,12 +7,7 @@ import { listStories } from "@/lib/stories";
 // Machine-readable JSON twin of the filtered Superintelligence feed (REQ-C08).
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
-  const rawParams: Record<string, string> = {};
-  for (const [k, v] of url.searchParams.entries()) {
-    rawParams[k] = v;
-  }
-
-  const query = parseFeedQuery(rawParams);
+  const query = parseFeedQuery(url.searchParams);
   const user = await getCurrentUser().catch(() => null);
   const data = await listStories(query, user?.id).catch((error: unknown) => {
     if (error instanceof PublicFeedBusyError) return null;

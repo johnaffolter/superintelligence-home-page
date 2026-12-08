@@ -203,6 +203,15 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
     await sql.end();
   });
 
+  it("reserves at most one remaining slot per actor and action", async () => {
+    const { reserveUsage } = await import("../../lib/usage-reservations.ts");
+    for (const action of ["auth_signup", "save", "vote"]) {
+      const opts = { actor: "quota-fixture", action, dayLimit: 10, windowLimit: 1, windowMs: 60_000 };
+      const attempts = await Promise.all(Array.from({ length: 5 }, () => reserveUsage(opts)));
+      assert.equal(attempts.filter((r) => r.allowed).length, 1, action);
+    }
+  });
+
   it("registers with only credentials and writes no email or email domain", async () => {
     const ipHash = "credential-only-fixture";
     const result = await registerUser({ username: "credential_fixture", password: "FixturePassword123!", ipHash });
@@ -461,6 +470,7 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
     const second = withPublicFeedRead(() => held.promise);
     try {
       await assert.rejects(() => listStories(parseFeedQuery({ q: "held" })), PublicFeedBusyError);
+      await assert.rejects(() => listStories(parseFeedQuery({ q: "held" }), "1"), PublicFeedBusyError);
       const [accountQuery] = await sql`SELECT 1 AS available`;
       assert.equal(accountQuery.available, 1);
     } finally {
@@ -468,6 +478,37 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
       await Promise.all([first, second]);
     }
     assert.ok((await listStories(parseFeedQuery({}))).stories.length > 0);
+  });
+
+  it("keeps unjudged entries below equally evidenced judged entries and pages saves without truncating exports", async () => {
+    const [owner] = await sql`INSERT INTO ${S()}.users (username, password_hash) VALUES ('paging_fixture', 'unused') RETURNING id`;
+    const items = await sql`INSERT INTO ${S()}.stories (title, url, published_at, in_scope, ai_score)
+      SELECT 'pagingfixture ' || n, 'https://sample.test/page/' || n, now(), true, CASE WHEN n=1 THEN 7 ELSE NULL END
+      FROM generate_series(1, 32) n RETURNING id, ai_score`;
+    await sql`INSERT INTO ${S()}.saves (user_id, story_id) SELECT ${owner.id}, id FROM ${S()}.stories WHERE title LIKE 'pagingfixture %'`;
+    const feed = await listStories(parseFeedQuery({ q: 'pagingfixture', sort: 'best' }), String(owner.id));
+    assert.equal(feed.stories[0].id, String(items.find(row => row.ai_score !== null)!.id));
+    assert.ok(feed.stories.every(story => story.saved));
+    const first = await listSavedStories(owner.id, 1), next = await listSavedStories(owner.id, 2);
+    assert.equal(first.length, 31);
+    assert.equal(next.length, 2);
+    assert.equal(first[30].id, next[0].id);
+    assert.equal((await listSavedStories(owner.id)).length, 32);
+  });
+
+  it("records a signup policy refusal once without counting it as a new account", async () => {
+    const { hashIp, getSignupVelocity } = await import('../../lib/usage.ts');
+    const { POST } = await import('../../app/api/auth/signup/route.ts');
+    const ip = '192.0.2.19', ipHash = hashIp(ip);
+    await sql`INSERT INTO ${S()}.signup_events (ip_hash, outcome) SELECT ${ipHash}, 'created' FROM generate_series(1,3)`;
+    const response = await POST(new Request('https://sample.test/api/auth/signup', { method: 'POST', headers: {
+      origin: 'https://sample.test', accept: 'application/json', 'content-type': 'application/json', 'x-real-ip': ip,
+    }, body: JSON.stringify({ username: 'denied_fixture', password: 'FixturePassword123!' }) }));
+    assert.equal(response.status, 429);
+    const refusals = await sql`SELECT reason FROM ${S()}.signup_events WHERE ip_hash=${ipHash} AND outcome='throttled'`;
+    assert.equal(refusals.length, 1);
+    assert.match(refusals[0].reason, /Hourly/);
+    assert.equal((await getSignupVelocity(ipHash)).ipLastHour, 3);
   });
 
   it("AT-13, AT-C3 & AT-C4: filters strictly by Alignment and serves Brief, Review Ledger, Atom & OPML", async () => {
@@ -489,6 +530,10 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
 
     const atom = await buildAtomFeedXml("https://example.org", "alignment");
     assert.ok(atom.includes('<feed xmlns="http://www.w3.org/2005/Atom">'));
+    assert.match(atom, /<author><name>Superintelligence Research Index<\/name><\/author>/);
+    const xml = await buildAtomFeedXml("https://example.org", parseFeedQuery({ q: "A\u0001&𐀀" }));
+    assert.match(xml, /A&amp;𐀀/);
+    assert.ok(!xml.includes("\u0001"));
 
     const opml = await buildSourcesOpmlXml();
     assert.ok(opml.includes('<opml version="2.0">'));

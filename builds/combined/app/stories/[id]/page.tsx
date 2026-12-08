@@ -57,7 +57,7 @@ export default async function StoryProvenancePage({
     <>
       <p className="provenance-back-row">
         <Link href={feedReturn} className="mono-kicker no-underline">
-          ← Return to {feedReturn === "/saved" ? "saved stories" : "research feed"}
+          ← Return to {feedReturn.startsWith("/saved") ? "saved stories" : "research feed"}
         </Link>
       </p>
 

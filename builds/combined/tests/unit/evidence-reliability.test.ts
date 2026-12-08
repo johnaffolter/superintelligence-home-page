@@ -5,6 +5,13 @@ import { tagText } from "../../lib/ontology.ts";
 import { detectFormalProof, evaluatePaperRigor } from "../../lib/paper-rigor.ts";
 
 describe("Evidence reliability safeguards", () => {
+  it("ignores URL-only reporting markers and bounds raw input before normalization", () => {
+    const input = { title: "Research notes", summary: "A discussion.", sourceKinds: ["news" as const] };
+    assert.deepEqual(evaluatePaperRigor({ ...input, url: "https://example.org/study/caveats/forecast" }), evaluatePaperRigor(input));
+    const padded = " ".repeat(6000);
+    assert.deepEqual(evaluatePaperRigor({ ...input, summary: padded + "This study reports caveats." }), evaluatePaperRigor({ ...input, summary: padded }));
+  });
+
   it("does not reward multiple feed entries or invent a judge score", () => {
     const input = { title: "AI safety evaluation", summary: "We evaluate frontier models.", sourceKinds: ["papers" as const] };
     assert.equal(analyzeStory({ ...input, sourceCount: 1 }).significanceScore, analyzeStory({ ...input, sourceCount: 3 }).significanceScore);

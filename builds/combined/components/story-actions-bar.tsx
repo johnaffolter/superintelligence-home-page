@@ -20,7 +20,12 @@ interface StoryActionsBarProps {
  * - Intercepts clicks in JS for instant (<16ms) optimistic Vote/Save updates with zero scroll loss.
  * - Surfaces a calm slotted inline sign-in prompt on 401 instead of forcing an abrupt redirect.
  */
-export function StoryActionsBar({
+export function StoryActionsBar(props: StoryActionsBarProps) {
+  const snapshot = [props.storyId, props.signedIn, props.initialVotes, props.initialVoted, props.initialSaved].join(":");
+  return <StoryActionControls key={snapshot} {...props} />;
+}
+
+function StoryActionControls({
   storyId,
   returnTo,
   initialVotes,
@@ -35,7 +40,7 @@ export function StoryActionsBar({
   const [pendingKind, setPendingKind] = useState<"vote" | "save" | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "auth" | "error" | "success"; message: string } | null>(null);
   const router = useRouter();
-  const onSavedPage = returnTo === "/saved";
+  const onSavedPage = returnTo.split("?")[0] === "/saved";
   const saveIntent = saved ? "remove" : "add";
   const storyPath = returnTo.startsWith("/stories/")
     ? returnTo
@@ -81,6 +86,7 @@ export function StoryActionsBar({
 
       if (typeof data.voted === "boolean") setVoted(data.voted);
       if (typeof data.votes === "number") setVotes(data.votes);
+      router.refresh();
     } catch {
       setVoted(prevVoted);
       setVotes(prevVotes);

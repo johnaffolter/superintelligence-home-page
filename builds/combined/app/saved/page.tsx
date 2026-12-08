@@ -3,19 +3,27 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { StoryCard } from "@/components/story-card";
 import { getCurrentUser } from "@/lib/auth";
-import { listSavedStories } from "@/lib/stories";
+import { FeedPageSchema, MAX_FEED_PAGE } from "@/lib/schemas";
+import { listSavedStories, PAGE_SIZE } from "@/lib/stories";
 
 export const metadata: Metadata = {
   title: "Saved Stories",
 };
 
-export default async function SavedStoriesPage() {
+const savedHref = (page: number) => page === 1 ? "/saved" : `/saved?page=${page}`;
+
+export default async function SavedStoriesPage({ searchParams }: { searchParams: Promise<{ page?: string | string[] }> }) {
+  const raw = (await searchParams).page;
+  const page = FeedPageSchema.parse(Array.isArray(raw) ? raw[0] : raw);
   const user = await getCurrentUser();
   if (!user) {
-    redirect("/signin?returnTo=/saved");
+    redirect(page === 1 ? "/signin?returnTo=/saved" : `/signin?returnTo=${encodeURIComponent(savedHref(page))}`);
   }
 
-  const stories = await listSavedStories(user.id);
+  const rows = await listSavedStories(user.id, page);
+  const stories = rows.slice(0, PAGE_SIZE);
+  const hasMore = page < MAX_FEED_PAGE && rows.length > PAGE_SIZE;
+  if (page > 1 && !stories.length) redirect(savedHref(1));
 
   return (
     <>
@@ -23,7 +31,7 @@ export default async function SavedStoriesPage() {
         <div>
           <h1 id="saved-heading" className="feed-heading" tabIndex={-1}>Saved stories</h1>
           <p className="feed-subtitle" role="status">
-            {stories.length === 1 ? "1 story" : `${stories.length} stories`} in your private reading list.
+            {stories.length === 1 ? "1 story" : `${stories.length} stories`} {page > 1 || hasMore ? `on page ${page} of` : "in"} your private reading list.
           </p>
           {stories.length > 0 && <p className="field-hint">Open a title to keep reading, or choose Remove from Saved to take it off this list. Removing a story doesn&apos;t change your vote.</p>}
         </div>
@@ -50,10 +58,14 @@ export default async function SavedStoriesPage() {
       ) : (
         <div className="story-list">
           {stories.map((story) => (
-            <StoryCard key={story.id} story={story} returnTo="/saved" signedIn />
+            <StoryCard key={story.id} story={story} returnTo={savedHref(page)} signedIn />
           ))}
         </div>
       )}
+      {(page > 1 || hasMore) && <nav className="pager" aria-label="Saved stories pagination">
+        {page > 1 && <Link href={savedHref(page - 1)}>Previous page</Link>}
+        {hasMore && <Link href={savedHref(page + 1)}>Next page</Link>}
+      </nav>}
     </>
   );
 }

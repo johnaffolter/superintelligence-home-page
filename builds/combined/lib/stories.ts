@@ -8,6 +8,9 @@ import { expandSearchToTopicIds, ROOT_TOPICS, TOPIC_LABEL_BY_ID } from "./ontolo
 import { evaluatePaperRigor } from "./paper-rigor";
 import {
   BriefSpecSchema,
+  FeedPageSchema,
+  MAX_FEED_PAGE,
+  PaperRigorSummarySchema,
   parseFeedQuery,
   ROOT_TOPIC_IDS,
   serializeAtomFeedQuery,
@@ -210,18 +213,19 @@ function hydrateStory(r: RawStoryRow): StoryView {
       return (ROOT_ORDER.get(a.id) ?? 99) - (ROOT_ORDER.get(b.id) ?? 99);
     });
 
-  const paperRigor = evaluatePaperRigor({
+  const snapshot = PaperRigorSummarySchema.safeParse(parseJsonColumn(r.paper_rigor, {}));
+  const paperRigor = snapshot.success ? snapshot.data : evaluatePaperRigor({
     title: r.title,
     summary: r.summary,
     url: r.url,
-    sourceKinds: sources.map((s) => s.kind),
+    sourceKinds: sources.slice(0, 1).map((s) => s.kind),
   });
 
   const storedWhy = parseJsonColumn<WhyFactor[]>(r.why_breakdown, []);
   const coverageBonus = storedWhy.filter((factor) => factor.factor === "Cross-source coverage").reduce((sum, factor) => sum + factor.points, 0);
   const significanceScore = Math.max(0, Number(r.significance_score ?? 0) - coverageBonus);
-  const rigorScore = Number(r.rigor_score || paperRigor.rigorScore || 0);
-  const hypeScore = Number(r.hype_score || paperRigor.hypeScore || 0);
+  const rigorScore = Number(r.rigor_score ?? paperRigor.rigorScore);
+  const hypeScore = Number(r.hype_score ?? paperRigor.hypeScore);
   const aiScore = r.ai_score === null || r.ai_score === undefined ? null : Number(r.ai_score);
 
   return {
@@ -343,9 +347,7 @@ export type TopicCount = {
 const sharedSql = sql;
 
 export async function listStories(query: FeedQuery, userId?: string) {
-  if (!userId) return withPublicFeedRead((tx) => queryStories(query, null, tx));
-  await ensureSchema();
-  return queryStories(query, userId, sharedSql);
+  return withPublicFeedRead((tx) => queryStories(query, userId ?? null, tx));
 }
 
 async function queryStories(query: FeedQuery, userId: string | null, sql: QuerySql) {
@@ -454,7 +456,7 @@ async function queryStories(query: FeedQuery, userId: string | null, sql: QueryS
     : sql``;
 
   const compositeBestExpr = sql`(
-    COALESCE(GREATEST(0, LEAST(44, ((s.ai_score - 4.0) / 6.0) * 44.0)), 0)
+    CASE WHEN s.ai_score IS NULL THEN 0 ELSE GREATEST(0, LEAST(44, ((s.ai_score - 4.0) / 6.0) * 44.0)) END
     + (GREATEST(0, s.significance_score - COALESCE((SELECT sum((f->>'points')::numeric) FROM jsonb_array_elements(s.why_breakdown) f WHERE f->>'factor' = 'Cross-source coverage'), 0)) * 0.32)
     + (s.rigor_score::numeric * 0.14)
     - CASE WHEN s.hype_score >= 30 THEN ((s.hype_score - 25)::numeric / 75.0) * 18.0 ELSE 0 END
@@ -531,7 +533,7 @@ async function queryStories(query: FeedQuery, userId: string | null, sql: QueryS
 
   return {
     stories: rows.slice(0, PAGE_SIZE).map(hydrateStory),
-    hasMore: rows.length > PAGE_SIZE,
+    hasMore: page < MAX_FEED_PAGE && rows.length > PAGE_SIZE,
     totalMatching: Number(countRows[0]?.n ?? 0),
     topicCounts: corpusMeta.topicCounts,
     activeSourceCount: corpusMeta.activeSourceCount,
@@ -551,14 +553,15 @@ export async function getStoryById(storyId: string, userId?: string): Promise<St
   return rows.length > 0 ? hydrateStory(rows[0]) : null;
 }
 
-export async function listSavedStories(userId: string): Promise<StoryView[]> {
+export async function listSavedStories(userId: string, page?: number): Promise<StoryView[]> {
   await ensureSchema();
   const rows = await sql<RawStoryRow[]>`
     SELECT ${selectStoryColumns(userId)}
     FROM ${S()}.saves mine
     JOIN ${S()}.stories s ON s.id = mine.story_id
     WHERE mine.user_id = ${userId}
-    ORDER BY mine.created_at DESC
+    ORDER BY mine.created_at DESC, mine.story_id DESC
+    ${page === undefined ? sql`` : sql`LIMIT ${PAGE_SIZE + 1} OFFSET ${(FeedPageSchema.parse(page) - 1) * PAGE_SIZE}`}
   `;
   return rows.map(hydrateStory);
 }
@@ -929,6 +932,7 @@ export async function getReviewLedger(filters: { q?: string; source?: string; st
 
 function escapeXml(s: string): string {
   return s
+    .replace(/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, "")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
@@ -961,6 +965,7 @@ export async function buildAtomFeedXml(baseUrl: string, input: FeedQuery | strin
         "  <entry>",
         `    <id>urn:si-homepage:story:${escapeXml(s.id)}</id>`,
         `    <title>${escapeXml(s.title)}</title>`,
+        ...(s.authors.trim() ? [`    <author><name>${escapeXml(s.authors.trim())}</name></author>`] : []),
         `    <link href="${escapeXml(s.url)}" rel="alternate" />`,
         `    <updated>${s.publishedAt.toISOString()}</updated>`,
         `    <summary>${escapeXml(summaryLine.trim())}</summary>`,
@@ -973,6 +978,7 @@ export async function buildAtomFeedXml(baseUrl: string, input: FeedQuery | strin
   return [
     '<?xml version="1.0" encoding="utf-8"?>',
     '<feed xmlns="http://www.w3.org/2005/Atom">',
+    '  <author><name>Superintelligence Research Index</name></author>',
     `  <id>${escapeXml(selfHref)}</id>`,
     `  <title>${escapeXml(feedTitle)}</title>`,
     `  <updated>${updated}</updated>`,
