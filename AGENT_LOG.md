@@ -24,26 +24,6 @@ Add a new entry at the top of the Entries section within a day of the session. C
 
 ## Entries
 
-### 2026-12-08 · John · Build: John / v0 (retrospective; session date unverified)
-
-**What the agent got wrong:** I don’t see a link to the new site.
-
-**How I caught it:** I’m looking at it
-
-**What I did about it:** Can you add it to the readme?
-
-**Related:** `0b2cb7a` added the Combined preview link on 2026-11-28 (fix date, not a verified observation date).
-
-### 2026-12-08 · John · Build: John / v0 (retrospective; session date unverified)
-
-**What the agent got wrong:** you have a ton of respobsiveness and boundarie issues in the code and layouts
-
-**How I caught it:**
-
-**What I did about it:**
-
-**Related:**
-
 ### 2026-11-22 · John · Build: john / v0
 
 **What the agent got wrong:**  It was not considering each of the spec types and had openspec and speckit formatting
