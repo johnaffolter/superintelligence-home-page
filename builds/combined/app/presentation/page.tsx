@@ -1,20 +1,16 @@
 import Link from "next/link";
 import slides from "./slides.json";
+import { SlideStage } from "./stage";
 
 export const metadata = { title: "Team 7 · Project presentation", description: "Eight slides on the research index, its evidence and the people who tested it." };
 
 export default async function Presentation({ searchParams }: { searchParams: Promise<{ slide?: string }> }) {
   const raw = (await searchParams).slide;
   const n = typeof raw === 'string' && /^[1-8]$/.test(raw) ? Number(raw) : 1;
-  const slide = slides[n - 1];
-  return <article className="panel-card" aria-labelledby="slide-heading">
-    <p className="eyebrow-label">Team 7 · Slide {n} of {slides.length} · {slide.section}</p>
-    <h1 id="slide-heading" className="provenance-headline">{slide.title}</h1>
-    <p className="research-dispatch-meta">{slide.speaker}</p>
-    {slide.blocks.map(([label, body]) => <section key={label}><h2 className="slot-subcard-title">{label}</h2><p className="story-summary">{body}</p></section>)}
+  return <article aria-labelledby="slide-heading">
+    <SlideStage key={n} n={n} />
     {n === 4 && <nav className="utility-group" aria-label="Demonstrate the reader workflow"><Link href="/?topic=interpretability#results">Browse a topic</Link><Link href="/stories/340#assessment">Inspect story 340</Link><a href="/api/stories/340/audit">Read the score breakdown</a></nav>}
     {n === 7 && <p><Link href="/reviewers?track=operator#practice">Try a moderation decision in the fictional sandbox →</Link> No admin pass or live edits.</p>}
-    <p>{slide.source}</p>
     <nav aria-label="Slide navigation" className="utility-group">
       {n > 1 && <Link className="btn-secondary" href={`/presentation?slide=${n - 1}`}>Previous slide</Link>}
       {n < slides.length ? <Link className="btn-primary" href={`/presentation?slide=${n + 1}`}>Next slide →</Link> : <Link href="/presentation" className="btn-secondary">Back to the start</Link>}
