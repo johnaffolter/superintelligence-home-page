@@ -34,18 +34,18 @@ export function ResearchFrontDoor({ story, signedIn }: { story?: FeaturedStory; 
               <a href={story.url} target="_blank" rel="noopener noreferrer" className="research-text-link">{domainOf(story.url) === "news.google.com" ? "Open Google News link" : "Open source"} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span></a>
             </> : <Link href="/review" prefetch={false} className="research-text-link">See how stories are assessed <span aria-hidden="true">→</span></Link>}
           </div>
-          <dl className="research-dispatch-note">
+          {story && <p className="research-dispatch-meta">Shown because it is newest, not because it scored highest or reports a new finding.</p>}
+          <details className="research-paths-more"><summary>Why this item is here</summary><dl className="research-dispatch-note">
             <dt>{story ? "What the index recorded" : "Method and limits"}</dt>
             <dd>{recordedReason || (story ? "No assessment or scope explanation was recorded for this item." : "Topic matches and assessment scores help you navigate the research. They don’t establish whether a claim is true.")}</dd>
             {recordedReason && <dd className="research-dispatch-meta">An indexing judgment, not independent verification.</dd>}
-          </dl>
+          </dl></details>
         </article>
       </section>
-      <nav id="research-paths" tabIndex={-1} className="research-paths" aria-labelledby="research-paths-title">
-        <h2 id="research-paths-title">Find a starting point</h2>
-        <ResearchPathList guides={FIRST_VISIT_GUIDES} signedIn={signedIn} />
+      <nav id="research-paths" tabIndex={-1} className="research-paths" aria-label="Reader guides">
         <details className="research-paths-more">
-          <summary>More ways to use the index</summary>
+          <summary>Reader guides: choose a starting point</summary>
+          <ResearchPathList guides={FIRST_VISIT_GUIDES} signedIn={signedIn} />
           <ResearchPathList guides={MORE_RESEARCH_GUIDES} signedIn={signedIn} />
         </details>
       </nav>
