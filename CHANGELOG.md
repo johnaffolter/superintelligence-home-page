@@ -10,6 +10,7 @@ made the change. The contract also keeps its own version history in
 
 | Date | Person | Change | Commit(s) |
 |------|--------|--------|-----------|
+| 2026-12-08 | Matt and John (with Claude Code) | Contract v2.0: recorded the combined build (`builds/combined/`) as the final version, replacing "pick one base and move over up to two features". Reason: each build had a strength the other lacked (Build A's key phrases, Build B's topic filters and explainable scores). The decision was made Nov 23; this records it. | `e2d7c99` |
 | 2026-11-18 | Matt (with Claude Code) | Added Build A's live site link (https://superintelligence-home-page.vercel.app) to the README and a new `builds/matt/README.md`. | `5498bd2` |
 | 2026-11-14 | Matt (with Claude Code) | Build A User Story 2 (tasks T028–T035): sign up, sign in, sign out, stay signed in for 30 days. All 23 acceptance tests pass (AT-01 to AT-09, AT-15). | `11e1a08` |
 | 2026-11-14 | Matt (with Claude Code) | Build A's arXiv source narrowed to paper titles with core superintelligence phrases, after a real fetch showed off-topic papers matching "alignment" or "scaling laws" in other senses. | `0f1ef7e` |
