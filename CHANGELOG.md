@@ -10,6 +10,9 @@ made the change. The contract also keeps its own version history in
 
 | Date | Person | Change | Commit(s) |
 |------|--------|--------|-----------|
+| 2026-12-08 | John / v0 | Combined branch: clarified the research-note label after readers questioned why discussions were categorized as research. The assessment shows the index’s explanation and states that the label does not establish a research finding. | `2156162` |
+| 2026-12-08 | John / v0 | Combined branch: simplified mobile navigation by collapsing reader guides and taking readers to named results. The homepage explains that the featured item is the newest, not necessarily the highest-scoring. | `e1f2125` |
+| 2026-12-04 | John / v0 | Combined branch, team QA: fixed removal from Saved so the reading list updates without a manual reload. Repeating a removal no longer saves the story again. | `287f7c7` |
 | 2026-12-03 | John / v0 | Class release candidate: pagination returns to results; one-week passes unlock fictional moderation only. | `943e2f1` |
 | 2026-12-03 | Combined integration | Preserved GitHub main’s unrelated files while integrating John’s Combined tree and the desktop header fix from Matt’s shared branch. | `0bb1b89`, `3832318` → `93ef1a1`, `49274e2` |
 | 2026-12-03 | John / v0 | Combined research journey: clarified story provenance, reviewer guides, weekly brief and missing-source-excerpt handling. | `5eca945`, `82d90a5`, `10ecbac`, `190682d` |
