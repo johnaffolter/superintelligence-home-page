@@ -1,0 +1,154 @@
+[
+  {
+    "section": "THE READER’S QUESTION",
+    "speaker": "Matt  /  0:00–0:40",
+    "title": "Why is this story in the feed?",
+    "blocks": [
+      [
+        "The reader’s task",
+        "The index shows why an article was selected. The original source tells us what its author actually claimed."
+      ]
+    ],
+    "source": "John Affolter and Matt Baxter  /  December 9, 2026"
+  },
+  {
+    "section": "THE CONTRACT",
+    "speaker": "Matt  /  0:40–1:30",
+    "title": "We changed what counted as a match.",
+    "blocks": [
+      [
+        "Before",
+        "The builds could interpret “about superintelligence” differently."
+      ],
+      [
+        "After peer review",
+        "Both builds use the same fixed phrases. Three classmates judge relevance without seeing the build names."
+      ],
+      [
+        "Takeaway",
+        "A broader feed should not win just because it includes more stories."
+      ]
+    ],
+    "source": "Contract §8  /  v1.2  /  November 13, 2026"
+  },
+  {
+    "section": "HOW WE WORKED",
+    "speaker": "Matt  /  1:30–2:30",
+    "title": "One spec. Two different trade-offs.",
+    "blocks": [
+      [
+        "Matt  /  Claude Code",
+        "Build A’s narrower feed stayed closer to the topic. Readers could not filter by topic."
+      ],
+      [
+        "John  /  v0",
+        "Build B made filtering and scoring easier to inspect, but general AI stories slipped through."
+      ],
+      [
+        "Takeaway",
+        "Why show Combined? A reader can filter the feed and inspect why a story matched."
+      ]
+    ],
+    "source": "Source: Matt’s forwarded Claude scorecard and the December 2 midpoint handoff"
+  },
+  {
+    "section": "LIVE DEMO",
+    "speaker": "John  /  2:30–4:20",
+    "title": "Follow one story back to its source.",
+    "blocks": [
+      [
+        "Index",
+        "Find “Counting Arguments for AI Doom.”"
+      ],
+      [
+        "Assessment",
+        "Read why the story matched. A score sorts stories; it does not verify them."
+      ],
+      [
+        "Original source",
+        "Open LessWrong. Is this a new result or a summary of a discussion?"
+      ]
+    ],
+    "source": "Story 340  /  Recorded homepage card, not a live view"
+  },
+  {
+    "section": "AGENT OVERSIGHT",
+    "speaker": "John  /  4:20–5:30",
+    "title": "The agent wrote the wrong brief.",
+    "blocks": [
+      [
+        "Mistake",
+        "The first spec described general AI news. The project called for research on superintelligence."
+      ],
+      [
+        "How Matt caught it",
+        "Matt read the draft against the project goal. He asked the agent to rewrite the spec and constitution."
+      ],
+      [
+        "Takeaway",
+        "Evidence of detection: Matt’s November 6 log. Evidence of the revision: commit d4c0386."
+      ]
+    ],
+    "source": "Matt’s human agent log  /  November 6  /  REQ-003  /  d4c0386"
+  },
+  {
+    "section": "RISK & GOVERNANCE",
+    "speaker": "John  /  5:30–6:25",
+    "title": "A topic match can still mislead.",
+    "blocks": [
+      [
+        "Risk R5  /  editorial decisions",
+        "An article can mention a topic without advancing it. A relevant article using different words can be missed."
+      ],
+      [
+        "What the reader gets",
+        "The assessment explains why a story matched and links to its source. A match is not proof."
+      ],
+      [
+        "Takeaway",
+        "Remaining check: both partners spot-check 20 live stories. Completion is not established here."
+      ]
+    ],
+    "source": "Spec: Risks & Governance, R5  /  REQ-005"
+  },
+  {
+    "section": "CLASSMATE TESTING",
+    "speaker": "Matt  /  6:25–7:10",
+    "title": "The score made sense. The label didn’t.",
+    "blocks": [
+      [
+        "Scott and Ryan  /  Dec 4–5",
+        "Both could follow the score and find the original. Neither could tell why a discussion post counted as research analysis."
+      ],
+      [
+        "Changed in the app",
+        "The assessment now names the category and explains the rule. For discussion posts, it says when no more specific type matched."
+      ],
+      [
+        "Takeaway",
+        "Francis found mobile navigation cluttered. Niamh reported that saves and votes persisted."
+      ]
+    ],
+    "source": "Source: four Canvas replies  /  Changes on the working branch, not a production retest."
+  },
+  {
+    "section": "NEXT TWO WEEKS",
+    "speaker": "Matt + John  /  7:10–8:00",
+    "title": "Two tests we would run next",
+    "blocks": [
+      [
+        "Week one  /  Matt",
+        "Give three readers 20 stories from each feed without naming the build. Record where their judgments differ."
+      ],
+      [
+        "Week two  /  John",
+        "Test a clearer category explanation and mobile entry page. Ask a new reader why a discussion post was included."
+      ],
+      [
+        "Takeaway",
+        "Success means a reader can explain why a story belongs and what its source does not prove."
+      ]
+    ],
+    "source": "Proposed work  /  Stop at 8:00  /  About three minutes for questions"
+  }
+]

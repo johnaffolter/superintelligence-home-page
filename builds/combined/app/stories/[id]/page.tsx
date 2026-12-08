@@ -57,7 +57,7 @@ export default async function StoryProvenancePage({
     <>
       <p className="provenance-back-row">
         <Link href={feedReturn} className="mono-kicker no-underline">
-          ← Return to {feedReturn === "/saved" ? "saved stories" : "research feed"}
+          ← Return to {feedReturn.startsWith("/saved") ? "saved stories" : "research feed"}
         </Link>
       </p>
 
@@ -89,6 +89,8 @@ export default async function StoryProvenancePage({
           <dl className="story-assessment-summary">
             <dt>Why it matched</dt>
             <dd>{matchedTopics.length > 0 ? <>{matchedTopics.slice(0, 2).map((topic) => `${topic.label} (“${topic.matched[0]}”)`).join("; ")}. These are phrase matches, not findings.</> : (story.scopeReason || "No scope explanation recorded.")}</dd>
+            <dt>Why this category?</dt>
+            <dd><strong>{story.paperRigor.paperKind.label}</strong> (current index rules). {story.paperRigor.paperKind.why}</dd>
             <dt>How it ranked</dt>
             <dd>{!indexedSummary ? "This record has no summary to assess. Any stored ranking signals are based on limited information." : <>The index assigned <strong>{story.significanceScore}/100 for significance</strong> based on signals such as topic and update type. This helps sort stories; it does not rate how likely the claim is to be true.</>}</dd>
             <dt>What wasn&apos;t verified</dt>

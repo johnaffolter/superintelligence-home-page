@@ -42,6 +42,7 @@ export function PageGuide() {
             </div>
           </section>
         ) : null}
+        <p><Link href="/presentation" onClick={closeForNavigation}>View the eight-slide project presentation →</Link></p>
         <h3 className="page-guide-path-heading">What brought you here?</h3>
         <ul className="page-guide-paths">
           {PERSONA_GUIDES.map((path) => (

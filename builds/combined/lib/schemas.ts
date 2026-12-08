@@ -62,6 +62,9 @@ export const EVIDENCE_FILTERS = [
 export type EvidenceFilter = (typeof EVIDENCE_FILTERS)[number];
 export const EvidenceFilterSchema = z.enum(EVIDENCE_FILTERS);
 
+export const MAX_FEED_PAGE = 500;
+export const FeedPageSchema = z.coerce.number().int().min(1).max(MAX_FEED_PAGE).catch(1);
+
 export const FeedQuerySchema = z.object({
   topic: z.string().trim().max(64).catch(""),
   q: z.string().trim().max(120).catch(""),
@@ -70,7 +73,7 @@ export const FeedQuerySchema = z.object({
   curation: CurationModeSchema.catch("all"),
   evidence: EvidenceFilterSchema.catch("all"),
   preset: z.string().trim().max(40).catch(""),
-  page: z.coerce.number().int().min(1).max(500).catch(1),
+  page: FeedPageSchema,
 });
 
 export type FeedQuery = z.infer<typeof FeedQuerySchema>;
@@ -121,10 +124,10 @@ export const FEED_PRESETS: FeedPreset[] = [
   },
 ];
 
-export function parseFeedQuery(raw: Record<string, string | string[] | undefined>): FeedQuery {
-  const flat: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(raw)) {
-    flat[k] = Array.isArray(v) ? v[0] : v;
+export function parseFeedQuery(raw: Record<string, string | string[] | undefined> | URLSearchParams): FeedQuery {
+  const flat: Record<string, unknown> = Object.create(null);
+  for (const [k, v] of raw instanceof URLSearchParams ? raw.entries() : Object.entries(raw)) {
+    if (!Object.hasOwn(flat, k)) flat[k] = Array.isArray(v) ? v[0] : v;
   }
   const parsed = FeedQuerySchema.parse(flat);
   if (parsed.preset) {

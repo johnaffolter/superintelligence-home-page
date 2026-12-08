@@ -44,9 +44,12 @@ export async function POST(request: Request): Promise<Response> {
     return fail("invalid", "Could not create the account. Please try again.", 400, returnTo);
   }
 
-  const result = await registerUser({ username, password, ipHash, email: payload.get("email") });
+  const result = await registerUser({ username, password, ipHash });
   if (!result.ok) {
-    if ("decision" in result) return fail(result.code, result.message, 429, returnTo);
+    if ("decision" in result) {
+      await recordSignupEvent({ ipHash, outcome: result.decision.outcome, reason: result.decision.reason });
+      return fail(result.code, result.message, 429, returnTo);
+    }
     await recordSignupEvent({ ipHash, outcome: "rejected", reason: result.code });
     return fail(result.code, result.message, result.code === "taken" ? 409 : 400, returnTo);
   }

@@ -33,7 +33,7 @@ export async function reserveUsage(opts: {
 }): Promise<{ allowed: boolean; day: number; window: number }> {
   const { db, events } = await reservationDb();
   return db.transaction(async (tx) => {
-    await tx.select({ locked: expr`pg_advisory_xact_lock(hashtextextended(${`usage:${resolveSchemaName()}:${opts.action}:${opts.actor}`}, 0))` });
+    await tx.execute(expr`SELECT pg_advisory_xact_lock(hashtextextended(${`usage:${resolveSchemaName()}:${opts.action}:${opts.actor}`}, 0))`);
     const [counts] = await tx.select({
       day: expr<number>`count(*)::int`,
       window: expr<number>`count(*) filter (where ${events.createdAt} > now() - ${opts.windowMs} * interval '1 millisecond')::int`,

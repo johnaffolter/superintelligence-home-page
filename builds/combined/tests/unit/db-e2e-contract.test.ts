@@ -18,10 +18,11 @@ for (const candidate of [
 process.env.DB_SCHEMA = `si_combined_test_${process.pid}_${Date.now()}`;
 process.env.JUDGE = "fixtures";
 
-const { ensureSchema, S, sql } = await import("../../lib/db.ts");
+const { ensureSchema, PublicFeedBusyError, S, sql, withPublicFeedRead } = await import("../../lib/db.ts");
 const { hashSessionToken, registerUser, verifyCredentials } = await import("../../lib/auth.ts");
 const { fetchAllSources, seedDefaultSources } = await import("../../lib/ingest.ts");
-const { toggleUserInteraction } = await import("../../lib/interactions.ts");
+const { setUserInteraction } = await import("../../lib/interactions.ts");
+const { readInteractionRequest } = await import("../../lib/interaction-request.ts");
 const { parseFeedQuery } = await import("../../lib/schemas.ts");
 const {
   buildAtomFeedXml,
@@ -200,6 +201,15 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
   after(async () => {
     await sql`DROP SCHEMA IF EXISTS ${S()} CASCADE`;
     await sql.end();
+  });
+
+  it("reserves at most one remaining slot per actor and action", async () => {
+    const { reserveUsage } = await import("../../lib/usage-reservations.ts");
+    for (const action of ["auth_signup", "save", "vote"]) {
+      const opts = { actor: "quota-fixture", action, dayLimit: 10, windowLimit: 1, windowMs: 60_000 };
+      const attempts = await Promise.all(Array.from({ length: 5 }, () => reserveUsage(opts)));
+      assert.equal(attempts.filter((r) => r.allowed).length, 1, action);
+    }
   });
 
   it("registers with only credentials and writes no email or email domain", async () => {
@@ -407,11 +417,15 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
     const story2 = feed.stories[1];
 
     // Alice votes and saves story1; Bob saves story2
-    const v1 = await toggleUserInteraction({ kind: "vote", sessionUserId: aliceId, storyId: story1.id });
-    assert.equal(v1.ok && v1.active, true);
+    const vote = { kind: "vote", sessionUserId: aliceId, storyId: story1.id } as const;
+    const explicit = await Promise.all([setUserInteraction({ ...vote, active: true }), setUserInteraction({ ...vote, active: true })]);
+    assert.deepEqual(explicit, [
+      { ok: true, active: true, votesCount: 1 },
+      { ok: true, active: true, votesCount: 1 },
+    ]);
 
-    await toggleUserInteraction({ kind: "save", sessionUserId: aliceId, storyId: story1.id });
-    await toggleUserInteraction({ kind: "save", sessionUserId: bobId, storyId: story2.id });
+    await setUserInteraction({ kind: "save", sessionUserId: aliceId, storyId: story1.id, active: true });
+    await setUserInteraction({ kind: "save", sessionUserId: bobId, storyId: story2.id, active: true });
 
     // AT-10: Alice's vote shows as Alice's
     const aliceFeed = await listStories(parseFeedQuery({}), aliceId);
@@ -425,19 +439,76 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
     assert.deepEqual(aliceSaved.map((s) => s.id), [story1.id]);
     assert.deepEqual(bobSaved.map((s) => s.id), [story2.id]);
 
-    // AT-12: Bob tries to remove Alice's vote by passing claimedUserId = aliceId -> 403 Forbidden!
-    const tamper = await toggleUserInteraction({
-      kind: "vote",
-      sessionUserId: bobId,
-      storyId: story1.id,
-      claimedUserId: aliceId,
-    });
-    assert.equal(tamper.ok, false);
-    if (!tamper.ok) assert.equal(tamper.status, 403);
+    const concurrent = await Promise.all([setUserInteraction(vote), setUserInteraction({ ...vote, storyId: `0${story1.id}` })]);
+    assert.deepEqual(concurrent.map((result) => result.ok && result.active).sort(), [false, true]);
+    assert.equal((await getStoryById(story1.id, aliceId))?.voted, true);
 
-    // Confirm Alice's vote is completely untouched
-    const recheck = await listStories(parseFeedQuery({}), aliceId);
-    assert.equal(recheck.stories.find((s) => s.id === story1.id)?.votes, 1);
+    const aliceStory = { kind: "save", sessionUserId: aliceId, storyId: story1.id } as const;
+    for (const active of [true, true, false, false]) {
+      const result = await setUserInteraction({ ...aliceStory, active });
+      assert.equal(result.ok, true);
+      if (result.ok) assert.equal(result.active, active);
+      assert.deepEqual((await listSavedStories(aliceId)).map(({ id }) => id), active ? [story1.id] : []);
+    }
+
+    // AT-12: The request boundary rejects supplied identity claims before calling the state writer.
+    const blocked = await readInteractionRequest(new Request(`https://index.test/api/stories/${story2.id}/save?userId=${bobId}`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ intent: "remove" }),
+    }), "save");
+    assert.equal(blocked.ok ? 200 : blocked.status, 403);
+    assert.deepEqual((await listSavedStories(bobId)).map(({ id }) => id), [story2.id]);
+
+    const guestView = (await listStories(parseFeedQuery({}))).stories.find(({ id }) => id === story1.id);
+    assert.equal(guestView?.voted, false);
+    assert.equal(guestView?.saved, false);
+    assert.equal(guestView?.votes, 1);
+  });
+
+  it("sheds excess anonymous feed work without using the account query pool", async () => {
+    const held = Promise.withResolvers<void>();
+    const first = withPublicFeedRead(() => held.promise);
+    const second = withPublicFeedRead(() => held.promise);
+    try {
+      await assert.rejects(() => listStories(parseFeedQuery({ q: "held" })), PublicFeedBusyError);
+      await assert.rejects(() => listStories(parseFeedQuery({ q: "held" }), "1"), PublicFeedBusyError);
+      const [accountQuery] = await sql`SELECT 1 AS available`;
+      assert.equal(accountQuery.available, 1);
+    } finally {
+      held.resolve();
+      await Promise.all([first, second]);
+    }
+    assert.ok((await listStories(parseFeedQuery({}))).stories.length > 0);
+  });
+
+  it("keeps unjudged entries below equally evidenced judged entries and pages saves without truncating exports", async () => {
+    const [owner] = await sql`INSERT INTO ${S()}.users (username, password_hash) VALUES ('paging_fixture', 'unused') RETURNING id`;
+    const items = await sql`INSERT INTO ${S()}.stories (title, url, published_at, in_scope, ai_score)
+      SELECT 'pagingfixture ' || n, 'https://sample.test/page/' || n, now(), true, CASE WHEN n=1 THEN 7 ELSE NULL END
+      FROM generate_series(1, 32) n RETURNING id, ai_score`;
+    await sql`INSERT INTO ${S()}.saves (user_id, story_id) SELECT ${owner.id}, id FROM ${S()}.stories WHERE title LIKE 'pagingfixture %'`;
+    const feed = await listStories(parseFeedQuery({ q: 'pagingfixture', sort: 'best' }), String(owner.id));
+    assert.equal(feed.stories[0].id, String(items.find(row => row.ai_score !== null)!.id));
+    assert.ok(feed.stories.every(story => story.saved));
+    const first = await listSavedStories(owner.id, 1), next = await listSavedStories(owner.id, 2);
+    assert.equal(first.length, 31);
+    assert.equal(next.length, 2);
+    assert.equal(first[30].id, next[0].id);
+    assert.equal((await listSavedStories(owner.id)).length, 32);
+  });
+
+  it("records a signup policy refusal once without counting it as a new account", async () => {
+    const { hashIp, getSignupVelocity } = await import('../../lib/usage.ts');
+    const { POST } = await import('../../app/api/auth/signup/route.ts');
+    const ip = '192.0.2.19', ipHash = hashIp(ip);
+    await sql`INSERT INTO ${S()}.signup_events (ip_hash, outcome) SELECT ${ipHash}, 'created' FROM generate_series(1,3)`;
+    const response = await POST(new Request('https://sample.test/api/auth/signup', { method: 'POST', headers: {
+      origin: 'https://sample.test', accept: 'application/json', 'content-type': 'application/json', 'x-real-ip': ip,
+    }, body: JSON.stringify({ username: 'denied_fixture', password: 'FixturePassword123!' }) }));
+    assert.equal(response.status, 429);
+    const refusals = await sql`SELECT reason FROM ${S()}.signup_events WHERE ip_hash=${ipHash} AND outcome='throttled'`;
+    assert.equal(refusals.length, 1);
+    assert.match(refusals[0].reason, /Hourly/);
+    assert.equal((await getSignupVelocity(ipHash)).ipLastHour, 3);
   });
 
   it("AT-13, AT-C3 & AT-C4: filters strictly by Alignment and serves Brief, Review Ledger, Atom & OPML", async () => {
@@ -459,6 +530,10 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
 
     const atom = await buildAtomFeedXml("https://example.org", "alignment");
     assert.ok(atom.includes('<feed xmlns="http://www.w3.org/2005/Atom">'));
+    assert.match(atom, /<author><name>Superintelligence Research Index<\/name><\/author>/);
+    const xml = await buildAtomFeedXml("https://example.org", parseFeedQuery({ q: "A\u0001&𐀀" }));
+    assert.match(xml, /A&amp;𐀀/);
+    assert.ok(!xml.includes("\u0001"));
 
     const opml = await buildSourcesOpmlXml();
     assert.ok(opml.includes('<opml version="2.0">'));

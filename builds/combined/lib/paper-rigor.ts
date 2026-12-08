@@ -10,7 +10,7 @@ const LATEX_REWRITES: [RegExp, string][] = [
   [/\\pm(?![A-Za-z])\s*/g, "± "],
   [/\\approx(?![A-Za-z])\s*/g, "≈ "],
   [/\\sim(?![A-Za-z])\s*/g, "~"],
-  [/\$([\d.,\s%×±≈~<>=+\-−–]*\d[\d.,\s%×±≈~<>=+\-−–]*)\$/g, "$1"],
+  [/\$([.,\s%×±≈~<>=+\-−–]*\d[\d.,\s%×±≈~<>=+\-−–]*)\$/g, "$1"],
 ];
 
 // Confusable Cyrillic/Greek homoglyphs folded 1-to-1 for anti-evasion matching (never mutates displayed text).
@@ -470,7 +470,7 @@ function classifyArtifactKind(
   return {
     id: "research-note",
     label: "Research synthesis / analysis",
-    why: "Forum, research organization or curated synthesis post",
+    why: "No more specific publication type matched the indexed text and source information. Discussion posts and personal accounts can receive this fallback label; it does not mean they contain original research.",
     canShow: "Cited primary studies, concrete figures, explicit caveats and clear separation of forecasts from data",
     isSurvey: false,
     isReporting: true,
@@ -483,9 +483,9 @@ export function evaluatePaperRigor(opts: {
   url?: string;
   sourceKinds?: SourceKind[];
 }): PaperRigorSummary {
-  const canonTitle = canonicalizePaperText(opts.title || "").slice(0, 300);
-  const canonBody = canonicalizePaperText(opts.summary || "").slice(0, 6000);
-  const url = opts.url || "";
+  const canonTitle = canonicalizePaperText((opts.title || "").slice(0, 300)).slice(0, 300);
+  const canonBody = canonicalizePaperText((opts.summary || "").slice(0, 6000)).slice(0, 6000);
+  const url = (opts.url || "").slice(0, 2048);
   const kinds: SourceKind[] = opts.sourceKinds?.length ? opts.sourceKinds : ["papers"];
 
   const rawSentences = [canonTitle, ...splitSentences(canonBody)].filter(Boolean);
@@ -558,8 +558,8 @@ export function evaluatePaperRigor(opts: {
 
   // 3. Careful reporting rubric for forum/newsletter/news synthesis when higher than raw lab-experiment markers
   if (artifactKind.isReporting) {
-    const citesStudy = REPORTING_RUBRIC[0].re.test(`${cleanedJoined} ${url}`);
-    const repHits = REPORTING_RUBRIC.filter((c, i) => c.re.test(`${cleanedJoined} ${url}`) && (i !== 1 || citesStudy));
+    const citesStudy = cleanedSentences.some((s) => REPORTING_RUBRIC[0].re.test(s));
+    const repHits = REPORTING_RUBRIC.filter((c, i) => (i !== 1 || citesStudy) && cleanedSentences.some((s) => c.re.test(s)));
     const repScore = repHits.reduce((acc, c) => acc + c.points, 0);
     if (repScore > rigorScore) {
       rubric = "reporting";

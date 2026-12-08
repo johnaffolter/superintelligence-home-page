@@ -30,16 +30,18 @@ export function clientIpFromRequest(request: Request): string {
   return request.headers.get("x-real-ip") ?? "local";
 }
 
-// Prevents open redirects: allows only local paths starting with `/` and never `//` or `/\`
+const RETURN_PATH_MAX = 6_144;
+
+// Allows nested encoded feed filters without truncating them or permitting off-site redirects.
 export function safeReturnPath(raw: FormDataEntryValue | string | null | undefined, fallback = "/"): string {
-  if (typeof raw !== "string" || /[\u0000-\u001f\u007f]/u.test(raw)) return fallback;
-  const path = raw.trim().slice(0, 300);
+  if (typeof raw !== "string" || raw.length > RETURN_PATH_MAX || /[\u0000-\u001f\u007f]/u.test(raw)) return fallback;
+  const path = raw.trim();
   if (!path.startsWith("/") || path.startsWith("//") || path.startsWith("/\\")) return fallback;
   const base = new URL("https://local.invalid");
   return new URL(path, base).origin === base.origin ? path : fallback;
 }
 
-export function isSameOriginAuthRequest(request: Request): boolean {
+export function isSameOriginRequest(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return false;
   const url = new URL(request.url);
@@ -50,29 +52,32 @@ export function isSameOriginAuthRequest(request: Request): boolean {
   return request.headers.get("sec-fetch-site") === "same-origin" && !!host && origin === `https://${host}`;
 }
 
+export const isSameOriginAuthRequest = isSameOriginRequest;
+
 export function redirectTo(request: Request, path: string, status: 302 | 303 = 303): NextResponse {
   const safe = safeReturnPath(path, "/");
   return NextResponse.redirect(new URL(safe, request.url), { status });
 }
 
 export const AUTH_PASSWORD_MAX = 200;
-export const AUTH_BODY_MAX_BYTES = 4096;
+export const AUTH_BODY_MAX_BYTES = 8_192;
 
-type AuthPayload =
-  | { ok: true; get: (name: string) => string }
-  | { ok: false; status: 400 | 413 | 415; message: string };
+type PayloadError = { ok: false; status: 400 | 413 | 415; message: string };
+type BoundedFields =
+  | { ok: true; encoding: "json" | "form"; names: Iterable<string>; getAll: (name: string) => unknown[] }
+  | PayloadError;
 
-export async function readAuthPayload(request: Request): Promise<AuthPayload> {
+export async function readBoundedFields(request: Request, maxBytes: number): Promise<BoundedFields> {
   const mime = request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
   if (mime !== "application/json" && mime !== "application/x-www-form-urlencoded") {
     return { ok: false, status: 415, message: "Use JSON or a URL-encoded form." };
   }
   const tooLarge = { ok: false, status: 413, message: "The request is too large." } as const;
   const invalid = { ok: false, status: 400, message: "The request body is invalid." } as const;
-  if (Number(request.headers.get("content-length")) > AUTH_BODY_MAX_BYTES) return tooLarge;
+  if (Number(request.headers.get("content-length")) > maxBytes) return tooLarge;
   const reader = request.body?.getReader();
   if (!reader) return invalid;
-  const bytes = new Uint8Array(AUTH_BODY_MAX_BYTES);
+  const bytes = new Uint8Array(maxBytes);
   let length = 0;
   try {
     while (true) {
@@ -88,19 +93,26 @@ export async function readAuthPayload(request: Request): Promise<AuthPayload> {
     const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, length));
     if (mime === "application/x-www-form-urlencoded") {
       const fields = new URLSearchParams(text);
-      return { ok: true, get: (name) => fields.get(name) ?? "" };
+      return { ok: true, encoding: "form", names: fields.keys(), getAll: (name) => fields.getAll(name) };
     }
     const fields: unknown = JSON.parse(text);
     if (typeof fields !== "object" || fields === null || Array.isArray(fields)) return invalid;
-    return { ok: true, get: (name) => {
-      const value = Object.hasOwn(fields, name) ? (fields as Record<string, unknown>)[name] : undefined;
-      return typeof value === "string" ? value : "";
-    } };
+    return { ok: true, encoding: "json", names: Object.keys(fields), getAll: (name) =>
+      Object.hasOwn(fields, name) ? [(fields as Record<string, unknown>)[name]] : [] };
   } catch {
     return invalid;
   } finally {
     reader.releaseLock();
   }
+}
+
+export async function readAuthPayload(request: Request): Promise<{ ok: true; get: (name: string) => string } | PayloadError> {
+  const fields = await readBoundedFields(request, AUTH_BODY_MAX_BYTES);
+  if (!fields.ok) return fields;
+  return { ok: true, get: (name) => {
+    const [value] = fields.getAll(name);
+    return typeof value === "string" ? value : "";
+  } };
 }
 
 export function prefersJsonResponse(request: Request): boolean {

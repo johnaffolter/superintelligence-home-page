@@ -9,6 +9,7 @@ export const PERSONA_GUIDES = [
   { id: "practice", title: "Practice reviewing", description: "Try a verdict on a fictional case. Nothing changes in the live queue.", href: "/reviewers?track=curator#practice", action: "Try a practice verdict", demo: "reviewing" },
   { id: "publishing", title: "Draft a post or follow a feed", description: "Prepare a sourced draft, export a newsletter, or follow the index in a feed reader. Nothing is posted automatically.", href: "/publish", action: "Open publishing tools", demo: "publishing" },
   { id: "build", title: "Compare design decisions", description: "See what each original build did and what the combined index kept or changed.", href: "/compare#areas-heading", action: "Compare the builds" },
+  { id: "pulse", title: "Read a deeper analysis", description: "See how Pulse separates source evidence from editorial judgment in a public sample.", href: "/pulse#sample", action: "Open the Pulse sample" },
 ] as const satisfies readonly (Guide & { id: string })[];
 
 type PersonaGuide = (typeof PERSONA_GUIDES)[number];
@@ -19,6 +20,7 @@ export const MORE_RESEARCH_GUIDES = PERSONA_GUIDES.filter(({ id }) => !FIRST_VIS
 
 const PAGE_GUIDES: Partial<Record<string, Guide>> = {
   "/": { title: "Find a story worth reading", description: "Pick a topic or search for a paper. Use Why it matters & evidence for the index notes, or Open source to read the publication.", href: "/#research-paths", action: "Choose a starting point" },
+  "/presentation": { title: "Follow the project in eight slides", description: "Use Next to follow the team’s argument, or go straight to the live story on slide four. The PDF keeps the projector layout.", href: "/presentation?slide=4", action: "Jump to the live demo" },
   "/stories": { title: "Read the source, then check the assessment", description: "Separate what the publication claims from what the index recorded. A score helps sort stories; it is not a fact check.", href: "/analysis?tab=worked-examples", action: "See how scores are calculated" },
   "/brief": { title: "Catch up or share a pick", description: "Start with a daily pick or jump to the weekly digest. Open the original source before sharing a claim and use Publish for a sourced draft.", href: "/publish", action: "Open publishing tools", demo: "publishing" },
   "/publish": { title: "Turn a story into a draft", description: "Choose a story and a destination, then check the source and edit the text before posting. Use Atom for a feed reader or JSON for a tool you maintain.", href: "/publish#story-post", action: "Jump to the draft tools", demo: "publishing" },
@@ -29,7 +31,8 @@ const PAGE_GUIDES: Partial<Record<string, Guide>> = {
   "/limits": { title: "Find the limit for your account", description: "Match an action to your account column. The first number is the daily limit; the second is per minute. The shared AI budget is separate.", href: "/limits#quota-heading", action: "Jump to account limits" },
   "/queue": { title: "See how a story gets reviewed", description: "Anyone can read the queue. Only approved reviewers can vote on live cases. Try a fictional case first, even if the queue is empty.", href: "/reviewers?track=curator#practice", action: "Try a practice verdict", demo: "reviewing" },
   "/reviewers": { title: "Choose one task to try", description: "Pick a track based on what you want to check. Public tasks and the practice verdict do not require an account.", href: "/reviewers#review-tracks", action: "Jump to the review tracks", demo: "reviewing" },
-  "/saved": { title: "Keep a private reading list", description: "Choose Save on a story to add it here. Once you have saved items, download CSV for a spreadsheet or JSON for another tool.", href: "/", action: "Find a story to save" },
+  "/saved": { title: "Manage your private reading list", description: "Choose Save on a story to add it here. Remove from Saved takes it off your list without changing your vote. Export CSV for a spreadsheet or JSON for another tool.", href: "/#research-controls", action: "Find a story to save" },
+  "/pulse": { title: "Read the open deep dive", description: "Start with the source evidence, then compare it with the editorial interpretation. The sample is free to read; paid membership is not open.", href: "/pulse#sample", action: "Jump to the open sample" },
   "/signin": { title: "Use the right kind of access", description: "Sign in with a username and password to save or vote on stories. A reviewer pass is for the moderation sandbox, not this sign-in form.", href: "/reviewers?track=operator#reviewer-access", action: "Find reviewer pass access" },
   "/signup": { title: "Decide if you need an account", description: "You can read the index, explore evidence, and practice reviewing without an account. Join to save and vote on stories.", href: "/", action: "Browse without an account" },
 };
