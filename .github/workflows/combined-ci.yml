@@ -1,0 +1,49 @@
+# Runs the combined build's type check and tests (builds/combined, the final site) on every pull
+# request and every push to main. The acceptance tests use a throwaway Postgres database in the
+# runner with synthetic sample data only; they never touch the live database.
+name: Combined CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: combined-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: Type check and tests (builds/combined)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: builds/combined
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: si_combined_ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres@localhost:5432/si_combined_ci
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: builds/combined/package-lock.json
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit and acceptance tests
+        run: npm run test:unit

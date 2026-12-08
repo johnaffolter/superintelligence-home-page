@@ -10,6 +10,9 @@ The plan we build against (working agreement, spec, versioned contract) is in ou
 - [Contract](CONTRACT.md): what we're building against
 - [Changelog](CHANGELOG.md): project-wide changes and the commits that made them
 - [Agent Log](AGENT_LOG.md): what the agent got wrong and how we caught it (human-written)
+- [Test Log](TEST_LOG.md): what we tested, what happened, and the CI evidence
+- [Response to classmate testing](CLASSMATE_TESTING.md): each finding and what we decided
+- [Combined spec](specs/002-combined-superintelligence-homepage/spec.md): the final version's spec
 - [Initial spec](specs/001-superintelligence-homepage/spec.md): written with Spec Kit, under the [constitution](.specify/memory/constitution.md) (prompts used: [docs/speckit-prompts.md](docs/speckit-prompts.md))
 
 ## Builds
@@ -20,7 +23,7 @@ The plan we build against (working agreement, spec, versioned contract) is in ou
 | Build A | Matt (Claude Code) | [builds/matt/](builds/matt/) | https://superintelligence-home-page.vercel.app |
 | Build B | John (v0) | [builds/john/](builds/john/) | https://si-homepage-build-b.vercel.app |
 
-The combined site deploys from `v0/bakeoff-scoring` and is scheduled to refresh its feed daily at 12:00 UTC.
+The combined site deploys to production from `main` and is scheduled to refresh its feed daily at 12:00 UTC.
 
 Build B's stack, deploy settings and status are in [builds/john/README.md](builds/john/README.md#build-information).
 
