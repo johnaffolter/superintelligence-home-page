@@ -1,11 +1,22 @@
 import slides from './slides.json';
 import styles from './stage.module.css';
 
-export function SlideStage({ n }: { n: number }) {
-  const slide = slides[n - 1];
-  return <section key={n} className={styles.stage} aria-labelledby="slide-heading">
-    <header className={styles.top}><span>FIELD NOTES / TEAM 7</span><span>{String(n).padStart(2, '0')} / 08</span></header>
-    <div className={styles.body}><p className={styles.section}>{slide.section}</p><h1 id="slide-heading">{slide.title}</h1>
-    {n === 4 ? <div className={styles.proof}><div className={styles.metric}>19<small>/100 significance</small></div><dl>{[[8,'Source type'],[7,'Update type'],[4,'Topic']].map(([v,k])=><div key={k}><dt>{k}</dt><dd><i style={{width:`${Number(v)*8}%`}} />{v}</dd></div>)}</dl><p>Story 340 matched “AI Safety.” These points help sort the feed; none measures whether the author is right.</p></div> : n === 7 ? <><div className={styles.compare}><div><h2>Before</h2><strong>1,366 px</strong><p>Distance to search controls. Topic results started below the filter panel.</p></div><div><h2>After</h2><strong>1,000 px</strong><p>Optional guides are folded. Choosing a topic goes straight to its named results.</p></div></div><p className={styles.note}>Same 390px viewport, team browser check. Scott and Ryan’s category question now has an explanation beside the label. No classmate retest claimed.</p></> : <div className={styles.blocks}>{slide.blocks.map(([label,body])=><div key={label}><h2>{label}</h2><p>{body}</p></div>)}</div>}
-    </div><footer className={styles.foot}><span>{slide.speaker}</span><span>{slide.source}</span></footer></section>;
+const media = '/presentation-media';
+function Exhibit({file, alt, caption}: {file:string; alt:string; caption:string}) {
+  return <figure className={styles.exhibit}><img src={`${media}/${file}.png`} alt={alt}/><figcaption>{caption}</figcaption></figure>;
+}
+function Blocks({items}: {items:string[][]}) {
+  return <div className={styles.blocks}>{items.map(([label, body]) => <section key={label}><h2>{label}</h2><p>{body}</p></section>)}</div>;
+}
+export function SlideStage({n}:{n:number}) {
+  const s = slides[n-1];
+  return <section className={styles.stage} data-page={n} aria-labelledby="slide-heading">
+    <header><span>RESEARCH INDEX <b>/</b> TEAM 7</span><span>{String(n).padStart(2,'0')} / 08</span></header>
+    <div className={styles.body}><div className={styles.heading}><p>{s.section}</p><h1 id="slide-heading">{s.title}</h1></div>
+    {n === 1 ? <div className={styles.split}><div><p className={styles.lead}>One headline. Two questions.</p><p>Why did the index select it?<br/>What does the original actually say?</p></div><Exhibit file="story" alt="Recorded story card: Counting Arguments for AI Doom, with assessment and original-source links" caption="EXHIBIT A · Recorded homepage card"/></div>
+    : n === 4 ? <div className={styles.split}><div><p className={styles.metric}>19<small>/100</small></p><p>8 source + 7 update + 4 topic.<br/>A sorting score, not a truth score.</p></div><figure className={styles.exhibit}><video controls preload="none" playsInline poster={`${media}/demo-poster.jpg`} aria-label="18-second silent walkthrough of story 340" src={`${media}/story-demo.mp4`}/><figcaption>18-second backup · Card → phrase match → source link</figcaption></figure></div>
+    : n === 6 ? <div className={styles.split}><div><p className={styles.lead}>A phrase match is not a finding.</p><p>Off-topic mentions can get in. Relevant work using different words can be missed.</p><p><strong>Our safeguard:</strong> Show the match. Link the source. Both partners still need to check 20 stories.</p></div><Exhibit file="match" alt="Story 340 assessment: Safety and risk matched AI safety. These are phrase matches, not findings." caption="EXHIBIT B · Story 340 assessment"/></div>
+    : n === 7 ? <div className={styles.split}><div><p className={styles.lead}>366 px less scrolling</p><p>Search moved from 1,366 to 1,000 px down the same 390 px screen. Francis had lost his place; choosing a topic now lands at its results.</p><p>Scott and Ryan asked why discussions counted as analysis. We added the category rule.</p></div><Exhibit file="results" alt="Mobile results headed Interpretability results above the first matching story" caption="EXHIBIT C · Working build, not a classmate retest"/></div>
+    : <Blocks items={s.blocks}/>}
+    </div><footer><strong>{s.speaker}</strong><span>{s.source}</span></footer></section>;
 }

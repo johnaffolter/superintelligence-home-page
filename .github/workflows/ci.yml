@@ -31,3 +31,32 @@ jobs:
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
       - run: npm run test:ci
+  combined:
+    name: Combined app and classroom exports
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: builds/combined
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: classroom_ci
+          POSTGRES_PASSWORD: disposable_ci_only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:disposable_ci_only@localhost:5432/classroom_ci
+      JUDGE: deterministic
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: builds/combined/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: python3 scripts/check-classroom-exports.py

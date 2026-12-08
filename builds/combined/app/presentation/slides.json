@@ -22,7 +22,7 @@
       ],
       [
         "After peer review",
-        "Use the same inclusion phrases. The contract calls for three classmates to judge relevance without seeing build names; that test is still proposed."
+        "One phrase list for both builds. Next test: hide the build names and let three classmates judge relevance."
       ],
       [
         "Takeaway",
@@ -46,15 +46,15 @@
       ],
       [
         "Takeaway",
-        "Why show Combined? A reader can filter the feed and inspect why a story matched."
+        "Combined lets a reader filter by topic, then inspect the words that matched."
       ]
     ],
     "source": "Source: Matt’s forwarded Claude scorecard and the December 2 midpoint handoff"
   },
   {
-    "section": "LIVE DEMO",
-    "speaker": "John  /  2:30–4:20",
-    "title": "Follow one story back to its source.",
+    "section": "LIVE DEMO · 30 SECONDS",
+    "speaker": "John  /  2:30–3:00",
+    "title": "Why did story 340 get in?",
     "blocks": [
       [
         "Index",
@@ -69,16 +69,17 @@
         "Open LessWrong. Is this a new result or a summary of a discussion?"
       ]
     ],
-    "source": "Story 340  /  Recorded homepage card, not a live view"
+    "source": "Story 340  /  Recorded homepage card, not a live view",
+    "notes": "Pre-open story 340 at Assessment. At 2:30 switch tabs. Say: This discussion appeared because its summary says AI Safety. Its 19 points describe the source, update type and topic, not whether the argument is right. Point to the original LessWrong source. Return at 3:00. If the page stalls, use the score diagram on this slide; do not retry."
   },
   {
     "section": "AGENT OVERSIGHT",
-    "speaker": "John  /  4:20–5:30",
+    "speaker": "John  /  3:00–4:10",
     "title": "The agent wrote the wrong brief.",
     "blocks": [
       [
         "Mistake",
-        "The first spec described general AI news. The project called for research on superintelligence."
+        "The agent drafted a general AI newsroom. Our brief was a superintelligence research index."
       ],
       [
         "How Matt caught it",
@@ -92,28 +93,29 @@
     "source": "Matt’s human agent log  /  November 6  /  REQ-003  /  d4c0386"
   },
   {
-    "section": "RISK & GOVERNANCE",
-    "speaker": "John  /  5:30–6:25",
-    "title": "A topic match can still mislead.",
+    "section": "EDITORIAL DECISIONS · REGISTER R5",
+    "speaker": "John  /  4:10–5:25",
+    "title": "Risks and Governance",
     "blocks": [
       [
-        "Risk R5  /  editorial decisions",
-        "An article can mention a topic without advancing it. A relevant article using different words can be missed."
+        "What can go wrong?",
+        "A discussion that says “AI Safety” can get in; relevant work using other words can be missed."
       ],
       [
-        "What the reader gets",
-        "The assessment explains why a story matched and links to its source. A match is not proof."
+        "Who decides?",
+        "Matt and John review the written topic list. Readers see which words matched and can check the original."
       ],
       [
-        "Takeaway",
-        "Remaining check: both partners spot-check 20 live stories. Completion is not established here."
+        "Outstanding check",
+        "Both partners are to spot-check 20 live stories. A topic match is not proof of a research advance."
       ]
     ],
-    "source": "Spec: Risks & Governance, R5  /  REQ-005"
+    "source": "Risk register R5 · High likelihood, medium impact / REQ-005 · SC-004",
+    "notes": "The demo illustrates the risk: matching AI Safety explains why we included the discussion, not whether it advanced the field. Both partners own this decision. Our spec says to use a written topic list, leave out doubtful matches and check 20 live stories together. We are not claiming that both partners signed off on that check."
   },
   {
     "section": "CLASSMATE TESTING",
-    "speaker": "Matt  /  6:25–7:10",
+    "speaker": "Matt  /  5:25–6:25",
     "title": "What changed on a phone?",
     "blocks": [
       [
@@ -133,7 +135,7 @@
   },
   {
     "section": "NEXT TWO WEEKS",
-    "speaker": "Matt + John  /  7:10–8:00",
+    "speaker": "Matt + John  /  6:25–7:15",
     "title": "Two tests we would run next",
     "blocks": [
       [
@@ -149,6 +151,6 @@
         "Success means a reader can explain why a story belongs and what its source does not prove."
       ]
     ],
-    "source": "Proposed work  /  Stop at 8:00  /  About three minutes for questions"
+    "source": "Target finish 7:15 / 45 seconds for handoffs or delays / Hard stop 8:00"
   }
 ]
