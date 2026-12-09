@@ -6,6 +6,7 @@ import { StoryActionsBar } from "@/components/story-actions-bar";
 import { getCurrentUser } from "@/lib/auth";
 import { safeFeedReturn } from "@/lib/feed-return";
 import { SourceKindSchema } from "@/lib/schemas";
+import { SCORE_GUIDE_HREF, SCORE_LIMIT, STORY_SCORE_LABELS } from "@/lib/score-reading";
 import { getStoryById } from "@/lib/stories";
 import { cleanDisplaySummary } from "@/lib/text";
 
@@ -81,7 +82,10 @@ export default async function StoryProvenancePage({
           <h2 id="evidence-heading" className="slot-subcard-title">What this record can tell you</h2>
           <p className="story-summary"><strong>{indexedSummary ? "Indexed summary:" : "Headline only:"}</strong> {indexedSummary || "No summary was recorded. This record does not describe the underlying claim beyond the headline."}</p>
           <p><strong>Source:</strong> {isNewsIndex ? "This Google News link may not reach the publisher. No direct publisher URL is recorded." : sourceHost ? `Recorded destination: ${sourceHost}.` : "The destination could not be identified from the recorded URL."}</p>
-          <p><a href="#assessment">Jump to the assessment</a></p>
+          <nav aria-label="On this story" className="story-reading-links">
+            <a href="#assessment">Why it matched <span aria-hidden="true">↓</span></a>
+            <a href="#decision-heading">Score breakdown <span aria-hidden="true">↓</span></a>
+          </nav>
         </section>
 
         <section aria-labelledby="assessment">
@@ -91,8 +95,8 @@ export default async function StoryProvenancePage({
             <dd>{matchedTopics.length > 0 ? <>{matchedTopics.slice(0, 2).map((topic) => `${topic.label} (“${topic.matched[0]}”)`).join("; ")}. These are phrase matches, not findings.</> : (story.scopeReason || "No scope explanation recorded.")}</dd>
             <dt>Why this category?</dt>
             <dd><strong>{story.paperRigor.paperKind.label}</strong>. {story.paperRigor.paperKind.id === "research-note" && <>This broad category includes discussion posts and personal accounts; it does not establish that the author reported a research finding. </>}Index explanation: {story.paperRigor.paperKind.why}</dd>
-            <dt>How it ranked</dt>
-            <dd>{!indexedSummary ? "This record has no summary to assess. Any stored ranking signals are based on limited information." : <>The index assigned <strong>{story.significanceScore}/100 for significance</strong> based on signals such as topic and update type. This helps sort stories; it does not rate how likely the claim is to be true.</>}</dd>
+            <dt>{STORY_SCORE_LABELS.significance}</dt>
+            <dd><strong>{story.significanceScore}/100</strong>. {indexedSummary ? "Based on signals such as source type, update type, and matched topics. It does not verify the claim." : "No summary was recorded, so this score is based on limited information."} <a href="#decision-heading">See score breakdown</a>.</dd>
             <dt>What wasn&apos;t verified</dt>
             <dd>{headlineOnlyReporting ? "The index has not established what the reporting says beyond the headline or whether it documents a research advance." : "The index has not verified that the source supports its claims or that another source independently corroborates them."}</dd>
           </dl>
@@ -159,14 +163,15 @@ export default async function StoryProvenancePage({
       </section>
 
       <section className="panel-card slot-mb-lg" aria-labelledby="decision-heading">
-        <span className="mono-kicker">SCORE AND EVIDENCE</span>
-        <h2 id="decision-heading" className="slot-subcard-title">How this story was assessed</h2>
-        {story.aiReason && <p><strong>Recorded assessment:</strong> {story.aiReason} {story.aiModel ? `(${story.aiModel})` : ""}</p>}
-        <p>These scores help rank stories; they do not measure whether a claim is true. Topic tags are phrase matches. Stored assessments may reflect earlier rules.</p>
-        <details className="advanced-filters-disclosure">
-          <summary>Show recorded scores</summary>
-          <p>Composite {story.bestScore}/100 · Significance {story.significanceScore}/100 · Rigor signals {story.rigorScore}/100{story.aiScore !== null ? ` · ${isRuleBased ? "Rule-based assessment" : "Recorded assessment"} ${story.aiScore}/10` : ""}</p>
-        </details>
+        <h2 id="decision-heading" tabIndex={-1} className="slot-subcard-title research-anchor">Score breakdown</h2>
+        <p>{SCORE_LIMIT} <a href={SCORE_GUIDE_HREF}>How to read index scores</a>.</p>
+        <dl className="story-score-grid">
+          <div><dt>{STORY_SCORE_LABELS.significance}</dt><dd>{story.significanceScore}/100</dd></div>
+          <div><dt>{STORY_SCORE_LABELS.rigor}</dt><dd>{story.rigorScore}/100</dd></div>
+          <div><dt>{STORY_SCORE_LABELS.composite}</dt><dd>{story.bestScore}/100</dd></div>
+          <div><dt>{STORY_SCORE_LABELS.assessment}</dt><dd>{story.aiScore === null ? "Not recorded" : `${story.aiScore.toFixed(1)}/10`}</dd></div>
+        </dl>
+        {story.aiReason && <p><strong>{isRuleBased ? "Rule-based assessment note" : "Recorded assessment note"}:</strong> {story.aiReason} {story.aiModel ? `(${story.aiModel})` : ""}</p>}
         {story.topics.length > 0 && <ul className="stack-list">{story.topics.filter((topic) => topic.matched.length > 0).map((topic) => (
           <li className="stack-row slot-text-sm" key={topic.id}><strong>{topic.label}</strong>: matched {topic.matched.join(", ")}{topic.via ? ` · via ${topic.via}` : ""}</li>
         ))}</ul>}

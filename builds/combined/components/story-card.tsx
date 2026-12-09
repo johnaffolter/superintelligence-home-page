@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { StoryActionsBar } from "@/components/story-actions-bar";
 import { StoryAuditDrawer } from "@/components/story-audit-drawer";
+import { SCORE_LIMIT, STORY_SCORE_LABELS } from "@/lib/score-reading";
 import type { StoryView } from "@/lib/stories";
 import { cleanDisplaySummary, domainOf, formatRelativeTime } from "@/lib/text";
 
@@ -31,13 +32,14 @@ export function StoryCard({ story, returnTo = "/", signedIn }: { story: StoryVie
         </ul>
       )}
       <div className="story-reading-links">
-        <Link href={storyHref}>{isNewsRedirect && !summary.text ? "Check why it matched" : "Why it matters & evidence"} <span aria-hidden="true">→</span></Link>
+        <a href={`${storyHref}#assessment`}>{isNewsRedirect && !summary.text ? "Check why it matched" : "Why it matters & evidence"} <span aria-hidden="true">→</span></a>
         <a href={story.url} target="_blank" rel="noopener noreferrer">{isNewsRedirect ? "Open Google News link" : "Open source"} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span></a>
       </div>
       <details className="advanced-filters-disclosure">
         <summary>More signals and links</summary>
-        <p className="field-hint">Heuristic scores and extracted mentions are not verification; older assessments may use earlier rules.</p>
-        <p>Significance {story.significanceScore}/100 · Rigor {story.rigorScore}/100 · Composite {story.bestScore}/100{story.aiScore !== null ? ` · Model rating ${story.aiScore}/10` : ""}</p>
+        <p className="field-hint">{SCORE_LIMIT}</p>
+        <p>{STORY_SCORE_LABELS.significance} {story.significanceScore}/100 · {STORY_SCORE_LABELS.rigor} {story.rigorScore}/100 · {STORY_SCORE_LABELS.composite} {story.bestScore}/100{story.aiScore !== null ? ` · ${STORY_SCORE_LABELS.assessment} ${story.aiScore.toFixed(1)}/10` : ""}</p>
+        <a href={`${storyHref}#decision-heading`}>See score breakdown</a>
         {story.aiReason && <p>Recorded assessment: {story.aiReason}{story.aiModel ? ` (${story.aiModel})` : ""}</p>}
         {story.formalRung !== "none" && <p>Proof signal: {story.paperRigor.formalProof.label} (a detected claim, not verification).</p>}
         {story.orgs.length > 0 && <p>Organizations mentioned: {story.orgs.map((o) => o.label).join(", ")}</p>}

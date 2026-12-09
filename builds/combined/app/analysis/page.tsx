@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { InteractivePaperFigure } from "@/components/interactive-paper-figure";
 import { WORKED_EVALUATION_EXAMPLES } from "@/lib/canon-stories";
+import { SCORE_GUIDE, SCORE_LIMIT } from "@/lib/score-reading";
 import {
   parseAnalysisLabQuery,
   serializeAnalysisLabQuery,
@@ -434,9 +435,22 @@ export default async function AnalysisLabPage({
 
       {q.tab === "worked-examples" && (
         <section aria-labelledby="example-picker-heading">
+          <section className="panel-card slot-mb-lg" aria-labelledby="score-guide">
+            <h2 id="score-guide" tabIndex={-1} className="slot-subcard-title research-anchor">How to read index scores</h2>
+            <p><strong>{SCORE_LIMIT}</strong> The default feed shows the newest eligible stories first, not the highest scores.</p>
+            <dl className="story-assessment-summary">
+              {SCORE_GUIDE.map(({ label, scale, description }) => (
+                <div key={label}><dt>{label} (/{scale})</dt><dd>{description}</dd></div>
+              ))}
+            </dl>
+            <div className="story-reading-links">
+              <a href="#example-picker-heading">Jump to worked examples <span aria-hidden="true">↓</span></a>
+              <a href="/review#audit-ledger">Open the audit ledger <span aria-hidden="true">→</span></a>
+            </div>
+          </section>
           <div className="guide-section-intro">
-            <h2 id="example-picker-heading" className="section-heading">Compare worked examples</h2>
-            <p className="section-lede">Choose a case, compare how each build handled it, then use the scoring breakdown to see which phrases matched.</p>
+            <h2 id="example-picker-heading" tabIndex={-1} className="section-heading research-anchor">Compare worked examples</h2>
+            <p className="section-lede">Choose a case and compare how each build handled it. The inspector recalculates rule-based scores from the sample text. It does not replace a story’s recorded assessment or change the feed.</p>
           </div>
           <div className="workspace-toolbar slot-mb-lg">
             <span className="guide-kicker">Choose one of {WORKED_EVALUATION_EXAMPLES.length} public examples</span>

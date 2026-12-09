@@ -46,8 +46,8 @@ export default async function BriefPage() {
 
       <section className="panel-card" aria-labelledby="brief-pulse-heading">
         <h2 id="brief-pulse-heading" className="panel-card-heading">Go deeper with Pulse</h2>
-        <p className="panel-card-lede">The brief tracks new research. Pulse tests a thesis, follows the evidence into industries and markets, and says what would change our view.</p>
-        <Link href="/pulse#sample" className="research-text-link">Read the open Pulse deep dive →</Link>
+        <p className="panel-card-lede">The brief tracks new research. The featured Pulse explainer asks what evidence would show that AI has surpassed human experts across many kinds of work.</p>
+        <a href="/pulse#sample" className="research-text-link">Read the featured Pulse explainer →</a>
       </section>
 
       <section aria-labelledby="landmarks-heading">

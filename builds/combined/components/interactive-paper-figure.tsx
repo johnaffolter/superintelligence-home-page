@@ -8,6 +8,7 @@ import {
 } from "@/lib/analysis";
 import { tagText } from "@/lib/ontology";
 import { SOURCE_KINDS, type SourceKind } from "@/lib/schemas";
+import { STORY_SCORE_LABELS } from "@/lib/score-reading";
 
 type HighlightSpan = {
   start: number;
@@ -453,31 +454,31 @@ export function InteractivePaperFigure({
         </div>
 
         {/* Margin Telemetry & Interactive Attribution Rail */}
-        <aside className="manuscript-margin" aria-label="Live score decomposition and attribution margin">
+        <aside className="manuscript-margin" aria-label="Recalculated scoring signals">
           <div className="margin-score-grid">
             <div className="margin-stat">
-              <span className="mono-kicker">Tier-0 Rating</span>
+              <span className="mono-kicker">{STORY_SCORE_LABELS.preview}</span>
               <strong className="margin-stat-val">
-                {tag.inScope ? `${calibrated10.toFixed(1)}` : "2.4"}
+                {calibrated10.toFixed(1)}
                 <small>/10</small>
               </strong>
             </div>
             <div className="margin-stat">
-              <span className="mono-kicker">Significance</span>
+              <span className="mono-kicker">{STORY_SCORE_LABELS.significance}</span>
               <strong className="margin-stat-val">
                 {analysis.significanceScore}
                 <small>/100</small>
               </strong>
             </div>
             <div className="margin-stat">
-              <span className="mono-kicker">Empirical Rigor</span>
+              <span className="mono-kicker">{STORY_SCORE_LABELS.rigor}</span>
               <strong className="margin-stat-val">
                 {analysis.rigorScore}
                 <small>/100</small>
               </strong>
             </div>
             <div className="margin-stat">
-              <span className="mono-kicker">Best Composite</span>
+              <span className="mono-kicker">{STORY_SCORE_LABELS.composite}</span>
               <strong className="margin-stat-val">
                 {best100}
                 <small>/100</small>

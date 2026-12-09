@@ -1,64 +1,92 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
-import { pulseDesks, pulseIssue } from "@/lib/pulse-editorial";
+import { pulseIssue } from "@/lib/pulse-editorial";
+import { SCORE_GUIDE_HREF } from "@/lib/score-reading";
 import styles from "./pulse.module.css";
 
 export const metadata: Metadata = {
   title: "Superintelligence Pulse",
   robots: { index: false },
-  description: "Research reviews and independent analysis of how advanced AI could reshape industries, capital markets, and supply chains.",
+  description: "A research explainer on what would count as evidence of AI superintelligence and what today’s benchmarks actually measure.",
 };
+
+function PulseFeature() {
+  return (
+    <article id="sample" tabIndex={-1} aria-labelledby="pulse-issue-title" className={styles.issue}>
+      <header className={styles.feature}>
+        <div className={styles.featureCopy}>
+          <p className={styles.kicker}>Featured explainer · AI capabilities</p>
+          <h2 id="pulse-issue-title">{pulseIssue.title}</h2>
+          <p>{pulseIssue.dek}</p>
+          <nav aria-label="In this article" className={styles.links}>
+            <a href="#research" className="research-text-link">What researchers measure <span aria-hidden="true">↓</span></a>
+            <a href="#evidence" className="research-text-link">What would count <span aria-hidden="true">↓</span></a>
+            <a href="#index-scores" className="research-text-link">How index scores differ <span aria-hidden="true">↓</span></a>
+          </nav>
+        </div>
+        <aside className={styles.example} aria-label="One-task example">
+          <p className={styles.kicker}>A useful distinction</p>
+          <h3>{pulseIssue.example.title}</h3>
+          <p>{pulseIssue.example.text}</p>
+        </aside>
+      </header>
+
+      <section id="research" tabIndex={-1} aria-labelledby="pulse-research-title" className={styles.section}>
+        <p className={styles.kicker}>From the sources</p>
+        <h3 id="pulse-research-title">What researchers measure</h3>
+        <div className={styles.findings}>
+          {pulseIssue.findings.map((finding) => (
+            <div key={finding.source.href}>
+              <h4>{finding.title}</h4>
+              <p>{finding.explanation}</p>
+              <a href={finding.source.href} className="research-text-link">{finding.source.label} <span aria-hidden="true">↗</span></a>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="evidence" tabIndex={-1} aria-labelledby="pulse-evidence-title" className={styles.section}>
+        <p className={styles.kicker}>Pulse’s editorial test</p>
+        <h3 id="pulse-evidence-title">What would count as stronger evidence</h3>
+        <dl className={styles.criteria}>
+          {pulseIssue.criteria.map((criterion) => (
+            <div key={criterion.label} className={styles.criterion}>
+              <dt><span className={styles.kicker}>{criterion.label}</span><strong>{criterion.question}</strong></dt>
+              <dd>{criterion.evidence}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className={styles.watch}><strong>What to watch next:</strong> {pulseIssue.watch}</p>
+      </section>
+
+      <section id="index-scores" tabIndex={-1} aria-labelledby="pulse-scores-title" className={styles.section}>
+        <p className={styles.kicker}>Reading the Research Index</p>
+        <h3 id="pulse-scores-title">An index score is not a benchmark result</h3>
+        <p className={styles.watch}>A benchmark tests how an AI performs on tasks. The Research Index scores <em>stories</em> to help readers sort them. Pulse’s editorial checklist is separate from both; this explainer does not score any AI system.</p>
+        <nav aria-label="Continue exploring the Research Index" className={styles.links}>
+          <a href={SCORE_GUIDE_HREF} className="research-text-link">How to read index scores <span aria-hidden="true">→</span></a>
+          <a href="/#results" className="research-text-link">Browse research <span aria-hidden="true">→</span></a>
+          <a href="#sample" className="research-text-link">Back to the explainer <span aria-hidden="true">↑</span></a>
+        </nav>
+      </section>
+    </article>
+  );
+}
 
 export default function PulsePage() {
   return (
     <div className={styles.pulse}>
       <header className={styles.masthead}>
-        <p className={styles.kicker}>The editorial desk of the Research Index</p>
+        <p className={styles.kicker}>The Research Index · Editorial</p>
         <h1>Superintelligence <em>Pulse</em></h1>
-        <p>We review what advanced AI can actually do, then trace what it could change for companies, capital markets, and supply chains.</p>
+        <p>What can advanced AI do today, and what evidence would show that it has surpassed human experts across many fields?</p>
         <nav aria-label="Pulse sections" className={styles.links}>
-          <a href="#sample" className="btn-primary">Read the open deep dive <span aria-hidden="true">↓</span></a>
-          <a href="#membership" className="btn-secondary">See the membership proposal</a>
+          <a href="#sample" className="btn-primary">Read the featured explainer <span aria-hidden="true">↓</span></a>
+          <a href="#membership" className="research-text-link">See the membership proposal</a>
         </nav>
       </header>
 
-      <article id="sample" tabIndex={-1} aria-labelledby="pulse-issue-title" className={styles.issue}>
-        <div className={styles.feature}>
-          <div className={styles.featureCopy}>
-            <p className={styles.kicker}>Open sample · Infrastructure</p>
-            <h2 id="pulse-issue-title">{pulseIssue.title}</h2>
-            <p>{pulseIssue.dek}</p>
-            <nav aria-label="Jump to a research desk" className={styles.links}>
-              {pulseDesks.map((desk) => <a key={desk.id} href={`#${desk.id}`} className="research-text-link">{desk.label} ↓</a>)}
-            </nav>
-          </div>
-          <Image src="/pulse-grid.webp" alt="" width={1264} height={848} sizes="(max-width: 760px) 100vw, 45vw" className={styles.image} />
-        </div>
-        <div className={styles.evidence}>
-          <p className={styles.kicker}>Source evidence</p>
-          <p>{pulseIssue.evidence} <a href={pulseIssue.source.href}>{pulseIssue.source.label} ↗</a></p>
-          <p className={styles.kicker}>Our read</p>
-          <p>{pulseIssue.thesis}</p>
-        </div>
-        <div className={styles.desks}>
-          {pulseDesks.map((desk) => (
-            <section id={desk.id} key={desk.id} tabIndex={-1} aria-labelledby={`${desk.id}-title`} className={styles.desk}>
-              <p className={styles.kicker}>{desk.label}</p>
-              <h3 id={`${desk.id}-title`}>{desk.title}</h3>
-              <p>{desk.analysis}</p>
-              <p><strong>Watch:</strong> {desk.watch}</p>
-            </section>
-          ))}
-        </div>
-        <div className={styles.evidence}>
-          <p className={styles.kicker}>What would change our mind</p>
-          <p>{pulseIssue.countercase}</p>
-          <p className={styles.kicker}>Discussion prompt</p>
-          <p>{pulseIssue.question}</p>
-          <Link href="/review" className="research-text-link">How the index assesses research →</Link>
-        </div>
-      </article>
+      <PulseFeature />
 
       <section id="membership" tabIndex={-1} aria-labelledby="pulse-membership-title" className={styles.membership}>
         <div>

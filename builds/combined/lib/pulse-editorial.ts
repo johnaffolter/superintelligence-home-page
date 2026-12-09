@@ -1,44 +1,50 @@
-type ResearchDesk = {
-  id: string;
-  label: string;
+type SourceFinding = {
   title: string;
-  analysis: string;
-  watch: string;
+  explanation: string;
+  source: { label: string; href: `https://${string}` };
+};
+
+type EvidenceCriterion = {
+  label: string;
+  question: string;
+  evidence: string;
 };
 
 export const pulseIssue = {
-  title: "The AI bottleneck may be the grid, not the chip",
-  dek: "A shipment is not serving capacity. Follow the gap from announced investment to energized facilities and, eventually, to revenue.",
-  evidence: "The IEA estimated global data-center electricity use at about 415 TWh in 2024 and projected about 945 TWh in 2030 in its base case. These figures cover all data centers, not just AI. The global outlook does not predict when an individual site will receive power.",
-  source: {
-    label: "IEA, Energy and AI (2025)",
-    href: "https://www.iea.org/reports/energy-and-ai/energy-demand-from-ai",
+  title: "What would count as evidence of superintelligence?",
+  dek: "An AI can beat the best humans at one task and still fall short on others. The harder test is whether one system can consistently outperform experts across many kinds of work.",
+  example: {
+    title: "Superhuman at Go is not superhuman at everything",
+    text: "A Go champion proves it can play Go. That result alone tells us nothing about whether the same system can check a mathematical proof or explain conflicting evidence.",
   },
-  thesis: "For sites where power is constrained, an accelerator delivery tells us less about near-term deployable capacity than a credible energization schedule. We would discount announced megawatts until a project shows how it will secure power, when equipment arrives, and when customers can use the capacity.",
-  countercase: "We would weaken the thesis if major operators shorten the gap between announced and energized capacity without deferring demand, or if efficiency gains cut the power needed for useful workloads faster than compute demand grows. A global demand forecast alone cannot settle either question.",
-  question: "When comparing two capacity announcements, what public evidence would convince you that one site will begin serving customers sooner?",
+  findings: [
+    {
+      title: "How good is it, and at how many things?",
+      explanation: "The Levels of AGI framework separates performance from breadth. Its definition of superintelligence requires outperforming humans across a wide range of cognitive tasks. The paper proposes a framework, not a test that any model has passed.",
+      source: { label: "Read Levels of AGI (Morris et al.)", href: "https://arxiv.org/abs/2311.02462" },
+    },
+    {
+      title: "Can it finish a long task reliably?",
+      explanation: "METR’s 50% time horizon estimates the length of task, measured in human expert time, at which an AI agent is predicted to succeed half the time on its mostly software-focused test suite. A two-hour horizon does not mean the AI runs for two hours, or can do any job that takes a person two hours.",
+      source: { label: "Read METR’s time horizon methodology", href: "https://metr.org/time-horizons/" },
+    },
+  ] satisfies readonly SourceFinding[],
+  criteria: [
+    {
+      label: "Breadth",
+      question: "Does it transfer?",
+      evidence: "Test the same system on new problems from several fields, not variations of a single task.",
+    },
+    {
+      label: "Performance",
+      question: "Who does it beat?",
+      evidence: "Compare with skilled humans who have comparable tools and time. Report the comparison for each field, not just the overall average.",
+    },
+    {
+      label: "Reliability",
+      question: "Can it repeat the result?",
+      evidence: "Run the tests more than once and report failures, retries, and how much help people provided.",
+    },
+  ] satisfies readonly EvidenceCriterion[],
+  watch: "Look for independent teams to reproduce the same system’s advantage over human experts on unfamiliar tasks across several fields. A single record score can show progress without establishing superintelligence.",
 };
-
-export const pulseDesks = [
-  {
-    id: "industries",
-    label: "Industries",
-    title: "Price the availability, not just the model",
-    analysis: "An enterprise can validate a model in a pilot and still face a deployment constraint. A capacity shortage is more material for an inference-heavy service with peak-hour commitments than for a team that can queue work overnight.",
-    watch: "Compare contracted throughput, regional availability, and latency guarantees with the requirements of the production workload.",
-  },
-  {
-    id: "markets",
-    label: "Capital markets",
-    title: "Separate investment from earning power",
-    analysis: "If a facility or its power connection slips, cash outlays can precede revenue by longer than expected. A power supplier may see more demand, but whether that demand improves returns depends on who pays for upgrades and the terms of the contract.",
-    watch: "In earnings and filings, reconcile capital spending and delivery milestones with in-service dates, utilization, and the start of contracted revenue.",
-  },
-  {
-    id: "supply-chains",
-    label: "Supply chains",
-    title: "Track the dependency that can delay the site",
-    analysis: "Accelerators, transformers, switchgear, and cooling are complements. An early delivery of one component does not help much if another keeps the facility idle. The relevant backlog is the one on the project’s critical path.",
-    watch: "Ask which equipment has a committed delivery date, whether substitutes are qualified, and which installation or interconnection steps must follow.",
-  },
-] as const satisfies readonly ResearchDesk[];
