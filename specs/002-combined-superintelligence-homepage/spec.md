@@ -81,3 +81,11 @@ All 14 contract acceptance tests (`AT-01`..`AT-14`) plus XSS safety (`AT-15`) an
 - **SC-C01:** 100% precision and 100% recall on the combined gold-set of 30 superintelligence vs. general/applied-AI edge-case titles (including all false positives caught in the Build A/B bake-off).
 - **SC-C02:** `0px` horizontal overflow across `/`, `/?topic=alignment`, `/stories/[id]`, `/brief`, `/sources`, `/review`, `/saved`, `/signin`, and `/signup` at `390x844` phone viewport.
 - **SC-C03:** Zero TypeScript errors (`tsc --noEmit`), clean unit & integration test suite, and live Neon Postgres verification.
+
+## 6. Risks & Governance
+
+The [shared risk register](../001-superintelligence-homepage/spec.md#risks--governance) remains the source of record for risk IDs, owners, mitigations, and statuses. The checks below apply to the Combined submission; the existence of a control or a test fixture does not establish that it passed on the public deployment.
+
+- **R5 · Editorial classification (high likelihood, medium impact).** A keyword match can admit off-topic stories or miss relevant work that uses different language. Show the matched words and link to the source so readers can judge for themselves; a tag or score is not a scientific finding. Both partners own the 20-story live relevance check (SC-004). Record each partner's judgment and any disputed inclusion before claiming the check is complete.
+- **R3 · Account and moderation boundaries.** Confirm that guests cannot change votes or saves, that signed-in users can change only their own, and that classroom practice cannot affect the live moderation queue. Record the deployed revision and distinguish practice results from production checks.
+- **R8 · Release authority.** Record the partners' build decision separately from CI and deployment evidence. Report which revision passed CI and which revision was tested on the public URL; do not treat one as proof of the other.
