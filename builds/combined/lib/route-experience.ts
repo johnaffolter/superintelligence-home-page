@@ -32,6 +32,13 @@ export const RESEARCH_ACTIONS = {
   scoringComparison: action("Compare scoring methods", "/compare#scoring-methods"),
 } as const;
 
+export const PRESENTATION_DEMO = {
+  story: "/presentation?slide=4&view=live#demo-format",
+  comparison: "/presentation?slide=7&view=screenshots#feedback-view",
+  replay: "/presentation?slide=7&view=benchmark#feedback-view",
+  nextTests: "/presentation?slide=8#slide-heading",
+} as const;
+
 export const ROUTES = {
   home: { path: "/", label: "Research", group: "read", variant: "custom", title: "Research on advanced AI and its risks", description: "Search by topic or keyword, then follow each story back to its source.", primary: action("Search or pick a topic", "/#research-controls") },
   brief: { path: "/brief", label: "Brief", group: "read", variant: "reading", title: "Daily Research Brief", description: "Recent publications to read, with links to their original sources.", primary: action("Read the latest picks", "/brief#daily-heading"), related: [action("Weekly digest", "/brief#weekly-digest"), action("Publishing tools", "/publish")] },
@@ -46,7 +53,7 @@ export const ROUTES = {
   publish: { path: "/publish", label: "Publish & share", group: "tools", variant: "workspace", title: "Publish & share", description: "Prepare a sourced post or newsletter. Nothing is published automatically.", primary: action("Draft a story post", "/publish#story-post"), related: [action("Weekly newsletter", "/publish#newsletter"), action("Feeds & data", "/publish#syndication")], demo: "publishing" },
   compare: { path: "/compare", label: "Build comparison", group: "tools", variant: "reference", title: "What each build taught us", description: "Compare two builds and see which design decisions the combined index kept or changed.", primary: RESEARCH_ACTIONS.compare, related: [RESEARCH_ACTIONS.scoringComparison, action("Project presentation", "/presentation")] },
   limits: { path: "/limits", label: "Usage limits", group: "tools", variant: "reference", title: "Usage limits", description: "Find account limits for each action. The site-wide AI budget is separate.", primary: action("View limits by tier", "/limits#quota-heading"), related: [action("Research run log", "/pulse#desk-run-log")] },
-  presentation: { path: "/presentation", label: "Project presentation", group: "tools", variant: "custom", title: "Project presentation", description: "Eight slides on the index, evidence, and usability testing.", primary: action("Jump to the live demo", "/presentation?slide=4") },
+  presentation: { path: "/presentation", label: "Project presentation", group: "tools", variant: "custom", title: "Project presentation", description: "Eight slides on the index, evidence, and usability testing.", primary: action("Start the three-part demo", PRESENTATION_DEMO.story) },
   saved: { path: "/saved", label: "Saved", group: "account", variant: "workspace", title: "Saved stories", description: "Your private reading list.", primary: action("Find more stories", "/#research-controls"), related: [action("Export JSON", "/api/export?format=json"), action("Export CSV", "/api/export?format=csv")] },
   signin: { path: "/signin", label: "Sign in", group: "account", variant: "custom", title: "Sign in", description: "Save or vote on stories with a free index account.", primary: action("Open the moderation sandbox", "/reviewers?track=operator#reviewer-access") },
   signup: { path: "/signup", label: "Join", group: "account", variant: "custom", title: "Create a free account", description: "Save research and vote on stories. No email or payment required.", primary: action("Browse without an account", "/#research-controls") },

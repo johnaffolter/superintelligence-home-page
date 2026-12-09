@@ -1,3 +1,4 @@
+import { RESEARCH_ACTIONS } from "@/lib/route-experience";
 import companion from "./companion.json";
 import { FullWalkthrough, parseDemoView } from "./demo";
 import { PresenterNotes } from "./notes";
@@ -34,13 +35,14 @@ export default async function Presentation({ searchParams }: { searchParams: Pro
         <summary>Presenter Q&amp;A: Who selects the articles?</summary>
         <p>The team chooses the feeds. The index checks items against nine topics, groups repeated appearances, and normally shows in-scope stories newest first. The default is not an AI leaderboard; votes and the number of feeds do not add points to the optional Best sort.</p>
         <p><a href="/sources">See the selected feeds</a> · <a href="/stories/340#assessment">Inspect the story</a></p>
+        <p><a href={RESEARCH_ACTIONS.scores.href}>Try a separate scoring example</a> · <a href="/automation#automation-capabilities">See what an agent can read</a></p>
       </details>
     </> : null}
     {slide.id === 7 ? <aside className={styles.practiceNote} aria-label="Optional moderation practice">
       <a href="/reviewers?track=operator#practice">Try moderation in the practice sandbox <span aria-hidden="true">→</span></a>
       <p>The case is fictional. Nothing changes in the live queue.</p>
     </aside> : null}
-    <PresenterNotes key={slide.id} slide={slide} />
+    {slide.id !== 7 || view === "live" ? <PresenterNotes key={`notes-${slide.id}`} slide={slide} /> : null}
     <details className={styles.notes}>
       <summary>Presentation downloads</summary>
       <ul className={styles.deckFiles}>

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { test } from "node:test";
 import { join } from "node:path";
-import { DIRECTORY_ROUTES, localizeRouteHref, primaryRouteForPath, RESEARCH_ACTIONS, ROUTES, RouteExperienceSchema, routeForPath } from "../../lib/route-experience";
+import { DIRECTORY_ROUTES, localizeRouteHref, PRESENTATION_DEMO, primaryRouteForPath, RESEARCH_ACTIONS, ROUTES, RouteExperienceSchema, routeForPath } from "../../lib/route-experience";
 import { parseAnalysisLabQuery, serializeAnalysisLabQuery } from "../../lib/schemas";
 import { SCORE_GUIDE_HREF } from "../../lib/score-reading";
 import { resolveReadingExplanation } from "../../lib/reading-explanation";
@@ -43,6 +43,20 @@ test("section navigation distinguishes nested pages from exact routes", () => {
   assert.equal(localizeRouteHref("analysis", ROUTES.analysis.primary.href), ROUTES.analysis.primary.href);
   assert.ok(DIRECTORY_ROUTES.some(([id]) => id === "presentation"));
   assert.ok(DIRECTORY_ROUTES.every(([, route]) => route.group !== "account"));
+});
+
+test("the presentation demo exposes shareable stops without changing the deck entry", () => {
+  assert.equal(ROUTES.presentation.path, "/presentation");
+  assert.equal(ROUTES.presentation.primary.href, PRESENTATION_DEMO.story);
+  assert.deepEqual(Object.values(PRESENTATION_DEMO).map((href) => {
+    const url = new URL(href, "https://example.test");
+    return [url.pathname, url.searchParams.get("slide"), url.searchParams.get("view"), url.hash];
+  }), [
+    ["/presentation", "4", "live", "#demo-format"],
+    ["/presentation", "7", "screenshots", "#feedback-view"],
+    ["/presentation", "7", "benchmark", "#feedback-view"],
+    ["/presentation", "8", null, "#slide-heading"],
+  ]);
 });
 
 test("Explore uses the same contextual actions as the route registry", () => {
