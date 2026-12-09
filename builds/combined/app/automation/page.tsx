@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { AutomationRuns } from "@/components/automation-runs";
 import { RouteHero } from "@/components/route-hero";
+import { ASSESSMENT_GATES } from "@/lib/assessment-rubric";
+import { RULES_SCORE_POLICY } from "@/lib/analysis";
 import { automationSnapshot, OPENAPI_PATH } from "@/lib/automation-contract";
 import { getAutomationSnapshot, getScheduledAssessmentRun } from "@/lib/automation-read";
 import { ScheduledRunIdSchema } from "@/lib/schemas";
@@ -55,7 +57,16 @@ export default async function AutomationPage({ searchParams }: { searchParams: P
             <div><dt>Daily top · Eligibility</dt><dd>A story must pass the scope and verdict rules and have an assessment of at least {scoring.shortlistThreshold}/10. The daily cap still applies.</dd></div>
             <div><dt>Best composite · Ranking</dt><dd>Up to {weights.assessment} points for assessment, {weights.significance} for significance, {weights.rigor} for rigor, and up to {weights.hype} deducted for hype. An unrated story earns no assessment points; it is not given a zero assessment. Votes and feed counts do not contribute.</dd></div>
           </dl>
-          <p>{SCORE_LIMIT} <a className="research-text-link" href={SCORE_GUIDE_HREF}>See the score glossary</a>.</p>
+          <details className="advanced-filters-disclosure">
+            <summary>Show the rules-only, model, and fallback gates</summary>
+            <ol>
+              <li><strong>Rules-only decision:</strong> Rejected and out-of-scope inputs stop here. Other cases settle without a model when at least {ASSESSMENT_GATES.rulesOnly.minimumTopics} topics match, significance is at least {ASSESSMENT_GATES.rulesOnly.minimumSignificance}/100, rigor is at least {ASSESSMENT_GATES.rulesOnly.minimumRigor}/100, and hype is below {ASSESSMENT_GATES.rulesOnly.hypeExclusiveMaximum}/100.</li>
+              <li><strong>Calculate the rules rating:</strong> For an in-scope input that passes integrity checks, start at {RULES_SCORE_POLICY.start}, add significance divided by 100 times {RULES_SCORE_POLICY.significanceWeight}, then add rigor divided by 100 times {RULES_SCORE_POLICY.rigorWeight}. At hype of {RULES_SCORE_POLICY.hypeThreshold}/100 or above, subtract (hype minus {RULES_SCORE_POLICY.hypeOffset}) divided by 100 times {RULES_SCORE_POLICY.hypeWeight}. Round to one decimal place and limit the result to {RULES_SCORE_POLICY.minimum}–{RULES_SCORE_POLICY.maximum}.</li>
+              <li><strong>Accept a model result:</strong> It must quote the submitted title or excerpt verbatim and match a rule topic if it labels a story relevant. It must report at least {ASSESSMENT_GATES.minimumReportedConfidence.tier1 * 100}% confidence at Tier 1 or {ASSESSMENT_GATES.minimumReportedConfidence.tier2 * 100}% at Tier 2, and stay within {ASSESSMENT_GATES.maxScoreDistanceFromBaseline} points of the rules rating. Changing whether a case clears the shortlist score-and-relevance gate requires a second qualifying result that agrees on both. Confidence is self-reported, not a measured probability.</li>
+              <li><strong>Fall back safely:</strong> If model review cannot settle, the automated fallback records an unsure verdict and uses the rules score capped at {ASSESSMENT_GATES.unresolvedScoreCeiling.toFixed(1)}/10. A later human verdict is a separate step. A scheduled batch receipt does not by itself prove which story or model was involved.</li>
+            </ol>
+          </details>
+          <p>{SCORE_LIMIT} <a className="research-text-link" href={SCORE_GUIDE_HREF}>See the scoring formula and worked example</a>.</p>
         </section>
         <section className={styles.section} aria-labelledby="automation-capabilities">
           <h2 className="section-heading research-anchor" id="automation-capabilities" tabIndex={-1}>Read-only API for people and agents</h2>

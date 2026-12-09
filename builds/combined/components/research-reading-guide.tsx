@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { CompositePoints } from "@/components/score-explanation";
+import { CompositePoints, CompositeRubric } from "@/components/score-explanation";
 import { EvaluationTrace } from "@/components/evaluation-trace";
 import { ExampleComparison } from "@/components/example-comparison";
 import { ScoringHandoff } from "@/components/scoring-handoff";
 import { traceEvaluation } from "@/lib/evaluation-trace";
-import { BEST_SCORE_POLICY, BEST_SCORE_WEIGHTS } from "@/lib/analysis";
 import { ALIGNMENT_LAYERS, JUDGE_MIN_SCORE } from "@/lib/assessment-rubric";
 import type { WorkedEvaluationExample } from "@/lib/canon-stories";
 import { storyPath } from "@/lib/editorial";
@@ -14,6 +13,7 @@ import { getWorkedExampleReference } from "@/lib/research-intake";
 import { RESEARCH_ACTIONS } from "@/lib/route-experience";
 import { SCORE_GUIDE, SCORE_LIMIT, STORY_SCORE_LABELS } from "@/lib/score-reading";
 import { evaluatePaperInspection, FEED_SCORE_EXAMPLES } from "@/lib/scoring-evaluation";
+import { HIGH_SIGNAL_POLICY } from "@/lib/stories";
 import { relatedPublicationDate, replayThresholdNote, workedExampleInput, workedExampleLinks } from "@/lib/evidence-replay";
 
 async function StoredReference({ title, url }: { title: string; url: string }) {
@@ -107,10 +107,11 @@ export function ResearchReadingGuide({ example, against, showExample }: { exampl
           ))}
         </dl>
         <h3>Ranking rubric · /100</h3>
-        <p>Start with up to {BEST_SCORE_WEIGHTS.assessment} points for the assessment, {BEST_SCORE_WEIGHTS.significance} for significance, and {BEST_SCORE_WEIGHTS.rigor} for rigor. Subtract up to {BEST_SCORE_WEIGHTS.hype} for hype. Then scale the raw total from {BEST_SCORE_POLICY.rawMaximum} to 100 and round for display.</p>
-        <p>Assessment ratings at {BEST_SCORE_POLICY.assessmentFloor}/10 or below add no ranking points. The feed sorts on unrounded points, so two displayed scores can look equal.</p>
+        <CompositeRubric />
         <h3>Shortlist rubric · /10</h3>
-        <p>Daily Top requires an in-scope story, a qualifying verdict, and a recorded assessment of at least {JUDGE_MIN_SCORE}/10. The daily cap still applies. Best composite only changes the reading order; it cannot qualify a story for Daily Top.</p>
+        <p>The full index can show an unrated story if it is in scope and was not rejected or marked irrelevant. Daily Top also requires a recorded assessment of at least {JUDGE_MIN_SCORE}/10. Qualifying stories compete within their Central Time publication day, ordered by assessment, then significance (without legacy feed-count points), rigor, and recency. Best composite is not an eligibility rule.</p>
+        <p><Link href="/?curation=high-signal#results">High-signal</Link> is a separate filter: at least {HIGH_SIGNAL_POLICY.minimumAssessment}/10 assessment, at least {HIGH_SIGNAL_POLICY.minimumSignificance}/100 significance (excluding legacy feed-count points), and hype below {HIGH_SIGNAL_POLICY.hypeExclusiveMaximum}/100. It does not use Daily Top’s per-day cap.</p>
+        <p>The Brief is a reading list, not a leaderboard: the daily edition uses the freshest available publication day, and the seven-day digest prioritizes distinct research topics. <Link href="/review#selection-rules">See the live cap and selection rules</Link>.</p>
         <details className="advanced-filters-disclosure">
           <summary>See the four assessment checks</summary>
           <dl className="story-assessment-summary">

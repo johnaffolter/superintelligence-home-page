@@ -279,6 +279,11 @@ export function analyzeStory(opts: {
   };
 }
 
+export const RULES_SCORE_POLICY = {
+  start: 6.5, significanceWeight: 3.2, rigorWeight: 0.55, hypeWeight: 1.1,
+  hypeThreshold: 30, hypeOffset: 20, minimum: 4.5, maximum: 9.9,
+} as const;
+
 // Calibrated conversion from deterministic significance (0–100), empirical rigor (0–100), and hype (0–100)
 // into a 1.0–10.0 score so deterministic mode, Tier-0 settlement, and client-side interactive figures share one pure formula.
 export function deterministicScoreFromSignals(opts: {
@@ -291,11 +296,12 @@ export function deterministicScoreFromSignals(opts: {
   if (opts.promptInjection) return 1.0;
   if (!opts.inScope) return 2.4;
 
-  const sigPart = 6.5 + (opts.significanceScore / 100) * 3.2;
-  const rigorBonus = (opts.rigorScore / 100) * 0.55;
-  const hypeDiscount = opts.hypeScore >= 30 ? ((opts.hypeScore - 20) / 100) * 1.1 : 0;
+  const policy = RULES_SCORE_POLICY;
+  const sigPart = policy.start + (opts.significanceScore / 100) * policy.significanceWeight;
+  const rigorBonus = (opts.rigorScore / 100) * policy.rigorWeight;
+  const hypeDiscount = opts.hypeScore >= policy.hypeThreshold ? ((opts.hypeScore - policy.hypeOffset) / 100) * policy.hypeWeight : 0;
   const raw = sigPart + rigorBonus - hypeDiscount;
-  return Math.min(9.9, Math.max(4.5, Math.round(raw * 10) / 10));
+  return Math.min(policy.maximum, Math.max(policy.minimum, Math.round(raw * 10) / 10));
 }
 
 export const BEST_SCORE_WEIGHTS = { assessment: 44, significance: 32, rigor: 14, hype: 18 } as const;

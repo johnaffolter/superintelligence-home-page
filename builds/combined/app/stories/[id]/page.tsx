@@ -199,7 +199,7 @@ export default async function StoryProvenancePage({
         <nav className="story-reading-links" aria-label="Assessment trace"><a href="#cascade-heading">Read the verdict trail <span aria-hidden="true">↓</span></a></nav>
         <h3>How the composite adds up</h3>
         <CompositePoints score={getBestStoryScoreBreakdown(story)} />
-        <p>Feed counts do not add points. Missing assessments contribute no assessment points.</p>
+        <p>These are the current ranking points from this index record. The historical rule inputs, model decisions, and missing receipts are listed separately under <a href="#cascade-heading">recorded verdicts</a>. Feed counts and votes add no ranking points.</p>
         {inspection ? <p><a href={`${inspection.page}#evidence-decision`}>Run the rubric on the indexed passage</a>. This opens a separate practice review, not the recorded score.</p> : null}
         {assessmentNote.origin !== "unavailable" && explanation.origin !== "unavailable" && assessmentNote.text !== explanation.text && <details className="advanced-filters-disclosure">
           <summary>Read the recorded assessment note</summary>
