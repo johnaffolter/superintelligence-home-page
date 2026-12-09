@@ -1,9 +1,9 @@
 import { analyzeStory, getBestStoryScoreBreakdown } from "./analysis";
 import { evaluateAssessmentRules } from "./assessment-rubric";
 import { tagText } from "./ontology";
-import type { SourceKind } from "./schemas";
+import type { PaperInspectionInput } from "./paper-inspection-input";
 
-export function evaluatePaperInspection(input: { title: string; summary: string; url: string; sourceKind: SourceKind; sourceCount: number }) {
+export function evaluatePaperInspection(input: PaperInspectionInput) {
   const tagged = tagText(input.title, input.summary);
   const analysis = analyzeStory({ ...input, topics: tagged.topics, sourceKinds: [input.sourceKind] });
   const rules = evaluateAssessmentRules({

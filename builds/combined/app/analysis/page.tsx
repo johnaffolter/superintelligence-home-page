@@ -6,10 +6,10 @@ import { ResearchReadingGuide } from "@/components/research-reading-guide";
 import { RouteHero } from "@/components/route-hero";
 import { ScoringBenchmark } from "@/components/scoring-benchmark";
 import { WORKED_EVALUATION_EXAMPLES } from "@/lib/canon-stories";
+import { resolvePaperInspection } from "@/lib/paper-inspection-input";
 import {
   parseAnalysisLabQuery,
   serializeAnalysisLabQuery as serializeQuery,
-  SourceKindSchema,
   type AnalysisLabQuery,
   type AnalysisTab,
 } from "@/lib/schemas";
@@ -47,7 +47,7 @@ function AnalysisNavigation({ active, query, href }: { active: AnalysisTab | "gu
         <Link key={tab} href={serializeAnalysisLabQuery({ ...query, tab })} aria-current={active === tab ? "page" : undefined}>{label}</Link>
       ))}
     </nav>
-    {active !== "guide" ? <div className="guide-utilities" role="group" aria-label="Analysis sharing and reset">
+    {active !== "guide" && active !== "live-inspector" ? <div className="guide-utilities" role="group" aria-label="Analysis sharing and reset">
       <CopyLinkButton relativeHref={active === "worked-examples" ? `${href}#examples-heading` : href} />
       <a href={`/api/analyze${href.slice("/analysis".length)}`} className="btn-secondary btn-small">JSON Twin</a>
       <Link href="/analysis" className="btn-ghost btn-small">Reset</Link>
@@ -79,21 +79,20 @@ export default async function AnalysisLabPage({
     </>;
   }
 
-  const inspectorInput = q.title
-    ? {
-        title: q.title,
-        summary: q.summary,
-        url: q.url || "https://arxiv.org/abs/2501.00000",
-        kind: q.kind,
-        sources: q.sources,
-      }
-    : {
-        title: selectedExample.title,
-        summary: selectedExample.summary,
-        url: selectedExample.url,
-        kind: SourceKindSchema.catch("papers").parse(selectedExample.sourceKind),
-        sources: selectedExample.sourceCount,
-      };
+  if (q.tab === "live-inspector") {
+    return <>
+      <RouteHero route="analysis" title={ANALYSIS_SECTIONS[q.tab]} description="Index scores classify stories. They do not verify claims." primary={false} related={[]} />
+      <AnalysisNavigation active={active} query={q} href={currentHref} />
+      <section aria-labelledby="inspector-heading">
+        <div className="guide-section-intro">
+          <h2 id="inspector-heading" className="section-heading">Change the input, then compare the rules output</h2>
+          <p className="section-lede">This practice tool does not change any indexed story or recorded assessment.</p>
+          {!q.title ? <Link href={`${serializeAnalysisLabQuery({ tab: "worked-examples", example: selectedExample.id })}#examples-heading`}>Return to the fixed example</Link> : null}
+        </div>
+        <InteractivePaperFigure key={currentHref} initialInput={resolvePaperInspection(q, selectedExample)} example={q.example} />
+      </section>
+    </>;
+  }
 
   const simReport = getSimOuterLoopReport(q.track, q.round);
   const activeEntry =
@@ -441,24 +440,6 @@ export default async function AnalysisLabPage({
             </>
           )}
           </details>
-        </section>
-      )}
-
-      {q.tab === "live-inspector" && (
-        <section aria-labelledby="inspector-heading">
-          <div className="guide-section-intro">
-            <h2 id="inspector-heading" className="section-heading">Change the input, then compare the rules output</h2>
-            <p className="section-lede">This is a practice tool. Editing the text does not change any indexed story or recorded assessment.</p>
-            {raw.example !== undefined && !q.title ? <Link href={`${serializeAnalysisLabQuery({ tab: "worked-examples", example: selectedExample.id })}#examples-heading`}>Return to the fixed example</Link> : null}
-          </div>
-          <InteractivePaperFigure
-            initialTitle={inspectorInput.title}
-            initialSummary={inspectorInput.summary}
-            initialUrl={inspectorInput.url}
-            initialKind={inspectorInput.kind}
-            initialSources={inspectorInput.sources}
-            editable={true}
-          />
         </section>
       )}
 

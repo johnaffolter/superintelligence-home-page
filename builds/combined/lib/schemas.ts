@@ -175,16 +175,18 @@ export type AnalysisTab = (typeof ANALYSIS_TABS)[number];
 export const SIM_TRACKS = ["si-curation", "gemma-decoder"] as const;
 export type SimTrackId = (typeof SIM_TRACKS)[number];
 
+export const PAPER_TEXT_LIMITS = { title: 300, summary: 1500, url: 300 } as const;
+
 export const AnalysisLabQuerySchema = z.object({
   tab: z.enum(ANALYSIS_TABS).catch("sim-loop"),
   track: z.enum(SIM_TRACKS).catch("si-curation"),
   round: z.coerce.number().int().min(0).max(3).catch(3),
   example: z.string().trim().max(64).catch("alignment-faking"),
-  title: z.string().trim().max(300).catch(""),
-  summary: z.string().trim().max(1500).catch(""),
-  url: z.string().trim().max(300).catch(""),
+  title: z.string().trim().max(PAPER_TEXT_LIMITS.title).catch(""),
+  summary: z.string().trim().max(PAPER_TEXT_LIMITS.summary).catch(""),
+  url: z.string().trim().max(PAPER_TEXT_LIMITS.url).catch(""),
   kind: SourceKindSchema.catch("papers"),
-  sources: z.coerce.number().int().min(1).max(10).catch(1),
+  sources: z.coerce.number().int().min(0).max(10).catch(1),
 });
 
 export type AnalysisLabQuery = z.infer<typeof AnalysisLabQuerySchema>;
@@ -207,7 +209,7 @@ export function serializeAnalysisLabQuery(q: Partial<AnalysisLabQuery>): string 
   if (q.summary) sp.set("summary", q.summary);
   if (q.url) sp.set("url", q.url);
   if (q.kind && q.kind !== "papers") sp.set("kind", q.kind);
-  if (q.sources && q.sources > 1) sp.set("sources", String(q.sources));
+  if (q.sources !== undefined && q.sources !== 1) sp.set("sources", String(q.sources));
   const qs = sp.toString();
   return qs ? `/analysis?${qs}` : "/analysis";
 }

@@ -3,20 +3,16 @@ import { BEST_SCORE_POLICY, BEST_SCORE_WEIGHTS } from "@/lib/analysis";
 import { WORKED_EVALUATION_EXAMPLES } from "@/lib/canon-stories";
 import { getWorkedExampleReference } from "@/lib/research-intake";
 import { parseAnalysisLabQuery, SourceKindSchema } from "@/lib/schemas";
-import { evaluatePaperInspection, getCompositeBenchmark } from "@/lib/scoring-evaluation";
+import { evaluatePaperInspection } from "@/lib/paper-inspection";
+import { resolvePaperInspection, type PaperInspectionInput } from "@/lib/paper-inspection-input";
+import { getCompositeBenchmark } from "@/lib/scoring-evaluation";
 import { BAKEOFF_FORENSICS_ROWS, getCurationBenchmark, getSimOuterLoopReport, SI_BENCHMARK_CASES, runSiHarnessVariant } from "@/lib/sim-loop";
 import { getCurrentUser } from "@/lib/auth";
 import { actorFor, consumeQuota, quotaErrorResponse } from "@/lib/usage";
 
 // Machine-readable JSON twin for `/analysis` (SIM Outer-Loop + Worked Examples + Live Paper Rigor Inspector + Bake-Off Forensics).
 
-function runLivePaperInspection(input: {
-  title: string;
-  summary: string;
-  url: string;
-  sourceKind: ReturnType<typeof SourceKindSchema.parse>;
-  sourceCount: number;
-}) {
+function runLivePaperInspection(input: PaperInspectionInput) {
   const { tagged, analysis, rules, composite } = evaluatePaperInspection(input);
 
   return {
@@ -48,30 +44,14 @@ function runLivePaperInspection(input: {
 
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
-  const raw: Record<string, string> = {};
-  for (const [k, v] of url.searchParams.entries()) {
-    raw[k] = v;
-  }
-  const q = parseAnalysisLabQuery(raw);
+  const q = parseAnalysisLabQuery(Object.fromEntries(
+    [...new Set(url.searchParams.keys())].map((key) => [key, url.searchParams.getAll(key)]),
+  ));
 
   const selectedExample =
     WORKED_EVALUATION_EXAMPLES.find((e) => e.id === q.example) ?? WORKED_EVALUATION_EXAMPLES[0];
 
-  const liveInput = q.title
-    ? {
-        title: q.title,
-        summary: q.summary,
-        url: q.url || "https://arxiv.org/abs/2501.00000",
-        sourceKind: q.kind,
-        sourceCount: q.sources,
-      }
-    : {
-        title: selectedExample.title,
-        summary: selectedExample.summary,
-        url: selectedExample.url,
-        sourceKind: SourceKindSchema.catch("papers").parse(selectedExample.sourceKind),
-        sourceCount: selectedExample.sourceCount,
-      };
+  const liveInput = resolvePaperInspection(q, selectedExample);
 
   const simReport = getSimOuterLoopReport(q.track, q.round);
   const liveInspection = runLivePaperInspection(liveInput);
