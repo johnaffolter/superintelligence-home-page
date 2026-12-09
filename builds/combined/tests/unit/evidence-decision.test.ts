@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { EvidenceInputSchema, validateEvidenceCritique } from "../../lib/evidence-decision.ts";
+import { EVIDENCE_CALIBRATION_CASES } from "../../lib/evidence-calibration-cases.ts";
+import { EVIDENCE_DECISION_VERSION, EvidenceInputSchema, validateEvidenceCritique } from "../../lib/evidence-decision.ts";
 import { evaluatePaperInspection } from "../../lib/paper-inspection.ts";
 import { applyPaperInspectionSample } from "../../lib/paper-inspection-input.ts";
 
@@ -16,6 +17,39 @@ const report = {
 } as const;
 
 const decisionFor = (input: Parameters<typeof evaluatePaperInspection>[0]) => evaluatePaperInspection(input).evidenceDecision;
+
+const vintageScores = {
+  truthfulqa: [2.4, 15, false], instructgpt: [2.4, 12, false], "alignment-survey": [7.3, 36, true],
+  debate: [7.9, 50, true], "radio-astronomy": [2.4, 6, false],
+} as const;
+
+test("calibrated decisions match labels on pinned source excerpts without changing index scores or scope", () => {
+  assert.equal(new Set(EVIDENCE_CALIBRATION_CASES.map(({ id }) => id)).size, 5);
+  for (const { id, title, summary, url, expected } of EVIDENCE_CALIBRATION_CASES) {
+    const { tagged, rules, composite, evidenceDecision: decision } = evaluatePaperInspection({ title, summary, url, sourceKind: "papers", sourceCount: 0 });
+    assert.equal(decision.version, EVIDENCE_DECISION_VERSION);
+    assert.equal(decision.profile.id, expected.profile, `${id}: profile`);
+    assert.equal(decision.action, expected.action, `${id}: action`);
+    for (const [criterion, status] of Object.entries(expected.criteria)) {
+      assert.equal(decision.criteria.find(({ id }) => id === criterion)?.status, status, `${id}: ${criterion}`);
+    }
+    assert.deepEqual([rules.baseline.score, composite.score, tagged.inScope], vintageScores[id as keyof typeof vintageScores], `${id}: index outputs`);
+    if (!tagged.inScope) assert.equal(decision.modelEligible, false, `${id}: model boundary`);
+    assert.equal(decision.source.independentCorroboration, "not-checked");
+  }
+});
+
+test("outcome comparisons require paired signals in the passage, not a title or training split", () => {
+  for (const summary of [
+    "We evaluated 200 held-out tasks with 67% accuracy. Baselines are discussed in a separate appendix.",
+    "We evaluated 200 held-out tasks. Compared with the baseline, 20% of the training data was removed.",
+    "We evaluated 200 held-out tasks. We report 95% confidence intervals for the baseline.",
+  ]) {
+    const decision = decisionFor({ ...empirical, title: `${empirical.title}: 98% accuracy compared with a baseline`, summary });
+    assert.equal(decision.criteria.find(({ id }) => id === "comparison")?.status, "partial");
+    assert.equal(decision.action, "check-evidence");
+  }
+});
 
 test("empirical criteria separate measurement, sample, and robustness", () => {
   const result = decisionFor(empirical);

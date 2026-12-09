@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { EvidenceIcon } from "@/components/evidence-icon";
 import { EvidenceCritiqueSchema, EvidenceInputSchema, type EvidenceCritique, type EvidenceDecision, type EvidenceInput } from "@/lib/evidence-decision";
 
 const CRITERION_STATUS = { matched: "Signals found", partial: "Some signals found", "not-found": "Not found in this text" } as const;
@@ -46,8 +47,7 @@ function ModelOpinion({ input, decision, signinHref }: { input: EvidenceInput; d
 
   const eligible = decision.modelEligible && EvidenceInputSchema.safeParse(input).success;
   return <div className="evidence-opinion">
-    <h4>Optional model opinion</h4>
-    {!eligible ? <p>Not available for this input. Follow the rules review above first.</p> : <>
+    {!eligible ? <p>Not available for this input. The evidence review above uses rules only.</p> : <>
       <p>A request sends this title and passage to the model. Only use text you can share. The opinion is not a fact check, is not added to the index, and cannot change the rule output.</p>
       {signinHref ? <a className="btn-secondary btn-small" href={signinHref}>Sign in to request an opinion</a> : <button type="button" className="btn-secondary btn-small" disabled={state.status === "pending" || state.status === "success"} onClick={requestOpinion}>
         {state.status === "pending" ? "Requesting opinion…" : state.status === "success" ? "Opinion received" : state.status === "error" ? "Retry model opinion" : "Request model opinion"}
@@ -65,22 +65,25 @@ function ModelOpinion({ input, decision, signinHref }: { input: EvidenceInput; d
   </div>;
 }
 
-export function EvidenceDecisionPanel({ decision, input, signinHref }: { decision: EvidenceDecision; input: EvidenceInput; signinHref: string | null }) {
+export function EvidenceDecisionPanel({ decision, input, signinHref, fictional }: { decision: EvidenceDecision; input: EvidenceInput; signinHref: string | null; fictional: boolean }) {
   const { coverage, source } = decision;
   return <section className="evidence-decision" aria-labelledby="evidence-decision">
-    <p className="mono-kicker">Evidence review · {decision.profile.label}</p>
-    <h3 id="evidence-decision" className="research-anchor" tabIndex={-1}>What should you check next?</h3>
     <div className="evidence-result" role="status">
-      <p><strong>{decision.actionLabel}.</strong> {decision.nextCheck}</p>
-      <p>{coverage.percent === null ? "No passage to score." : <><strong>{coverage.percent}% of criteria matched</strong> ({coverage.matched} of {coverage.total}).</>} Phrase coverage is not study quality, confidence, or feed rank.</p>
+      <h3 id="evidence-decision" className="research-anchor" tabIndex={-1}><EvidenceIcon name="next" /> Next check <span>· {decision.profile.label}</span></h3>
+      <p className="evidence-next"><strong>{decision.actionLabel}</strong></p>
+      <p>{decision.nextCheck}</p>
+      <p className="evidence-coverage">{coverage.percent === null ? "No passage to review." : `${coverage.matched} of ${coverage.total} text criteria matched · Not a fact check`}</p>
+      {decision.reviewScope === "study-context" ? <p className="evidence-coverage">Study example · No topic match for the live index</p> : null}
     </div>
-    <details className="advanced-filters-disclosure">
-      <summary>Inspect criteria and source information</summary>
+    <details className="advanced-filters-disclosure" name="inspector-details">
+      <summary><span><EvidenceIcon name="evidence" /> Explain this result</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
       <p>Only criteria with all required signals count toward coverage. A missing signal may still be present in the full publication.</p>
       {coverage.percent !== null ? <ul className="stack-list">
         {decision.criteria.map((criterion) => <li key={criterion.id} className="stack-row">
           <strong>{criterion.label}</strong> — {CRITERION_STATUS[criterion.status]}{criterion.essential ? " · affects next step" : ""}
-          {criterion.matches.length ? <ul>{criterion.matches.map(({ id, label, snippet }) => <li key={id}>{label}{snippet ? <>: “{snippet}”</> : null}</li>)}</ul> : null}
+          {criterion.matches.length ? <ul>{Array.from(Map.groupBy(criterion.matches, ({ snippet }) => snippet), ([snippet, matches]) => (
+            <li key={snippet}>{matches.map(({ label }) => label).join(" · ")}{snippet ? <>: “{snippet}”</> : null}</li>
+          ))}</ul> : null}
           <p>{criterion.check}</p>
         </li>)}
       </ul> : null}
@@ -90,8 +93,11 @@ export function EvidenceDecisionPanel({ decision, input, signinHref }: { decisio
         <div><dt>Identifier in passage</dt><dd>{source.primaryReferenceHint ?? "Not found"}</dd></div>
         <div><dt>Independent corroboration</dt><dd>Not checked</dd></div>
       </dl>
-      <p>An identifier is a lead, not proof of attribution. The inspector does not open URLs, check disclosures or peer review, or treat {source.indexedFeeds} indexed {source.indexedFeeds === 1 ? "feed" : "feeds"} as independent evidence.</p>
+      <p>An identifier is a lead, not proof of attribution. The inspector does not open URLs, check disclosures, or check peer review. {source.indexedFeeds === 0 ? "No indexed feeds were supplied." : `${source.indexedFeeds} indexed ${source.indexedFeeds === 1 ? "feed is" : "feeds are"} not independent evidence.`}</p>
     </details>
-    <ModelOpinion key={JSON.stringify(input)} input={input} decision={decision} signinHref={signinHref} />
+    <details className="advanced-filters-disclosure" name="inspector-details">
+      <summary><span>Optional model opinion</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
+      {fictional ? <p>Not available for fictional edits. Reset text to use the original input.</p> : <ModelOpinion key={JSON.stringify(input)} input={input} decision={decision} signinHref={signinHref} />}
+    </details>
   </section>;
 }

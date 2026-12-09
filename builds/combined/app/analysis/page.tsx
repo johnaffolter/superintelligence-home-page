@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CopyLinkButton } from "@/components/copy-link-button";
+import { EvidenceCalibrationPanel } from "@/components/evidence-calibration-panel";
 import { InteractivePaperFigure } from "@/components/interactive-paper-figure";
 import { ResearchReadingGuide } from "@/components/research-reading-guide";
 import { RouteHero } from "@/components/route-hero";
@@ -89,25 +90,27 @@ export default async function AnalysisLabPage({
       url: "", sourceKind: "newsletter", sourceCount: 1,
     });
     return <>
-      <RouteHero route="analysis" title={ANALYSIS_SECTIONS[q.tab]} description="Compare what the text reports with what you would need to verify it." primary={false} related={[]} />
-      <AnalysisNavigation active={active} query={q} href={currentHref} />
+      <header className="inspector-heading">
+        <h1 className="feed-heading" id="inspector-heading">{ANALYSIS_SECTIONS[q.tab]}</h1>
+        <Link className="research-text-link" href="/analysis">Reading guide</Link>
+      </header>
       <section aria-labelledby="inspector-heading">
-        <div className="guide-section-intro">
-          <h2 id="inspector-heading" className="section-heading">Change the input, then compare the rules output</h2>
-          <p className="section-lede">This practice tool does not change any indexed story or recorded assessment.</p>
-          <details className="advanced-filters-disclosure">
-            <summary>Load a worked example</summary>
-            <p>Try a worked study or survey, then compare the fictional newsletter to see why a number alone is not enough.</p>
-            <nav className="story-reading-links" aria-label="Evidence review examples">
-              <a href="/analysis?tab=live-inspector#evidence-decision">Alignment study</a>
-              <a href="/analysis?tab=live-inspector&example=mesa-optimization-2019#evidence-decision">Foundational survey</a>
-              {secondaryExample ? <a href={`${secondaryExample.page}#evidence-decision`}>Fictional newsletter</a> : null}
-              {!q.title ? <a href={`${serializeAnalysisLabQuery({ tab: "worked-examples", example: selectedExample.id })}#examples-heading`}>Read the current fixed example</a> : null}
-            </nav>
-          </details>
-        </div>
         <InteractivePaperFigure key={currentHref} initialInput={resolvePaperInspection(q, selectedExample)} example={q.example} signinHref={signinHref} />
+        <EvidenceCalibrationPanel />
+        <details className="advanced-filters-disclosure evidence-example-more">
+          <summary>Other practice examples</summary>
+          <nav className="story-reading-links" aria-label="Other evidence review examples">
+            <a href="/analysis?tab=live-inspector#evidence-decision">Alignment study</a>
+            <a href="/analysis?tab=live-inspector&example=mesa-optimization-2019#evidence-decision">Foundational agenda</a>
+            {secondaryExample ? <a href={`${secondaryExample.page}#evidence-decision`}>Fictional newsletter</a> : null}
+            {!q.title ? <a href={`${serializeAnalysisLabQuery({ tab: "worked-examples", example: selectedExample.id })}#examples-heading`}>Read the worked example</a> : null}
+          </nav>
+        </details>
       </section>
+      <details className="advanced-filters-disclosure inspector-tools">
+        <summary>Other analysis tools</summary>
+        <AnalysisNavigation active={active} query={q} href={currentHref} />
+      </details>
     </>;
   }
 

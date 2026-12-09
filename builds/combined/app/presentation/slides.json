@@ -69,8 +69,8 @@
         "Open LessWrong. Is this a new result or a summary of a discussion?"
       ]
     ],
-    "source": "Story 340  /  Recorded homepage card, not a live view",
-    "notes": "Pre-open story 340 at Assessment. At 2:30 switch tabs. Say: This discussion appeared because its summary says AI Safety. Its 19 points describe the source, update type and topic, not whether the argument is right. Point to the original LessWrong source. Return at 3:00. If the page stalls, use the score diagram on this slide; do not retry."
+    "source": "Story 340 / Recorded significance and original-source link",
+    "notes": "At 2:30, choose the recorded cut or open the live story. Show the match and point to the LessWrong link. The 19 significance points describe source type, update type, and topic, not whether the argument is right. Use Screenshot backup if playback or the live site stalls. Return by 3:00; save the full walkthrough for discussion."
   },
   {
     "section": "AGENT OVERSIGHT",

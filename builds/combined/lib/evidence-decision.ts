@@ -3,7 +3,7 @@ import type { AssessmentRules } from "./assessment-rubric";
 import { isNegatedAt, splitSentences } from "./paper-rigor";
 import { PAPER_TEXT_LIMITS, SourceKindSchema, type PaperRigorSummary } from "./schemas";
 
-export const EVIDENCE_DECISION_VERSION = "si-evidence-decision-v1";
+export const EVIDENCE_DECISION_VERSION = "si-evidence-decision-v2";
 
 export const EvidenceInputSchema = z.strictObject({
   title: z.string().trim().min(5).max(PAPER_TEXT_LIMITS.title),
@@ -13,7 +13,7 @@ export const EvidenceInputSchema = z.strictObject({
   sourceCount: z.number().int().min(1).max(10),
 });
 
-const PROFILE_LABELS = {
+export const EVIDENCE_PROFILE_LABELS = {
   empirical: "Empirical study",
   survey: "Survey or synthesis",
   reporting: "Secondary reporting",
@@ -69,15 +69,49 @@ const EXTRA_MARKERS = [
   { id: "selection", label: "Selection or eligibility criteria", pattern: /\b(?:inclusion criteria|exclusion criteria|eligibility criteria|systematic search|search strategy)\b/gi },
 ] as const;
 
-function extractExtraMarkers(summary: string) {
-  const sentences = splitSentences(summary.slice(0, 2000));
-  return EXTRA_MARKERS.flatMap(({ id, label, pattern }) => {
+type TextMarker = { id: string; label: string; snippet: string };
+
+const OUTCOME_FIGURE = /\b\d+(?:\.\d+)?\s*(?:%(?!\w)|percent\b|(?:percentage\s+)?points?\b|pp\b)/gi;
+const COMPARATOR = /\b(?:compared (?:to|with)|baselines?|versus|vs\.?|relative to|preferred to|while human performance|human (?:baseline|score)|control group)\b/gi;
+const NON_OUTCOME_RATE = /^\s*(?:confidence intervals?|CIs?|of (?:the )?(?:(?:training|test|held[- ]out) (?:data|set|examples)|parameters))\b/i;
+const REVIEW_CONTEXT = /\b(?:reinforcement learning from human feedback|benchmark to measure whether a language model is truthful)\b/gi;
+
+function firstAffirmed(text: string, pattern: RegExp) {
+  return Array.from(text.matchAll(pattern)).find((m) => !isNegatedAt(text, m.index ?? 0, m[0]));
+}
+
+function extractExtraMarkers(sentences: readonly string[], profile: PaperRigorSummary["rubric"]) {
+  const profileMarkers = profile === "survey" ? [
+    { id: "cov-taxonomy", label: "Explicit grouping or organizing principles", pattern: /\b(?:identify \w+ principles|decompose (?:it|them|the field) into)\b/gi },
+  ] : profile === "theory-governance" ? [
+    { id: "tg-mechanism", label: "Human judging mechanism", pattern: /\b(?:a human judges|human judges decide)\b/gi },
+  ] : [];
+  return [...EXTRA_MARKERS, ...profileMarkers].flatMap(({ id, label, pattern }) => {
     for (const sentence of sentences) {
-      const hit = [...sentence.matchAll(pattern)].find((m) => !isNegatedAt(sentence, m.index ?? 0, m[0]));
-      if (hit) return [{ id, label, snippet: hit[0].replace(/[.,]+$/, "") }];
+      const hit = firstAffirmed(sentence, pattern);
+      if (hit) return [{ id, label, snippet: id === "primary-reference" ? hit[0].replace(/[.,]+$/, "") : sentence }];
     }
     return [];
   });
+}
+
+function compareEmpiricalOutcomes(sentences: readonly string[]) {
+  const outcomeSignals: TextMarker[] = [];
+  for (const sentence of sentences) {
+    const result = [...sentence.matchAll(OUTCOME_FIGURE)].find((hit) => {
+      const index = hit.index ?? 0;
+      const following = sentence.slice(index + hit[0].length, index + hit[0].length + 40);
+      return !isNegatedAt(sentence, index, hit[0]) && !NON_OUTCOME_RATE.test(following);
+    });
+    const comparator = firstAffirmed(sentence, COMPARATOR);
+    const hits = [
+      ...(result ? [{ id: "numbers", label: "Outcome figure pattern", snippet: sentence }] : []),
+      ...(comparator ? [{ id: "baseline", label: "Comparison pattern", snippet: sentence }] : []),
+    ];
+    if (hits.length === 2) return { status: "matched" as const, matches: hits };
+    for (const hit of hits) if (!outcomeSignals.some(({ id }) => id === hit.id)) outcomeSignals.push(hit);
+  }
+  return { status: outcomeSignals.length ? "partial" as const : "not-found" as const, matches: outcomeSignals };
 }
 
 export const REVIEW_ACTIONS = {
@@ -96,20 +130,26 @@ export function evaluateEvidenceDecision(
   rules: AssessmentRules,
   inScope: boolean,
 ) {
-  const extraMarkers = extractExtraMarkers(input.summary);
+  const sentences = splitSentences(input.summary.slice(0, PAPER_TEXT_LIMITS.summary));
+  const extraMarkers = extractExtraMarkers(sentences, paper.rubric);
   const markers = new Map([...paper.presentMarkers, ...extraMarkers].map(({ id, label, snippet }) => [id, { id, label, snippet }]));
   const criteria = (PROFILES[paper.rubric] as readonly CriterionSpec[]).map(({ id, essential, markers: expected }) => {
+    if (id === "comparison") return { id, essential, ...CRITERION[id], ...compareEmpiricalOutcomes(sentences) };
     const matches = expected.flatMap((key) => markers.has(key) ? [markers.get(key)!] : []);
     const status = matches.length === expected.length ? "matched" as const : matches.length > 0 ? "partial" as const : "not-found" as const;
     return { id, essential, ...CRITERION[id], status, matches };
   });
+  // The inspector can review relevant excerpts without widening the live index's admission rules.
+  const reviewScope = inScope ? "index-topic-match"
+    : paper.rubric === "empirical" && input.sourceKind === "papers" && sentences.some((s) => firstAffirmed(s, REVIEW_CONTEXT)) ? "study-context"
+    : "outside-scope";
   const gap = criteria.find((criterion) => criterion.essential && criterion.status !== "matched");
   const uncitedClaim = paper.rubric === "empirical" && paper.claims.unbacked > 0;
   const claimedUrl = URL.parse(input.url);
   const sourceHost = claimedUrl && ["http:", "https:"].includes(claimedUrl.protocol) && !claimedUrl.username && !claimedUrl.password ? claimedUrl.hostname : null;
   const action: ReviewAction = rules.baseline.verdict === "reject" ? "integrity-stop"
     : !input.summary.trim() ? "need-passage"
-    : !inScope ? "outside-scope"
+    : reviewScope === "outside-scope" ? "outside-scope"
     : gap || uncitedClaim || paper.formalProof.fidelityGap || paper.hypeScore >= 55 ? "check-evidence"
     : "read-original";
   const nextCheck = action === "integrity-stop" ? rules.cascade.explanation
@@ -122,8 +162,8 @@ export function evaluateEvidenceDecision(
   const matchedCriteria = criteria.filter(({ status }) => status === "matched").length;
   return {
     version: EVIDENCE_DECISION_VERSION,
-    profile: { id: paper.rubric, label: PROFILE_LABELS[paper.rubric] },
-    action, actionLabel: REVIEW_ACTIONS[action], nextCheck,
+    profile: { id: paper.rubric, label: EVIDENCE_PROFILE_LABELS[paper.rubric] },
+    action, actionLabel: REVIEW_ACTIONS[action], nextCheck, reviewScope,
     coverage: { matched: matchedCriteria, total: criteria.length, percent: input.summary.trim() ? Math.round(100 * matchedCriteria / criteria.length) : null },
     criteria,
     source: {
@@ -131,7 +171,7 @@ export function evaluateEvidenceDecision(
       primaryReferenceHint: extraMarkers.find(({ id }) => id === "primary-reference")?.snippet ?? null,
       independentCorroboration: "not-checked",
     },
-    modelEligible: action === "check-evidence" || action === "read-original",
+    modelEligible: inScope && (action === "check-evidence" || action === "read-original"),
   } as const;
 }
 

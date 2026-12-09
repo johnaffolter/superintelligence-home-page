@@ -391,13 +391,15 @@ function classifyArtifactKind(
   body: string,
   url: string,
   sourceKinds: SourceKind[],
+  preferArtifactRubric: boolean,
 ): { id: string; label: string; why: string; canShow: string; isSurvey: boolean; isReporting: boolean } {
   const full = `${title} ${body}`;
   const isPaperLike =
     sourceKinds.includes("papers") ||
     /arxiv\.org|doi\.org|\b(?:preprint|arxiv|we propose|we introduce|we train|we evaluate)\b/i.test(`${full} ${url}`);
 
-  if (/(?::\s*an? (?:survey|review|overview)\b|^\s*an? (?:survey|review|overview) (?:of|on)\b|\bsurvey (?:of|on)\b|\b(?:systematic|literature) review\b|\bconcrete problems in ai safety\b|\brisks from learned optimization\b|\bcorrigibility\b)/i.test(title)) {
+  const explicitSurvey = preferArtifactRubric && /:\s*(?:an?\s+)?(?:comprehensive|systematic|scoping|critical)\s+(?:survey|review)\b/i.test(title);
+  if (explicitSurvey || /(?::\s*an? (?:survey|review|overview)\b|^\s*an? (?:survey|review|overview) (?:of|on)\b|\bsurvey (?:of|on)\b|\b(?:systematic|literature) review\b|\bconcrete problems in ai safety\b|\brisks from learned optimization\b|\bcorrigibility\b)/i.test(title)) {
     return {
       id: "survey-review",
       label: "Survey / foundational agenda",
@@ -493,7 +495,7 @@ export function evaluatePaperRigor(opts: {
   const cleanedSentences = cleanSentencesForRigor(rawSentences);
   const cleanedJoined = cleanedSentences.join(" ");
 
-  const artifactKind = classifyArtifactKind(canonTitle, canonBody, url, kinds);
+  const artifactKind = classifyArtifactKind(canonTitle, canonBody, url, kinds, opts.preferArtifactRubric === true);
 
   // 1. Empirical marker pass across cleaned sentences
   const foundMap = new Map<string, { marker: EvidenceMarkerDef; snippet: string }>();

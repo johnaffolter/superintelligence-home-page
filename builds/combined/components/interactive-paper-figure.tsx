@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { EvidenceDecisionPanel } from "@/components/evidence-decision-panel";
+import { EvidenceIcon } from "@/components/evidence-icon";
 import { PaperInspectionEvidence } from "@/components/paper-inspection-evidence";
 import { evaluatePaperInspection } from "@/lib/paper-inspection";
 import { applyPaperInspectionSample, normalizePaperInspection, PAPER_INSPECTION_SAMPLES, paperInspectionLinks, type PaperInspectionInput } from "@/lib/paper-inspection-input";
@@ -15,8 +16,10 @@ function formatChange(delta: number, digits = 0) {
 export function InteractivePaperFigure({ initialInput, example, signinHref }: { initialInput: PaperInspectionInput; example: string; signinHref: string | null }) {
   const [draft, setDraft] = useState(initialInput);
   const [sample, setSample] = useState<string | null>(null);
+  const [fictional, setFictional] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [showEditor, setShowEditor] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
   const initialResult = useMemo(() => evaluatePaperInspection(initialInput), [initialInput]);
   const input = useMemo(() => normalizePaperInspection(draft), [draft]);
   const initialHref = paperInspectionLinks(initialInput, example)?.page;
@@ -30,33 +33,26 @@ export function InteractivePaperFigure({ initialInput, example, signinHref }: { 
     setSelected(null);
   }
 
+  const currentSigninHref = signinHref && links && !fictional ? `/signin?${new URLSearchParams({ returnTo: `${links.page}#evidence-decision` })}` : signinHref;
+
+  function reset() {
+    if (!edited && !fictional) return;
+    if (!showEditor) editButton.current?.focus();
+    update(initialInput);
+    setFictional(false);
+  }
+
   return <div className="paper-figure-shell">
     <div className="paper-figure-topbar">
-      <div>
-        <span className="mono-kicker brass-dot">RULES PREVIEW · NO MODEL RUN</span>
-        <p className="paper-figure-sub">See what the rules matched. A match is not verification.</p>
+      <div className="inspector-input-title">
+        <span className="mono-kicker">{fictional ? "Fictional edit · not source text" : edited ? "Edited passage" : "Passage under review"}</span>
+        <h2>{input.title || "Untitled passage"}</h2>
       </div>
       <div className="paper-figure-actions">
-        <button type="button" className="btn-secondary btn-small" onClick={() => setShowEditor((open) => !open)} aria-expanded={showEditor} aria-controls="paper-inspection-editor">{showEditor ? "Close text editor" : "Edit title and text"}</button>
-        <button type="button" className="btn-secondary btn-small" aria-disabled={!edited && !sample} onClick={() => {
-          if (!edited && !sample) return;
-          update(initialInput);
-        }}>Reset text</button>
+        <button ref={editButton} type="button" className="btn-primary btn-small" onClick={() => setShowEditor((open) => !open)} aria-expanded={showEditor} aria-controls="paper-inspection-editor"><EvidenceIcon name="edit" />{showEditor ? "Close editor" : "Edit passage"}</button>
+        <a className="btn-secondary btn-small" href="#calibration-heading"><EvidenceIcon name="studies" />Study examples</a>
+        {edited || fictional || showEditor ? <button type="button" className="btn-ghost btn-small" aria-disabled={!edited && !fictional} onClick={reset}>Reset text</button> : null}
       </div>
-    </div>
-    <p className="inspector-result" role="status">
-      {result ? <>
-        <strong>{!result.tagged.inScope ? "Out of scope." : result.rules.baseline.verdict === "reject" ? "Rejected by a rule." : "In scope."}</strong>{" "}
-        Rules estimate {result.rules.baseline.score.toFixed(1)}/10 · Composite preview {result.composite.score}/100
-        {edited ? <><br /><span>Change from starting input: {formatChange(result.rules.baseline.score - initialResult.rules.baseline.score, 1)} rules points · {formatChange(result.composite.score - initialResult.composite.score)} composite points.</span></> : null}
-      </> : "Enter a title to score or share this run."}
-    </p>
-    <div className="perturbation-bar" role="group" aria-label="Fictional sample changes">
-      <span className="mono-kicker">Try a fictional change to the starting text:</span>
-      {PAPER_INSPECTION_SAMPLES.map(({ id, label }) => <button key={id} type="button" className="perturb-chip" aria-pressed={sample === id} onClick={() => {
-        update(applyPaperInspectionSample(id, initialInput));
-        setSample(id);
-      }}>{label}</button>)}
     </div>
     <div id="paper-inspection-editor" hidden={!showEditor}>
       <div className="live-inline-editor">
@@ -72,15 +68,32 @@ export function InteractivePaperFigure({ initialInput, example, signinHref }: { 
         </details>
       </div>
     </div>
-    {links ? <div className="perturbation-bar inspector-share" role="group" aria-label="Share the current input">
-      <CopyLinkButton key={links.page} relativeHref={links.page} label="Copy run link" />
-      <a href={links.json} className="btn-secondary btn-small">JSON Twin</a>
-      {edited ? <a href={links.page} className="btn-ghost btn-small">Open this run</a> : null}
-      <span className="field-hint">Links include your current text. Do not share private material.</span>
-    </div> : null}
-    {result ? <>
-      <EvidenceDecisionPanel decision={result.evidenceDecision} input={input} signinHref={signinHref} />
+    {result ? <EvidenceDecisionPanel decision={result.evidenceDecision} input={input} signinHref={currentSigninHref} fictional={fictional} /> : <p className="inspector-result" role="status">Enter a title to review or share this passage.</p>}
+    {links || fictional ? <details className="advanced-filters-disclosure inspector-share" name="inspector-details">
+      <summary><span><EvidenceIcon name="share" /> Share or export</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
+      {fictional ? <p>Fictional edits stay here. Reset text to share the original input.</p> : links ? <div className="perturbation-bar" role="group" aria-label="Share the current input">
+        <CopyLinkButton key={links.page} relativeHref={links.page} label="Copy run link" />
+        <a href={links.json} className="btn-secondary btn-small">JSON Twin</a>
+        {edited ? <a href={links.page} className="btn-ghost btn-small">Open this run</a> : null}
+        <span className="field-hint">Links include your current text. Do not share private material.</span>
+      </div> : null}
+    </details> : null}
+    {result ? <details className="advanced-filters-disclosure inspector-diagnostics" name="inspector-details">
+      <summary><span>Index score &amp; fictional edits</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
+      <p className="inspector-result">
+        <strong>{result.rules.baseline.verdict === "reject" ? "Rejected by an index rule." : result.tagged.inScope ? "Matched an index topic." : "No index topic match."}</strong>{" "}
+        Rules estimate {result.rules.baseline.score.toFixed(1)}/10 · Composite preview {result.composite.score}/100.
+        {edited ? <><br /><span>Change from starting input: {formatChange(result.rules.baseline.score - initialResult.rules.baseline.score, 1)} rules points · {formatChange(result.composite.score - initialResult.composite.score)} composite points.</span></> : null}
+      </p>
+      <div className="perturbation-bar" role="group" aria-label="Fictional sample changes">
+        <span>Try a fictional change:</span>
+        {PAPER_INSPECTION_SAMPLES.map(({ id, label }) => <button key={id} type="button" className="perturb-chip" aria-pressed={sample === id} onClick={() => {
+          update(applyPaperInspectionSample(id, initialInput));
+          setSample(id);
+          setFictional(true);
+        }}>{label}</button>)}
+      </div>
       <PaperInspectionEvidence input={input} result={result} selected={selected} onSelect={setSelected} />
-    </> : null}
+    </details> : null}
   </div>;
 }

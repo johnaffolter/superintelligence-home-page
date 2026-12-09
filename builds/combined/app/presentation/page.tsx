@@ -1,17 +1,25 @@
 import Link from "next/link";
 import { ROUTES } from "@/lib/route-experience";
+import { DemoOptions, FullWalkthrough, parseDemoView } from "./demo";
 import slides from "./slides.json";
+import styles from "./stage.module.css";
 import { SlideStage } from "./stage";
 
 export const metadata = { title: "Team 7 · Project presentation", description: "Eight slides on the research index, its evidence and the people who tested it." };
 
-export default async function Presentation({ searchParams }: { searchParams: Promise<{ slide?: string }> }) {
-  const raw = (await searchParams).slide;
+export default async function Presentation({ searchParams }: { searchParams: Promise<{ slide?: string; view?: string }> }) {
+  const { slide: raw, view: rawView } = await searchParams;
   const n = typeof raw === 'string' && /^[1-8]$/.test(raw) ? Number(raw) : 1;
-  return <article aria-labelledby="slide-heading">
-    <SlideStage key={n} n={n} />
-    {n === 4 && <aside aria-label="30-second demo cue"><a className="btn-primary" href="/stories/340#assessment" target="_blank" rel="noreferrer">Open story 340 in a new tab</a><p>Pre-open the assessment. Show the matched phrase, point to the original source, then return by 3:00. If the page stalls, play the 18-second screenshot walkthrough above instead.</p></aside>}
-    {n === 7 && <p><Link href="/reviewers?track=operator#practice">Try a moderation decision in the fictional sandbox →</Link> No admin pass or live edits.</p>}
+  const view = parseDemoView(rawView, n === 7 ? "live" : "recording");
+  return <article aria-labelledby="slide-heading" className={styles.deck}>
+    {n === 4 ? <DemoOptions view={view} /> : null}
+    {n === 7 ? <nav className={styles.options} aria-label="Mobile evidence options">
+      <a aria-current={view !== "screenshots" ? "page" : undefined} href="/presentation?slide=7#slide-heading">Classmate feedback</a>
+      <a aria-current={view === "screenshots" ? "page" : undefined} href="/presentation?slide=7&view=screenshots#slide-heading">Inspector before / after</a>
+    </nav> : null}
+    <SlideStage key={n} n={n} view={view} />
+    {n === 4 ? <FullWalkthrough /> : null}
+    {n === 7 ? <p><Link href="/reviewers?track=operator#practice">Try a moderation decision in the fictional sandbox →</Link> No admin pass or live edits.</p> : null}
     <nav aria-label="Slide navigation" className="utility-group">
       {n > 1 && <Link className="btn-secondary" href={`/presentation?slide=${n - 1}`}>Previous slide</Link>}
       {n < slides.length ? <Link className="btn-primary" href={`/presentation?slide=${n + 1}`}>Next slide →</Link> : <Link href="/presentation" className="btn-secondary">Back to the start</Link>}
@@ -25,6 +33,6 @@ export default async function Presentation({ searchParams }: { searchParams: Pro
       <p><Link href="/sources">See the feed list</Link> · <Link href="/stories/340#assessment">Inspect the story</Link> · <a href="/api/stories/340/audit">See its recorded point breakdown</a></p>
     </details>}
     <details className="research-paths-more"><summary>Jump to a slide</summary><ol>{slides.map((item, i) => <li key={item.section}><Link href={`/presentation?slide=${i + 1}`} aria-current={i + 1 === n ? "page" : undefined}>{item.title}</Link></li>)}</ol></details>
-    <nav className="utility-group" aria-label="Presentation files"><a href="/team-7-presentation.pdf">Projector PDF</a><a href="/team-7-presentation.pptx" download>Editable PowerPoint</a></nav>
+    <nav className="utility-group" aria-label="Presentation files"><a href="/team-7-presentation.pdf">Original projector PDF</a><a href="/team-7-presentation.pptx" download>Original editable PowerPoint</a></nav>
   </article>;
 }

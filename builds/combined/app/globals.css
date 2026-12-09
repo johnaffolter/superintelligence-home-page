@@ -4993,14 +4993,43 @@ article.story h2 a:hover {
 .guide-nav.example-nav { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); margin-block: 0.75rem 1rem; }
 .example-nav a { min-height: 44px; }
 .inspector-result { margin: 0; padding: 0.75rem 1rem; border-block-end: 1px solid var(--border); background: var(--surface-muted); color: var(--text); font-size: 0.9375rem; }
-.evidence-decision { display: flex; flex-direction: column; gap: 0.65rem; padding: clamp(1rem, 3vw, 1.65rem); border-block: 1px solid var(--border); overflow-wrap: anywhere; }
+.inspector-input-title { min-inline-size: 0; max-inline-size: 65ch; }
+.inspector-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; margin-block-end: 0.85rem; }
+.inspector-heading a { min-block-size: 2.75rem; display: inline-flex; align-items: center; }
+.inspector-input-title h2 { margin: 0.2rem 0 0; font-size: clamp(1.125rem, 2.7vw, 1.55rem); overflow-wrap: anywhere; text-wrap: balance; }
+.paper-figure-actions :is(button, a), .inspector-share :is(a, button, summary), .inspector-diagnostics :is(summary, button), .inspector-tools > summary { min-block-size: 2.75rem; }
+.paper-figure-actions :is(button, a) { display: inline-flex; gap: 0.4rem; align-items: center; font-size: 0.875rem; }
+.evidence-icon { flex: none; vertical-align: middle; }
+.paper-figure-shell summary > span:first-child, .evidence-result h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.evidence-result h3 span { font-size: 0.875rem; font-weight: 400; color: var(--text-secondary); }
+.study-label-details summary { cursor: pointer; font-size: 0.875rem; line-height: 2.75rem; }
+.inspector-tools .analysis-nav { margin-block: 0.75rem; }
+.evidence-decision { display: flex; flex-direction: column; gap: 0.65rem; padding-block: 1.15rem; overflow-wrap: anywhere; }
 .evidence-decision :is(h3, h4, p) { margin: 0; }
-.evidence-decision h3 { font-size: 1.3rem; }
+.evidence-decision h3 { font-size: 1.125rem; }
 .evidence-decision .advanced-filters-disclosure { margin-block: 0; }
 .evidence-decision li p, .evidence-decision details > p { margin-block-start: 0.5rem; }
 .evidence-decision :is(summary, .btn-secondary) { min-block-size: 2.75rem; }
 .evidence-result, .evidence-opinion, .evidence-opinion [role="status"]:not(:empty) { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
-.evidence-opinion { border-block-start: 1px solid var(--border); padding-block-start: 0.75rem; }
+.evidence-result { background: var(--surface-muted); color: var(--text); padding: 0.95rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.evidence-next { font-size: clamp(1.15rem, 3vw, 1.45rem); line-height: 1.25; text-wrap: balance; }
+.evidence-coverage, .calibration-citation { color: var(--text-secondary); font-size: 0.9rem; }
+.evidence-opinion { padding-block: 0.5rem; }
+.inspector-share { border-block-start: 1px solid var(--border); }
+.inspector-share .field-hint { flex-basis: 100%; }
+.inspector-diagnostics .perturb-chip { font-size: 0.875rem; }
+.calibration-panel { padding-block-start: clamp(1.75rem, 4vw, 3rem); }
+.calibration-intro { display: flex; flex-direction: column; gap: 0.4rem; }
+.calibration-intro :is(h2, p), .calibration-list :is(h3, p) { margin: 0; }
+.calibration-panel summary, .evidence-example-more summary { min-block-size: 2.75rem; }
+.calibration-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0.75rem; list-style: none; padding: 0; }
+.calibration-list > li { display: flex; flex-direction: column; gap: 0.5rem; min-inline-size: 0; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.calibration-study-head, .calibration-links { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.35rem 0.85rem; }
+.calibration-study-head h3 { font-size: 1.1rem; }
+.calibration-study-head span { color: var(--text-secondary); font-size: 0.875rem; }
+.calibration-links { margin-block-start: auto; align-items: center; }
+.calibration-links a { min-block-size: 2.75rem; display: inline-flex; align-items: center; }
+.calibration-links a:not(.btn-secondary) { text-decoration: underline; text-underline-offset: 0.2em; }
 .evidence-opinion blockquote { margin: 0; padding: 0.65rem 0.9rem; background: var(--surface-muted); color: var(--text); }
 .paper-figure-shell .perturb-chip[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 .paper-figure-actions button[aria-disabled="true"] { opacity: 0.6; cursor: default; }
