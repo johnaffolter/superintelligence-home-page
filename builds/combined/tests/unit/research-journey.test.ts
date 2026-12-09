@@ -101,6 +101,29 @@ test("the shared guide separates story scores from capabilities and links to a f
   assert.match(source("app/pulse/page.tsx"), /href=\{SCORE_GUIDE_HREF\}/);
 });
 
+test("the public ranking example and automation gates use the same policy as the evaluator", async () => {
+  const { deterministicScoreFromSignals, getBestStoryScoreBreakdown } = await import("../../lib/analysis");
+  const { ASSESSMENT_GATES, evaluateAssessmentRules, JUDGE_MIN_SCORE } = await import("../../lib/assessment-rubric");
+  const input = { aiScore: 8, significanceScore: 50, rigorScore: 50, hypeScore: 0 };
+  assert.equal(getBestStoryScoreBreakdown(input).score, 58);
+  assert.equal(getBestStoryScoreBreakdown({ ...input, aiScore: null }).score, 26);
+  assert.equal(deterministicScoreFromSignals({ ...input, inScope: true }), 8.4);
+  assert.equal(deterministicScoreFromSignals({ ...input, inScope: true, hypeScore: 100 }), 7.5);
+  const gates = ASSESSMENT_GATES.rulesOnly;
+  const atBoundary = {
+    title: "An alignment research result", url: "https://example.com/research", inScope: true, scopeReason: "Topic match",
+    topicIds: ["alignment", "interpretability"], significanceScore: gates.minimumSignificance,
+    rigorScore: gates.minimumRigor, hypeScore: gates.hypeExclusiveMaximum - 1, promptInjection: false,
+  };
+  assert.equal(evaluateAssessmentRules(atBoundary).cascade.route, "rules");
+  const escalation = evaluateAssessmentRules({ ...atBoundary, hypeScore: gates.hypeExclusiveMaximum });
+  assert.equal(escalation.cascade.route, "model-review");
+  assert.ok(escalation.cascade.unresolvedScoreCeiling < JUDGE_MIN_SCORE);
+  assert.equal(escalation.modelPolicy.minimumReportedConfidence, ASSESSMENT_GATES.minimumReportedConfidence);
+  assert.match(source("components/research-reading-guide.tsx"), /<CompositeRubric\s*\/>/);
+  assert.match(source("app/automation/page.tsx"), /ASSESSMENT_GATES\.unresolvedScoreCeiling/);
+});
+
 test("Pulse, the brief and story scoring use stable targets and local return paths", async () => {
   const { briefStoryPath, DAILY_INTAKE_HREF, WEEKLY_DIGEST_HREF, ALIGNMENT_FEED_HREF } = await import("../../lib/editorial");
   const { safeFeedReturn } = await import("../../lib/feed-return");

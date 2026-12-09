@@ -10,6 +10,7 @@ import { StoryTimeline } from "@/components/story-timeline";
 import { StreamedAnchorFocus } from "@/components/streamed-anchor-focus";
 import trace from "@/components/story-trace.module.css";
 import { getBestStoryScoreBreakdown } from "@/lib/analysis";
+import { buildAssessmentEvidence } from "@/lib/assessment-evidence";
 import { getCurrentUser } from "@/lib/auth";
 import { ALIGNMENT_FEED_HREF, DAILY_INTAKE_HREF, WEEKLY_DIGEST_HREF } from "@/lib/editorial";
 import { safeFeedReturn } from "@/lib/feed-return";
@@ -57,8 +58,8 @@ export default async function StoryProvenancePage({
 
   const returnTo = `/stories/${story.id}?returnTo=${encodeURIComponent(feedReturn)}`;
   const indexedSummary = cleanDisplaySummary(story.summary);
-  const recordedUrl = URL.parse(story.url);
-  const sourceUrl = recordedUrl && ["http:", "https:"].includes(recordedUrl.protocol) ? recordedUrl : null;
+  const evidence = buildAssessmentEvidence(story);
+  const sourceUrl = evidence.indexed.sourceHref ? new URL(evidence.indexed.sourceHref) : null;
   const isNewsIndex = sourceUrl?.hostname === "news.google.com";
   const explanation = resolveReadingExplanation(story);
   const assessmentNote = resolveReadingExplanation({ ...story, scopeReason: null });
@@ -105,6 +106,16 @@ export default async function StoryProvenancePage({
           {sourceUrl ? <a href={sourceUrl.href} target="_blank" rel="noopener noreferrer" className="btn-primary btn-small">
             {isNewsIndex ? "Open Google News link" : "Read the source"} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>
           </a> : null}
+          {evidence.indexed.code.length || evidence.indexed.organizations.length || evidence.indexed.people.length || evidence.indexed.benchmarks.length ? <details className="advanced-filters-disclosure">
+            <summary>Indexed entities and code links</summary>
+            <p>These references were detected by the index. They do not establish authorship, a benchmark result, or a verified implementation.</p>
+            {([
+              ["Organizations", evidence.indexed.organizations], ["People", evidence.indexed.people], ["Benchmarks", evidence.indexed.benchmarks],
+            ] as const).map(([group, entities]) => entities.length ? <ul className="stack-list" aria-label={group} key={group}>
+              {entities.map(({ id, label, location }) => <li key={id}><strong>{label}</strong> — {location ? <>matched <q>{location.quote}</q> in the indexed {location.field}</> : "no matching phrase located in the displayed text"}.</li>)}
+            </ul> : null)}
+            {evidence.indexed.code.length ? <ul className="stack-list">{evidence.indexed.code.map((href) => <li key={href} className={trace.model}><a href={href} target="_blank" rel="noopener noreferrer">{new URL(href).hostname}{new URL(href).pathname}<span className="sr-only"> (opens in a new tab)</span></a></li>)}</ul> : null}
+          </details> : null}
         </section>
 
         <section className="reading-section" aria-labelledby="assessment">
@@ -188,7 +199,7 @@ export default async function StoryProvenancePage({
         <nav className="story-reading-links" aria-label="Assessment trace"><a href="#cascade-heading">Read the verdict trail <span aria-hidden="true">↓</span></a></nav>
         <h3>How the composite adds up</h3>
         <CompositePoints score={getBestStoryScoreBreakdown(story)} />
-        <p>Feed counts do not add points. Missing assessments contribute no assessment points.</p>
+        <p>These are the current ranking points from this index record. The historical rule inputs, model decisions, and missing receipts are listed separately under <a href="#cascade-heading">recorded verdicts</a>. Feed counts and votes add no ranking points.</p>
         {inspection ? <p><a href={`${inspection.page}#evidence-decision`}>Run the rubric on the indexed passage</a>. This opens a separate practice review, not the recorded score.</p> : null}
         {assessmentNote.origin !== "unavailable" && explanation.origin !== "unavailable" && assessmentNote.text !== explanation.text && <details className="advanced-filters-disclosure">
           <summary>Read the recorded assessment note</summary>
@@ -197,8 +208,8 @@ export default async function StoryProvenancePage({
         </details>}
         {topicMatches.length > 0 && <details className="advanced-filters-disclosure">
           <summary>Show all matched topics</summary>
-          <ul className="stack-list">{topicMatches.map(({ id, labels, phrases }) => (
-            <li className="stack-row slot-text-sm" key={id}><strong>{labels.join(" / ")}</strong>: matched {phrases.map((phrase) => `“${phrase}”`).join(", ")}.</li>
+          <ul className="stack-list">{evidence.indexed.topics.map(({ id, labels, matches }) => (
+            <li className="stack-row slot-text-sm" key={id}><strong>{labels.join(" / ")}</strong>: {matches.map(({ phrase, location }) => location ? `“${location.quote}” (indexed ${location.field})` : `“${phrase}” (not located in the displayed text)`).join(", ")}.</li>
           ))}</ul>
         </details>}
         {story.paperRigor.presentMarkers.length > 0 && <details className="advanced-filters-disclosure">
@@ -219,7 +230,7 @@ export default async function StoryProvenancePage({
         </nav>
       </section>
 
-      <RecordedAssessment story={story} />
+      <RecordedAssessment story={story} evidence={evidence} />
 
     </>
   );

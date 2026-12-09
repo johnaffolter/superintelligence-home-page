@@ -49,11 +49,12 @@ function RunReceipt({ run, open }: { run: AutomationRun; open: boolean }) {
   );
 }
 
-export function AutomationRuns({ runs }: { runs: AutomationRun[] | null }) {
+export function AutomationRuns({ runs, selection }: { runs: AutomationRun[] | null; selection?: string | null }) {
   return (
     <section className={styles.section} aria-labelledby="automation-runs">
       <h2 className="section-heading" id="automation-runs" tabIndex={-1}>Scheduled intake jobs</h2>
-      <p className={styles.muted}>Source counts cover entries processed in each run. Assessments can include older stories still waiting for a score.</p>
+      <p className={styles.muted}>These are run totals, not story verdicts. A run may assess older stories that were not fetched in that run.</p>
+      {selection ? <p className={styles.notice}>{selection}</p> : null}
       {runs === null ? <p className={styles.notice}>The receipt store is unavailable. This does not mean no jobs ran.</p>
         : runs.length === 0 ? <p className={styles.notice}>No scheduled intake receipts have been recorded.</p>
           : runs.map((run, index) => <RunReceipt key={run.id} run={run} open={index === 0} />)}
