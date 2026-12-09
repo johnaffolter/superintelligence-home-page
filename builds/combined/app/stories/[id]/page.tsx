@@ -1,23 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { InteractivePaperFigure } from "@/components/interactive-paper-figure";
+import { RelatedResearch } from "@/components/related-research";
+import { CompositePoints } from "@/components/score-explanation";
 import { StoryActionsBar } from "@/components/story-actions-bar";
+import { StoryTimeline } from "@/components/story-timeline";
+import trace from "@/components/story-trace.module.css";
+import { getBestStoryScoreBreakdown } from "@/lib/analysis";
 import { getCurrentUser } from "@/lib/auth";
+import { ALIGNMENT_FEED_HREF, DAILY_INTAKE_HREF, WEEKLY_DIGEST_HREF } from "@/lib/editorial";
 import { safeFeedReturn } from "@/lib/feed-return";
-import { SourceKindSchema } from "@/lib/schemas";
+import { EXPLANATION_LABEL, resolveReadingExplanation } from "@/lib/reading-explanation";
+import { paperInspectionLinks } from "@/lib/paper-inspection-input";
+import { getSourceReadingNote, readingTopics } from "@/lib/story-reading";
 import { SCORE_GUIDE_HREF, SCORE_LIMIT, STORY_SCORE_LABELS } from "@/lib/score-reading";
 import { getStoryById } from "@/lib/stories";
 import { cleanDisplaySummary } from "@/lib/text";
 
-const dateTimeFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "UTC",
-});
+const publicationDate = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
 
 export async function generateMetadata({
   params,
@@ -40,26 +40,39 @@ export default async function StoryProvenancePage({
 }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const feedReturn = safeFeedReturn(query.returnTo);
+  const returnLabel = feedReturn === DAILY_INTAKE_HREF ? "daily intake"
+    : feedReturn === WEEKLY_DIGEST_HREF ? "weekly digest"
+    : feedReturn === "/pulse#live-desk" ? "the Pulse research desk"
+    : feedReturn.startsWith("/pulse#desk-story-") ? "the Pulse story card"
+    : feedReturn.startsWith("/pulse#") ? "the Pulse evidence card"
+    : feedReturn.startsWith("/stories/") ? "the previous story"
+    : feedReturn.startsWith("/saved") ? "saved stories" : "research feed";
   const user = await getCurrentUser().catch(() => null);
   const story = await getStoryById(id, user?.id);
 
   if (!story) notFound();
 
   const returnTo = `/stories/${story.id}?returnTo=${encodeURIComponent(feedReturn)}`;
-  const leadKind = SourceKindSchema.catch("papers").parse(story.sources[0]?.kind);
-  const indexedSummary = cleanDisplaySummary(story.summary).text;
-  const sourceHost = URL.parse(story.url)?.hostname;
-  const isNewsIndex = sourceHost === "news.google.com";
-  const isRuleBased = story.aiModel === "tier0-ontology" || story.aiModel === "tier0-ontology-fallback";
-  const matchedTopics = story.topics.filter((topic) => topic.matched.length > 0);
-  const headlineOnlyReporting = isNewsIndex && !indexedSummary;
+  const indexedSummary = cleanDisplaySummary(story.summary);
+  const recordedUrl = URL.parse(story.url);
+  const sourceUrl = recordedUrl && ["http:", "https:"].includes(recordedUrl.protocol) ? recordedUrl : null;
+  const isNewsIndex = sourceUrl?.hostname === "news.google.com";
+  const explanation = resolveReadingExplanation(story);
+  const assessmentNote = resolveReadingExplanation({ ...story, scopeReason: null });
+  const topicMatches = readingTopics(story.topics);
+  const readingNote = getSourceReadingNote(story.url);
+  const headlineOnlyReporting = isNewsIndex && !indexedSummary.text;
+  const sourceKind = isNewsIndex ? "news" : story.sources[0]?.kind;
+  const inspection = indexedSummary.text && !indexedSummary.wasTocBoilerplate && sourceKind ? paperInspectionLinks({
+    title: story.title, summary: indexedSummary.text, url: sourceUrl?.href ?? "", sourceKind, sourceCount: story.sources.length,
+  }) : null;
 
   return (
     <>
       <p className="provenance-back-row">
-        <Link href={feedReturn} className="mono-kicker no-underline">
-          ← Return to {feedReturn.startsWith("/saved") ? "saved stories" : "research feed"}
-        </Link>
+        <a href={feedReturn} className="mono-kicker no-underline">
+          ← Return to {returnLabel}
+        </a>
       </p>
 
       <article className="panel-card elevated-plate slot-mb-lg">
@@ -68,43 +81,56 @@ export default async function StoryProvenancePage({
             <span>{headlineOnlyReporting ? "Indexed news headline" : story.updateType}</span>
             {!headlineOnlyReporting && <><span className="kicker-sep" aria-hidden="true">·</span><span>{story.evidenceLevel}</span></>}
             <span className="kicker-sep">·</span>
-            <time dateTime={story.publishedAt.toISOString()}>
-              {dateTimeFormat.format(story.publishedAt)} UTC
-            </time>
+            <span><time dateTime={story.publishedAt.toISOString()}>{publicationDate.format(story.publishedAt)}</time> UTC</span>
           </div>
-
         </div>
 
         <h1 className="provenance-headline">{story.title}</h1>
-
         {story.authors && <p className="provenance-authors">Authors: {story.authors}</p>}
-        <section aria-labelledby="evidence-heading">
-          <h2 id="evidence-heading" className="slot-subcard-title">What this record can tell you</h2>
-          <p className="story-summary"><strong>{indexedSummary ? "Indexed summary:" : "Headline only:"}</strong> {indexedSummary || "No summary was recorded. This record does not describe the underlying claim beyond the headline."}</p>
-          <p><strong>Source:</strong> {isNewsIndex ? "This Google News link may not reach the publisher. No direct publisher URL is recorded." : sourceHost ? `Recorded destination: ${sourceHost}.` : "The destination could not be identified from the recorded URL."}</p>
-          <nav aria-label="On this story" className="story-reading-links">
-            <a href="#assessment">Why it matched <span aria-hidden="true">↓</span></a>
-            <a href="#decision-heading">Score breakdown <span aria-hidden="true">↓</span></a>
-          </nav>
+        <nav aria-label="In this story" className={trace.nav}>
+          <a href="#evidence-heading">Source</a>
+          <a href="#assessment">Index decision</a>
+          <a href="#coverage-heading">Timeline</a>
+          <a href="#related-research">Related reading</a>
+        </nav>
+        <section className="reading-section" aria-labelledby="evidence-heading">
+          <h2 id="evidence-heading" tabIndex={-1} className="slot-subcard-title research-anchor">What the source says</h2>
+          <p className="story-summary"><strong>{indexedSummary.wasTocBoilerplate ? "Indexed section outline:" : indexedSummary.text ? "Indexed summary:" : "Headline only:"}</strong> {indexedSummary.text || "No summary was recorded. The headline alone is not enough to explain the claim or assess its evidence."}</p>
+          <p>{isNewsIndex ? "This link goes to Google News. No direct publisher URL is recorded." : sourceUrl ? `Recorded source: ${sourceUrl.hostname}.` : "No usable public source link is recorded."}</p>
+          {sourceUrl ? <a href={sourceUrl.href} target="_blank" rel="noopener noreferrer" className="btn-primary btn-small">
+            {isNewsIndex ? "Open Google News link" : "Read the source"} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>
+          </a> : null}
         </section>
 
-        <section aria-labelledby="assessment">
-          <h2 id="assessment" tabIndex={-1} className="slot-subcard-title">Assessment at a glance</h2>
+        <section className="reading-section" aria-labelledby="assessment">
+          <h2 id="assessment" tabIndex={-1} className="slot-subcard-title research-anchor">Why the index classified it this way</h2>
+          {readingNote ? (
+            <div className="reading-source-note">
+              <p><strong>Pulse’s reading of this publication:</strong> {readingNote.explanation}</p>
+              <p><strong>What this does not show:</strong> {readingNote.limit}</p>
+              <a href={`/pulse#${readingNote.anchor}`}>Read Pulse’s analysis and primary citation</a>
+            </div>
+          ) : (
+            <p>{headlineOnlyReporting ? "Without the article text, the index can explain why the headline matched, not what the reporting establishes." : "There is no editorial analysis for this record. The index can explain why it was classified this way, not whether its claims hold."}</p>
+          )}
           <dl className="story-assessment-summary">
             <dt>Why it matched</dt>
-            <dd>{matchedTopics.length > 0 ? <>{matchedTopics.slice(0, 2).map((topic) => `${topic.label} (“${topic.matched[0]}”)`).join("; ")}. These are phrase matches, not findings.</> : (story.scopeReason || "No scope explanation recorded.")}</dd>
+            <dd>{explanation.origin === "unavailable" ? `${EXPLANATION_LABEL.unavailable}.` : <><strong>{EXPLANATION_LABEL[explanation.origin]}:</strong> {explanation.text}</>}</dd>
+            {topicMatches.length ? <>
+              <dt>How the index groups it</dt>
+              <dd><ul className="reading-topic-list">{topicMatches.slice(0, 2).map(({ id, labels, phrase, meaning }) => (
+                <li key={id}><strong>{labels.join(" / ")}</strong> — matched “{phrase}”. {meaning}</li>
+              ))}</ul>These are phrase matches, not findings.</dd>
+            </> : null}
             <dt>Why this category?</dt>
-            <dd><strong>{story.paperRigor.paperKind.label}</strong>. {story.paperRigor.paperKind.id === "research-note" && <>This broad category includes discussion posts and personal accounts; it does not establish that the author reported a research finding. </>}Index explanation: {story.paperRigor.paperKind.why}</dd>
-            <dt>{STORY_SCORE_LABELS.significance}</dt>
-            <dd><strong>{story.significanceScore}/100</strong>. {indexedSummary ? "Based on signals such as source type, update type, and matched topics. It does not verify the claim." : "No summary was recorded, so this score is based on limited information."} <a href="#decision-heading">See score breakdown</a>.</dd>
+            <dd><strong>{story.paperRigor.paperKind.label}</strong>. {story.paperRigor.paperKind.why}</dd>
             <dt>What wasn&apos;t verified</dt>
-            <dd>{headlineOnlyReporting ? "The index has not established what the reporting says beyond the headline or whether it documents a research advance." : "The index has not verified that the source supports its claims or that another source independently corroborates them."}</dd>
+            <dd>{headlineOnlyReporting ? "The index has not established what the reporting says beyond the headline." : "The index has not verified the claims in the full source or whether another source independently corroborates them."}</dd>
           </dl>
-          <div className="provenance-primary-cta">
-            <a href={story.url} target="_blank" rel="noopener noreferrer" className="btn-primary btn-small">
-              {isNewsIndex ? "Open Google News link" : "Open source"} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          </div>
+          <nav aria-label="Inspect the index decision" className="story-reading-links">
+            {story.aiTrail.length > 0 ? <a href="#cascade-heading">Recorded verdicts <span aria-hidden="true">↓</span></a> : null}
+            <a href="#decision-heading">Score breakdown <span aria-hidden="true">↓</span></a>
+          </nav>
         </section>
 
         <StoryActionsBar
@@ -142,24 +168,11 @@ export default async function StoryProvenancePage({
         ) : null}
       </article>
 
-      <section aria-labelledby="coverage-heading">
-        <h2 id="coverage-heading" className="section-heading">Feed indexing ({story.sources.length} {story.sources.length === 1 ? "feed" : "feeds"})</h2>
-        <p>Indexing in multiple feeds does not establish independent reporting or agreement on any claim. Source labels describe the feed, not verified independence for this story.</p>
-        {story.sources.length === 0 ? <p>No indexing feed was recorded.</p> : (
-          <ul className="stack-list">
-            {story.sources.map((src, index) => (
-              <li key={src.sourceId} className={`stack-row${index === 0 ? " highlighted" : ""}`}>
-                <div className="provenance-source-row">
-                  <div>
-                    <a href={src.url} target="_blank" rel="noopener noreferrer" className="provenance-source-link">{src.outlet ? `${src.outlet} (via ${src.name})` : src.name} ↗</a>
-                    <span className="provenance-source-meta">[{src.roleLabel} · {src.reviewLabel}]</span>
-                  </div>
-                  <span className="mono-kicker">{index === 0 ? `First indexed ${dateTimeFormat.format(src.firstSeenAt)} UTC` : `+${src.lagMinutes} min lag`}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
+      <StoryTimeline story={story} />
+
+      <section className="panel-card slot-mb-lg reading-section" aria-labelledby="related-research">
+        <h2 id="related-research" tabIndex={-1} className="slot-subcard-title research-anchor">Related reading</h2>
+        <RelatedResearch story={story} returnTo={feedReturn} />
       </section>
 
       <section className="panel-card slot-mb-lg" aria-labelledby="decision-heading">
@@ -171,31 +184,57 @@ export default async function StoryProvenancePage({
           <div><dt>{STORY_SCORE_LABELS.composite}</dt><dd>{story.bestScore}/100</dd></div>
           <div><dt>{STORY_SCORE_LABELS.assessment}</dt><dd>{story.aiScore === null ? "Not recorded" : `${story.aiScore.toFixed(1)}/10`}</dd></div>
         </dl>
-        {story.aiReason && <p><strong>{isRuleBased ? "Rule-based assessment note" : "Recorded assessment note"}:</strong> {story.aiReason} {story.aiModel ? `(${story.aiModel})` : ""}</p>}
-        {story.topics.length > 0 && <ul className="stack-list">{story.topics.filter((topic) => topic.matched.length > 0).map((topic) => (
-          <li className="stack-row slot-text-sm" key={topic.id}><strong>{topic.label}</strong>: matched {topic.matched.join(", ")}{topic.via ? ` · via ${topic.via}` : ""}</li>
-        ))}</ul>}
+        <h3>How the composite adds up</h3>
+        <CompositePoints score={getBestStoryScoreBreakdown(story)} />
+        <p>Feed counts do not add points. Missing assessments contribute no assessment points.</p>
+        {inspection ? <p><a href={`${inspection.page}#evidence-decision`}>Run the rubric on the indexed passage</a>. This opens a separate practice review, not the recorded score.</p> : null}
+        {assessmentNote.origin !== "unavailable" && explanation.origin !== "unavailable" && assessmentNote.text !== explanation.text && <details className="advanced-filters-disclosure">
+          <summary>Read the recorded assessment note</summary>
+          <p>This note is kept as originally recorded. Its numbers may reflect earlier scoring rules.</p>
+          <p><strong>{EXPLANATION_LABEL[assessmentNote.origin]}:</strong> {assessmentNote.text} {story.aiModel ? `(${story.aiModel})` : ""}</p>
+        </details>}
+        {topicMatches.length > 0 && <details className="advanced-filters-disclosure">
+          <summary>Show all matched topics</summary>
+          <ul className="stack-list">{topicMatches.map(({ id, labels, phrases }) => (
+            <li className="stack-row slot-text-sm" key={id}><strong>{labels.join(" / ")}</strong>: matched {phrases.map((phrase) => `“${phrase}”`).join(", ")}.</li>
+          ))}</ul>
+        </details>}
+        {story.paperRigor.presentMarkers.length > 0 && <details className="advanced-filters-disclosure">
+          <summary>Show evidence markers in the indexed text</summary>
+          <p>These excerpts show what the rules picked up, not whether the full publication supports its claims.</p>
+          <ul className="stack-list">{story.paperRigor.presentMarkers.map(({ id, label, snippet }) => (
+            <li className="stack-row slot-text-sm" key={id}><strong>{label}.</strong> {snippet || "No excerpt is available for this marker."}</li>
+          ))}</ul>
+        </details>}
         {story.why.length > 0 && <><h3>Significance contributions</h3><ul className="stack-list">{story.why.map((factor, index) => (
           <li className="stack-row slot-text-sm" key={`${factor.factor}-${index}`}><strong>{factor.points > 0 ? "+" : ""}{factor.points} · {factor.factor}</strong> — {factor.detail}</li>
         ))}</ul></>}
-        <p>Composite ranking combines available assessment, significance, rigor and a hype discount. Feed counts do not add points. Missing assessments contribute no assessment points; existing assessments may reflect older rules.</p>
+        <nav aria-label="Continue reading" className="story-reading-links">
+          <Link href={DAILY_INTAKE_HREF}>Daily research intake →</Link>
+          {story.topics.some((topic) => topic.id === "alignment") ? (
+            <><Link href="/pulse#alignment">Pulse’s alignment case study →</Link><Link href={ALIGNMENT_FEED_HREF}>More Alignment &amp; Control research →</Link></>
+          ) : <Link href="/pulse#sample">Pulse’s evidence explainer →</Link>}
+        </nav>
       </section>
 
       {story.aiTrail.length > 0 && (
         <section className="panel-card slot-mb-lg" aria-labelledby="cascade-heading">
-          <span className="mono-kicker">3-TIER EVALUATION CASCADE</span>
-          <h2 id="cascade-heading" className="slot-subcard-title">
-            Recorded Assessment Trail
-          </h2>
+          <h2 id="cascade-heading" tabIndex={-1} className="slot-subcard-title research-anchor">Recorded verdicts</h2>
+          <ol className={trace.verdicts}>
+            {story.aiTrail.map((step, idx) => (
+              <li key={`${step.tier}-${idx}`}>
+                <strong>{step.tier === 3 ? "Human review" : step.tier === 0 ? "Topic rules" : "Model assessment"}:</strong> {step.verdict}
+                {step.note ? <p>{step.note}</p> : null}
+              </li>
+            ))}
+          </ol>
           <details className="advanced-filters-disclosure">
-            <summary>Show recorded verdicts and technical details</summary>
-            <p>The confidence number describes how strongly a rule or model favored that verdict. It is neither a calibrated probability nor confidence that the claims are true. Human consensus is shown when recorded.</p>
+            <summary>Technical details</summary>
+            <p>Verdict confidence is not a calibrated probability or a fact check.</p>
             <ul className="stack-list">
               {story.aiTrail.map((step, idx) => (
                 <li key={`${step.tier}-${idx}`} className="stack-row slot-text-sm">
-                  <strong>Tier {step.tier}</strong> ({step.model ?? "deterministic ontology"}) →{" "}
-                  <span className="landmark-seal">{step.verdict}</span> · verdict confidence{" "}
-                  {Math.round(step.confidence * 100)}%{step.note ? ` · ${step.note}` : ""}
+                  <strong>Tier {step.tier}</strong>{step.model ? ` · ${step.model}` : ""} · {step.verdict} · {Math.round(step.confidence * 100)}%
                 </li>
               ))}
             </ul>
@@ -203,13 +242,6 @@ export default async function StoryProvenancePage({
         </section>
       )}
 
-      <section className="slot-mb-xl" aria-labelledby="interactive-audit-heading">
-        <h2 id="interactive-audit-heading" className="section-heading">Explore the scoring signals</h2>
-        <details className="advanced-filters-disclosure smooth-disclosure">
-          <summary>Open interactive paper inspector</summary>
-          <InteractivePaperFigure initialTitle={story.title} initialSummary={story.summary} initialUrl={story.url} initialKind={leadKind} initialSources={story.sources.length || 1} editable />
-        </details>
-      </section>
     </>
   );
 }

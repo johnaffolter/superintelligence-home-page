@@ -1,4 +1,4 @@
-import { XMLParser } from "fast-xml-parser";
+import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { htmlToText } from "./text";
 
 function sourceExcerpt(title: string, outlet: string | null, ...fields: unknown[]): string {
@@ -168,12 +168,69 @@ export async function fetchTextWithTimeout(
     cache: "no-store",
   });
   if (!res.ok) {
-    throw new Error(`HTTP ${res.status} from ${new URL(url).hostname}`);
+    await res.body?.cancel().catch(() => {});
+    throw new FeedHttpError(res.status);
   }
-  return res.text();
+  return readBoundedBody(res);
+}
+
+class FeedHttpError extends Error {
+  readonly status: number;
+
+  constructor(status: number) {
+    super(`Feed returned HTTP ${status}`);
+    this.status = status;
+  }
+}
+
+async function readBoundedBody(response: Response): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return "";
+  const maxBytes = 8 * 1024 * 1024;
+  const decoder = new TextDecoder();
+  const chunks: string[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel().catch(() => {});
+        throw new Error("Feed response exceeded 8 MiB");
+      }
+      chunks.push(decoder.decode(value, { stream: true }));
+    }
+    return chunks.join("") + decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+export function validateFeedDocument(body: string): void {
+  if (/<!DOCTYPE|<!ENTITY/i.test(body) || XMLValidator.validate(body) !== true) {
+    throw new Error("Invalid feed XML");
+  }
+  const doc = xmlParser.parse(body) as Record<string, unknown>;
+  const rss = doc.rss;
+  const hasChannel = rss !== null && typeof rss === "object" && "channel" in rss;
+  if (!hasChannel && !("feed" in doc) && !("rdf:RDF" in doc)) {
+    throw new Error("Response is not an RSS, Atom, or RDF feed");
+  }
 }
 
 export async function fetchFeed(url: string, maxItems = 35): Promise<ParsedFeedItem[]> {
-  const body = await fetchTextWithTimeout(url);
+  let body: string;
+  try {
+    body = await fetchTextWithTimeout(url);
+  } catch (error) {
+    const retryable = error instanceof FeedHttpError
+      ? error.status === 408 || error.status === 502 || error.status === 503 || error.status === 504
+      : error instanceof Error && (error.name === "TimeoutError" || error instanceof TypeError);
+    if (!retryable) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    body = await fetchTextWithTimeout(url);
+  }
+  validateFeedDocument(body);
   return parseFeedXml(body, maxItems);
 }

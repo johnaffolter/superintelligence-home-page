@@ -123,51 +123,24 @@ export const StoryAuditPayloadSchema = z.object({
 
 export type StoryAuditPayload = z.infer<typeof StoryAuditPayloadSchema>;
 
-const TOPIC_PLAIN_GLOSSARY: Record<string, string> = {
-  "capabilities-agi":
-    "tracks how close AI systems are getting to matching or exceeding versatile human problem-solving across domains.",
-  "automating-ai-research":
-    "examines whether AI agents can write ML code, run experiments, and accelerate scientific discovery on their own.",
-  "recursive-self-improvement":
-    "studies feedback loops where AI systems improve their own tools, prompts, harnesses, or training pipelines.",
-  alignment:
-    "focuses on keeping increasingly capable AI systems honest, steerable, and faithful to human intent even on hard tasks.",
-  interpretability:
-    "opens the neural network 'black box' to inspect internal concepts and reasoning circuits directly.",
-  "safety-risk":
-    "evaluates concrete failure modes—such as deception, loss of control, bio/cyber misuse, or systemic risk—before deployment.",
-  "forecasting-timelines":
-    "uses empirical trends, compute curves, and calibrated prediction markets to estimate when frontier milestones may arrive.",
-  "compute-scaling":
-    "analyzes the hardware, energy, data, and mathematical scaling laws powering frontier training and inference.",
-  "governance-policy":
-    "covers safety standards, compute verification, public auditability, and policy frameworks governing frontier labs.",
-};
 
 export function synthesizeStoryAuditPayload(story: StoryView): StoryAuditPayload {
-  const leadTopic = story.rootTopics[0];
-  const topicGloss = leadTopic
-    ? TOPIC_PLAIN_GLOSSARY[leadTopic.id] ?? `relates to ${leadTopic.label.toLowerCase()}.`
-    : "examines developments along the trajectory toward advanced AI.";
-
-  const corrText =
-    story.sources.length > 1
-      ? `Corroborated across ${story.sources.length} independent public feeds.`
-      : `Surfaced via ${story.sources[0]?.name ?? "an open research feed"} (${story.evidenceLevel.toLowerCase()}).`;
-
-  const intuitive = `This ${story.updateType.toLowerCase()} ${topicGloss} ${
-    story.significanceScore >= 65
-      ? "It scores in our Landmark tier because primary evidence, domain centrality, and empirical signals converge."
-      : "It passed our scope filter as a substantive signal rather than consumer product noise."
-  } ${corrText}`;
+  const topicLabels = story.rootTopics.map(({ label }) => label).join(", ");
+  const sourceCount = story.sources.length;
+  const coverage = sourceCount > 1
+    ? `Listed in ${sourceCount} indexed feeds. Multiple listings do not establish independent corroboration.`
+    : story.sources[0] ? `Listed via ${story.sources[0].name}.` : "No indexing feed is recorded.";
+  const scope = story.inScope ? "The index marked it in scope." : "The index marked it out of scope.";
+  const topic = topicLabels ? `Index topics: ${topicLabels}. ` : "";
+  const intuitive = `${topic}${scope} ${coverage}`;
 
   const markerSummary =
     story.paperRigor.presentMarkers.length > 0
-      ? `Detected ${story.paperRigor.presentMarkers.length}/8 empirical rigor markers (${story.paperRigor.presentMarkers
+      ? `Detected ${story.paperRigor.presentMarkers.length} evidence markers in the indexed text (${story.paperRigor.presentMarkers
           .slice(0, 3)
           .map((m) => m.label.toLowerCase())
-          .join(", ")}).`
-      : `Classified under ${story.paperRigor.paperKind.label} (${story.paperRigor.rubric} rubric); abstract snippet contains qualitative synthesis rather than dense tabular metrics.`;
+          .join(", ")}). These are text signals, not verification.`
+      : `No evidence markers detected in the indexed text under the ${story.paperRigor.rubric} rubric.`;
 
   const benchSummary =
     story.benchmarks.length > 0

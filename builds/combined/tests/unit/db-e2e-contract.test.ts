@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import "next/dist/server/node-environment-baseline";
 
 const here = dirname(fileURLToPath(import.meta.url));
 for (const candidate of [
@@ -203,6 +204,56 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
     await sql.end();
   });
 
+  it("guards the editorial cron, records one scheduled job and keeps drafts reviewer-only", async () => {
+    const { GET } = await import("../../app/api/cron/research-desk/route.ts");
+    const { claimDeskDay, finishDeskDay, getPrivateDeskDraft, latestDeskReceipt } = await import("../../lib/research-desk-store.ts");
+    const { DeskDraftSchema } = await import("../../lib/research-desk.ts");
+    const schema = process.env.DB_SCHEMA!;
+    assert.match(schema, /^si_combined_test_\d+_\d+$/);
+    await sql.unsafe(readFileSync(join(here, "..", "..", "db", "research-desk.sql"), "utf8").replaceAll("__SCHEMA__", schema));
+    assert.ok(fetchSummary.runId);
+    const previousSecret = process.env.CRON_SECRET;
+    const previousEnv = process.env.VERCEL_ENV;
+    const testCredential = "local-contract-cron-fixture";
+    process.env.CRON_SECRET = testCredential;
+    const request = (authorized: boolean) => new Request("https://sample.test/api/cron/research-desk", { headers: authorized ? { authorization: `Bearer ${testCredential}` } : {} });
+    try {
+      process.env.VERCEL_ENV = "preview";
+      assert.equal((await GET(request(false))).status, 401);
+      assert.equal((await (await GET(request(true))).json()).state, "disabled-outside-production");
+      assert.equal(await latestDeskReceipt(), null);
+      process.env.VERCEL_ENV = "production";
+      const results = await Promise.all([GET(request(true)), GET(request(true))]);
+      assert.deepEqual((await Promise.all(results.map(async (res) => (await res.json()).state))).sort(), ["already-recorded", "skipped"]);
+      assert.equal((await latestDeskReceipt())?.harvestId, fetchSummary.runId);
+    } finally {
+      if (previousEnv === undefined) delete process.env.VERCEL_ENV;
+      else process.env.VERCEL_ENV = previousEnv;
+      if (previousSecret === undefined) delete process.env.CRON_SECRET;
+      else process.env.CRON_SECRET = previousSecret;
+    }
+    const archivedDay = "2000-01-02";
+    const draft = DeskDraftSchema.parse({ headline: "Private fixture draft", takeaway: "A fixture supports a contract test, not a research claim.", notes: [{
+      storyId: "1", quote: "An example quotation from a fixture.", reportedFinding: "The excerpt reports a synthetic result.", limitation: "There is no empirical claim in the fixture.", alternativeExplanation: "Only synthetic records were considered.", nextCheck: "Follow a real source before making any conclusion.",
+    }] });
+    const [interrupted] = await sql`
+      INSERT INTO ${S()}.research_desk_runs (day, harvest_id, policy_version, state, started_at)
+      VALUES (${archivedDay}, ${fetchSummary.runId}, 'fixture', 'running', date_trunc('milliseconds', now() - interval '4 minutes'))
+      RETURNING started_at
+    `;
+    const retries = await Promise.all(Array.from({ length: 3 }, () => claimDeskDay(archivedDay, fetchSummary.runId!)));
+    const leases = retries.filter((lease) => lease !== null);
+    assert.equal(leases.length, 1);
+    const [startedAt] = leases;
+    assert.equal(await claimDeskDay(archivedDay, fetchSummary.runId), null);
+    assert.equal(await finishDeskDay(archivedDay, interrupted.started_at, { state: "failed", model: null, evidence: [], checks: [] }), false);
+    assert.equal(await finishDeskDay(archivedDay, startedAt, { state: "written", model: "fixture", evidence: [], checks: [{ pass: "draft", issues: [] }], draft }), true);
+    assert.equal(await claimDeskDay(archivedDay, fetchSummary.runId), null);
+    assert.equal(await getPrivateDeskDraft({ tier: "free" }), null);
+    assert.equal(await getPrivateDeskDraft(null), null);
+    assert.deepEqual((await getPrivateDeskDraft({ tier: "reviewer" }))?.draft, draft);
+  });
+
   it("reserves at most one remaining slot per actor and action", async () => {
     const { reserveUsage } = await import("../../lib/usage-reservations.ts");
     for (const action of ["auth_signup", "save", "vote"]) {
@@ -210,6 +261,79 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
       const attempts = await Promise.all(Array.from({ length: 5 }, () => reserveUsage(opts)));
       assert.equal(attempts.filter((r) => r.allowed).length, 1, action);
     }
+  });
+
+  it("keeps concurrent AI reservations within the shared cap", async () => {
+    const { reserveBudget } = await import("../../lib/usage-reservations.ts");
+    assert.equal(await reserveBudget(1, 5), true);
+    const attempts = await Promise.all(Array.from({ length: 5 }, () => reserveBudget(4, 5)));
+    assert.equal(attempts.filter(Boolean).length, 1);
+    assert.equal(await reserveBudget(1, 5), false);
+    const [reserved] = await sql`SELECT sum(cost_units)::int AS units FROM ${S()}.usage_events WHERE action = 'ai_judge'`;
+    assert.equal(reserved.units, 5);
+  });
+
+  it("bounds analysis JSON before evaluation and shares the live GET and POST quota", async () => {
+    const { GET, POST } = await import("../../app/api/analyze/route.ts");
+    const { NextRequest } = await import("next/server");
+    const { createRequestStoreForAPI } = await import("next/dist/server/async-storage/request-store");
+    const { createWorkStore } = await import("next/dist/server/async-storage/work-store");
+    const { workAsyncStorage } = await import("next/dist/server/app-render/work-async-storage.external");
+    const { workUnitAsyncStorage } = await import("next/dist/server/app-render/work-unit-async-storage.external");
+    const { SESSION_COOKIE } = await import("../../lib/auth.ts");
+    const base = "https://sample.test/api/analyze";
+    const title = "Fixture: Scalable Oversight";
+    const liveUrl = `${base}?${new URLSearchParams({ title })}`;
+    const visitor = { "x-real-ip": "192.0.2.41" };
+    const postHeaders = { ...visitor, "content-type": "application/json" };
+    const run = (handler: typeof GET, request: InstanceType<typeof NextRequest>) => {
+      const store = createRequestStoreForAPI(request, request.nextUrl, { tags: [], expirationsByCacheKind: new Map() }, undefined, undefined, undefined);
+      const work = createWorkStore({
+        page: "/api/analyze/route", buildId: "test", deploymentId: "", previouslyRevalidatedTags: [],
+        renderOpts: {
+          cacheLifeProfiles: { default: { stale: 0, revalidate: 60, expire: 300 } },
+          staticPageGenerationTimeout: 60, cacheComponents: false, validationLevel: "warning",
+          experimental: { authInterrupts: false, useCacheTimeout: 30, durableUseCacheEntries: false },
+          waitUntil: undefined, onClose: () => {}, onAfterTaskError: undefined,
+        },
+      });
+      return workAsyncStorage.run(work, () => workUnitAsyncStorage.run(store, () => handler(request)));
+    };
+    const post = (body: string, headers = postHeaders) => new NextRequest(base, { method: "POST", headers, body });
+    for (const body of ["{", "null", "[]", "1", JSON.stringify({ title, sources: { count: 2 } })]) {
+      assert.equal((await POST(post(body))).status, 400);
+    }
+    const oversized = JSON.stringify({ title, summary: "é".repeat(8_192) });
+    assert.ok(oversized.length < 16_384 && Buffer.byteLength(oversized) > 16_384);
+    assert.equal((await POST(post(oversized))).status, 413);
+    const declaredOversize = new NextRequest(base, {
+      method: "POST", headers: { ...postHeaders, "content-length": "16385" }, body: JSON.stringify({ title }),
+    });
+    assert.equal((await POST(declaredOversize)).status, 413);
+
+    const live = () => run(GET, new NextRequest(liveUrl, { headers: visitor }));
+    const submitted = () => run(POST, post(JSON.stringify({ title, sources: "2" })));
+    const read = await live();
+    assert.equal(read.status, 200);
+    assert.equal(read.headers.get("cache-control"), "private, no-store");
+    assert.equal((await read.json()).liveInspector.input.title, title);
+    const written = await submitted();
+    assert.equal(written.status, 200);
+    assert.equal((await written.json()).liveInspector.input.sourceCount, 2);
+    for (const denied of [await live(), await submitted()]) {
+      assert.equal(denied.status, 429);
+      assert.equal(denied.headers.get("retry-after"), "60");
+    }
+    assert.equal((await GET(new Request(`${base}?view=evidence-replay&example=alignment-faking`, { headers: visitor }))).status, 200);
+    assert.equal((await GET(new Request(base, { headers: visitor }))).status, 200);
+
+    const [user] = await sql`INSERT INTO ${S()}.users (username, password_hash) VALUES ('analysis_fixture', 'unused') RETURNING id`;
+    const token = "analysis-contract-session-fixture";
+    await sql`INSERT INTO ${S()}.sessions (user_id, token_hash, expires_at) VALUES (${user.id}, ${hashSessionToken(token)}, now() + interval '1 hour')`;
+    const signedIn = new NextRequest(liveUrl, { headers: { ...visitor, cookie: `${SESSION_COOKIE}=${token}` } });
+    assert.equal((await run(GET, signedIn)).status, 200);
+    const [meter] = await sql`SELECT count(*)::int AS n FROM ${S()}.usage_events WHERE action = 'analyze' AND actor = ${`u:${user.id}`}`;
+    assert.equal(meter.n, 1);
   });
 
   it("registers with only credentials and writes no email or email domain", async () => {
@@ -341,7 +465,24 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
     const [downRow] = await sql<{ last_error: string | null }[]>`
       SELECT last_error FROM ${S()}.sources WHERE id = 'sample-down'
     `;
-    assert.ok(downRow.last_error?.includes("Simulated ECONNREFUSED"));
+    assert.equal(downRow.last_error, "Feed fetch or parse failed");
+  });
+
+  it("projects fixture job outcomes from stored receipts without returning raw feed errors", async () => {
+    const { getAutomationSnapshot } = await import("../../lib/automation-read.ts");
+    const { GET } = await import("../../app/api/automation/route.ts");
+    const { runs, graph } = await getAutomationSnapshot();
+    const receipt = runs.find((run) => run.id === fetchSummary.runId);
+    assert.ok(receipt?.assessment);
+    assert.equal(receipt.status, "partial");
+    assert.equal(receipt.sources.find(({ sourceId }) => sourceId === "sample-down")?.ok, false);
+    assert.equal(receipt.sources.find(({ sourceId }) => sourceId === "sample-arxiv")?.skipped, 1);
+    assert.equal(receipt.assessment.fixture, fetchSummary.judged);
+    assert.equal(receipt.assessment.attempted, receipt.assessment.judged + receipt.assessment.failed + receipt.assessment.changedBeforeWrite);
+    assert.ok(graph.edges.some(({ to, from }) => to === `run:${receipt.id}` && from === "assessment"));
+    const res = await GET();
+    assert.equal(res.status, 200);
+    assert.doesNotMatch(await res.text(), /ECONNREFUSED/);
   });
 
   it("AT-02, AT-05 & AT-15: excludes AI photo-editing app, blocks Twitter/X links, and strips <script> tags", async () => {
@@ -537,5 +678,49 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
 
     const opml = await buildSourcesOpmlXml();
     assert.ok(opml.includes('<opml version="2.0">'));
+  });
+
+  it("blocks overlapping harvests and rejects unauthorized or preview cron calls", async () => {
+    const { GET } = await import("../../app/api/cron/fetch/route.ts");
+    const { getAutomationSnapshot } = await import("../../lib/automation-read.ts");
+    const oldSecret = process.env.CRON_SECRET;
+    const oldEnv = process.env.VERCEL_ENV;
+    const credential = "isolated-harvest-test";
+    const request = (secret?: string) => new Request("https://sample.test/api/cron/fetch", { headers: secret ? { authorization: `Bearer ${secret}` } : {} });
+    try {
+      delete process.env.CRON_SECRET;
+      assert.equal((await GET(request(credential))).status, 401);
+      process.env.CRON_SECRET = credential;
+      assert.equal((await GET(request())).status, 401);
+      process.env.VERCEL_ENV = "preview";
+      assert.equal((await (await GET(request(credential))).json()).state, "disabled-outside-production");
+      assert.equal((await getAutomationSnapshot()).runs.length, 1);
+
+      const started = Promise.withResolvers<void>();
+      const resume = Promise.withResolvers<void>();
+      const active = fetchAllSources({ trigger: "script", judgeLimit: 0, fetcher: async () => { started.resolve(); await resume.promise; return []; } });
+      try {
+        await Promise.race([started.promise, active.then(() => { throw new Error("Harvest did not reach sources"); })]);
+        process.env.VERCEL_ENV = "production";
+        assert.equal((await (await GET(request(credential))).json()).state, "already-running");
+      } finally {
+        resume.resolve();
+        assert.equal((await active).state, "completed");
+      }
+      assert.equal((await getAutomationSnapshot()).runs.length, 1);
+    } finally {
+      if (oldSecret === undefined) delete process.env.CRON_SECRET;
+      else process.env.CRON_SECRET = oldSecret;
+      if (oldEnv === undefined) delete process.env.VERCEL_ENV;
+      else process.env.VERCEL_ENV = oldEnv;
+    }
+  });
+
+  it("groups concurrent inserts of the same paper under a single story", async () => {
+    const { ingestFeedItem } = await import("../../lib/ingest.ts");
+    const item = { ...FEED_DATA["https://sample.test/arxiv.xml"][0], link: "https://arxiv.org/abs/2611.99999v1", title: "Concurrent fixture: mechanistic interpretability and scalable oversight" };
+    const outcomes = await Promise.all([ingestFeedItem(item, "sample-arxiv"), ingestFeedItem(item, "sample-lab")]);
+    assert.deepEqual(outcomes.map(({ outcome }) => outcome).sort(), ["created", "grouped"]);
+    assert.equal(outcomes[0].storyId, outcomes[1].storyId);
   });
 });

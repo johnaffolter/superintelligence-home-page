@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { storyPath, type ResearchEdition } from "@/lib/editorial";
+import { briefStoryPath, DAILY_INTAKE_HREF, type ResearchEdition } from "@/lib/editorial";
 import { ReadingListCard, type ReadingListAction } from "@/components/reading-list-card";
 
 const FEED_ACTION: ReadingListAction = { href: "/api/feed.atom?window=7d", label: "Follow recent research in a feed reader", kind: "link", external: true };
@@ -7,7 +7,8 @@ const FEED_ACTION: ReadingListAction = { href: "/api/feed.atom?window=7d", label
 export function DailyEdition({ edition }: { edition: ResearchEdition | null }) {
   const items = (edition?.stories ?? []).map((story, index) => ({
     id: story.id,
-    href: storyPath(story.id),
+    href: briefStoryPath(story.id, DAILY_INTAKE_HREF),
+    scoreHref: `${briefStoryPath(story.id, DAILY_INTAKE_HREF)}#decision-heading`,
     title: story.title,
     kicker: [index === 0 ? "Start here" : "Also worth a look", story.topic],
     excerpt: story.excerpt,
@@ -22,12 +23,12 @@ export function DailyEdition({ edition }: { edition: ResearchEdition | null }) {
   return (
     <ReadingListCard
       headingId="daily-heading"
-      eyebrow={`${edition?.date ?? "Past seven days"} · Publication dates in Central Time`}
+      eyebrow={edition ? <>Publication date: <time dateTime={edition.dateKey}>{edition.date}</time> · Central Time</> : "Past seven days · Central Time"}
       title={edition?.isToday ? "What to read today" : "Latest reading list"}
-      lede={edition && !edition.isToday ? "No eligible stories dated today. Here are the picks from the latest publication day in the index this week." : undefined}
+      lede={edition && !edition.isToday ? "Nothing in the index is dated today. This reading list uses the most recent publication day in the past seven days." : undefined}
       items={items}
       empty={<p>No eligible publications were found in the past seven days. <Link href="/">Explore the full index →</Link></p>}
-      note={edition ? "These are the newest eligible publications from one day, not an editorial ranking or independent verification." : undefined}
+      note={edition ? `Selected ${items.length} of ${edition.dayCandidates} sampled publications from this day, newest first. This is a reading list, not an independent verification.` : undefined}
       actions={actions}
       className="reading-list-featured"
     />

@@ -1,5 +1,13 @@
+import { DemoExhibit, DemoOptions, FeedbackOptions, InspectorComparison, ScoringReplayComparison, type DemoView } from './demo';
+import { SlideAnnotations, type SlideCompanion } from './notes';
 import slides from './slides.json';
 import styles from './stage.module.css';
+
+const significance = [
+  { label: 'Source type', points: 8 },
+  { label: 'Update type', points: 7 },
+  { label: 'Topic match', points: 4 },
+] as const;
 
 const media = '/presentation-media';
 function Exhibit({file, alt, caption}: {file:string; alt:string; caption:string}) {
@@ -8,15 +16,35 @@ function Exhibit({file, alt, caption}: {file:string; alt:string; caption:string}
 function Blocks({items}: {items:string[][]}) {
   return <div className={styles.blocks}>{items.map(([label, body]) => <section key={label}><h2>{label}</h2><p>{body}</p></section>)}</div>;
 }
-export function SlideStage({n}:{n:number}) {
+export function SlideStage({ slide, view }: { slide: SlideCompanion; view: DemoView }) {
+  const n = slide.id;
   const s = slides[n-1];
   return <section className={styles.stage} data-page={n} aria-labelledby="slide-heading">
-    <header><span>RESEARCH INDEX <b>/</b> TEAM 7</span><span>{String(n).padStart(2,'0')} / 08</span></header>
-    <div className={styles.body}><div className={styles.heading}><p>{s.section}</p><h1 id="slide-heading">{s.title}</h1></div>
-    {n === 1 ? <div className={styles.split}><div><p className={styles.lead}>One headline. Two questions.</p><p>Why did the index select it?<br/>What does the original actually say?</p></div><Exhibit file="story" alt="Recorded story card: Counting Arguments for AI Doom, with assessment and original-source links" caption="EXHIBIT A · Recorded homepage card"/></div>
-    : n === 4 ? <div className={styles.split}><div><p className={styles.metric}>19<small>/100</small></p><p>8 source + 7 update + 4 topic.<br/>A sorting score, not a truth score.</p></div><figure className={styles.exhibit}><video controls preload="none" playsInline poster={`${media}/demo-poster.jpg`} aria-label="18-second silent walkthrough of story 340" src={`${media}/story-demo.mp4`}/><figcaption>18-second backup · Card → phrase match → source link</figcaption></figure></div>
+    <div className={styles.body}><div className={styles.heading}><p>{slide.section}</p><h1 id="slide-heading" className="research-anchor" tabIndex={-1}>{s.title}</h1>
+      {n === 4 ? <p className={styles.dek}>Its summary matched <strong>AI safety</strong>. That explains why the index included it, not whether the claim is true.</p> : null}
+    </div>
+    {n === 7 ? <FeedbackOptions view={view} /> : null}
+    {n === 1 ? <div className={styles.split}><div><p className={styles.lead}>One headline. Two questions.</p><p>Why did the index select it?<br/>What does the original actually say?</p></div><Exhibit file="story" alt="Recorded story card: Counting Arguments for AI Doom, with assessment and original-source links" caption="Exhibit A · Recorded homepage card"/></div>
+    : n === 4 ? <div className={styles.demoLayout}>
+      <section className={styles.demoFrame} aria-labelledby="demo-heading">
+        <h2 id="demo-heading" className={styles.visuallyHidden}>Story 340 walkthrough</h2>
+        <DemoOptions view={view} />
+        <div id="demo-content" className={styles.demoContent} tabIndex={-1}>
+          <DemoExhibit view={view} />
+        </div>
+      </section>
+      <section className={styles.score} aria-labelledby="significance-heading">
+        <h2 id="significance-heading">Recorded significance score</h2>
+        <p className={styles.metric}>{significance.reduce((total, factor) => total + factor.points, 0)}<span> / 100</span></p>
+        <dl className={styles.factors}>{significance.map(({ label, points }) => <div key={label}><dt>{label}</dt><dd>{points} pts</dd></div>)}</dl>
+      </section>
+    </div>
     : n === 6 ? <div className={styles.split}><div><p className={styles.lead}>A phrase match is not a finding.</p><p>Off-topic mentions can get in. Relevant work using different words can be missed.</p><p><strong>Our safeguard:</strong> Show the match. Link the source. Both partners still need to check 20 stories.</p></div><Exhibit file="match" alt="Story 340 assessment: Safety and risk matched AI safety. These are phrase matches, not findings." caption="EXHIBIT B · Story 340 assessment"/></div>
-    : n === 7 ? <div className={styles.split}><div><p className={styles.lead}>366 px less scrolling</p><p>Search moved from 1,366 to 1,000 px down the same 390 px screen. Francis had lost his place; choosing a topic now lands at its results.</p><p>Scott and Ryan asked why discussions counted as analysis. We added the category rule.</p></div><Exhibit file="results" alt="Mobile results headed Interpretability results above the first matching story" caption="EXHIBIT C · Working build, not a classmate retest"/></div>
+    : n === 7 && view === "screenshots" ? <InspectorComparison />
+    : n === 7 && view === "benchmark" ? <ScoringReplayComparison />
+    : n === 7 ? <div className={styles.split}><div><p className={styles.lead}>366 px less scrolling</p><p>One reader lost their place on mobile. Search moved from 1,366 to 1,000 px down the same 390 px screen, and choosing a topic now opens its results.</p><p>Two readers asked why discussions counted as analysis. The assessment now explains that category.</p></div><Exhibit file="results" alt="Mobile results headed Interpretability results above the first matching story" caption="Exhibit C · Working build, not a classmate retest"/></div>
     : <Blocks items={s.blocks}/>}
-    </div><footer><strong>{s.speaker}</strong><span>{s.source}</span></footer></section>;
+    </div>
+    {n === 7 && view === "benchmark" ? null : <SlideAnnotations slide={slide} source={n === 7 && view === "screenshots" ? "Paired captures from the Combined preview" : s.source} />}
+  </section>;
 }

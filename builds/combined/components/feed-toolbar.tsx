@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { dailyCap, JUDGE_MIN_SCORE } from "@/lib/assess";
 import { FEED_PRESETS, serializeAtomFeedQuery, serializeFeedQuery, type FeedQuery } from "@/lib/schemas";
 import { STORY_SCORE_LABELS } from "@/lib/score-reading";
 import { normalizeTopicFilter, type TopicCount } from "@/lib/stories";
@@ -110,9 +111,9 @@ export function FeedToolbar({
             <label className="control-field">
               <span className="field-caption">Editorial curation threshold</span>
               <select name="curation" defaultValue={query.curation}>
-                <option value="all">All in-scope research</option>
-                <option value="high-signal">High-signal (8.2+ &amp; low hype)</option>
-                <option value="daily-top">Daily top 5 landmarks (8.0+)</option>
+              <option value="all">All eligible index stories</option>
+              <option value="high-signal">High-signal (8.2+ &amp; low hype)</option>
+              <option value="daily-top">Daily top {dailyCap()} ({JUDGE_MIN_SCORE.toFixed(1)}+)</option>
               </select>
             </label>
           </div>

@@ -1,4 +1,27 @@
-export const SCORE_GUIDE_HREF = "/analysis?tab=worked-examples#score-guide";
+import { RESEARCH_ACTIONS } from "./route-experience";
+import type { StoryView } from "./stories";
+import { feedExcerpt } from "./text";
+
+export function selectLiveScoreExamples<T extends Pick<StoryView, "id" | "summary" | "url" | "bestScore">>(stories: readonly T[]) {
+  const candidates = stories.map((story) => ({ story, excerpt: feedExcerpt(story.summary, 240) }));
+  const readable = candidates.filter(({ story, excerpt }) => {
+    const source = URL.parse(story.url);
+    return Boolean(excerpt.text && !excerpt.wasTocBoilerplate && source &&
+      (source.protocol === "https:" || source.protocol === "http:") && source.hostname !== "news.google.com");
+  });
+  const pool = readable.length >= 2 ? readable : candidates;
+  const [higher, ...rest] = pool.toSorted((a, b) => b.story.bestScore - a.story.bestScore);
+  if (!higher) return [];
+  const lower = rest.reduce<typeof higher | undefined>((lowest, candidate) => {
+    if (candidate.story.id === higher.story.id) return lowest;
+    return !lowest || candidate.story.bestScore < lowest.story.bestScore ? candidate : lowest;
+  }, undefined);
+  return lower ? [higher, lower] : [higher];
+}
+
+export const SCORE_GUIDE_HREF = RESEARCH_ACTIONS.glossary.href;
+export const SCORE_EXAMPLES_HREF = RESEARCH_ACTIONS.scores.href;
+export const SCORE_BENCHMARK_HREF = RESEARCH_ACTIONS.benchmark.href;
 
 export const STORY_SCORE_LABELS = {
   significance: "Significance",
@@ -11,8 +34,8 @@ export const STORY_SCORE_LABELS = {
 export const SCORE_GUIDE = [
   { label: STORY_SCORE_LABELS.significance, scale: 100, description: "Rules award points for signals such as source type, update type, and matched topics. The Significance sort uses this score." },
   { label: STORY_SCORE_LABELS.rigor, scale: 100, description: "Rules look for evidence markers in the indexed text. A low score can mean the excerpt omitted them; it is not a review of the full paper." },
-  { label: STORY_SCORE_LABELS.composite, scale: 100, description: "The Best composite sort combines the recorded assessment, significance, and rigor, with a penalty for hype. Votes and the number of feeds do not add points." },
-  { label: STORY_SCORE_LABELS.assessment, scale: 10, description: "A rule or model rates the indexed text. The daily shortlist uses this rating and an in-scope check. An unrated story is not a zero." },
+  { label: STORY_SCORE_LABELS.composite, scale: 100, description: "Best composite is a reading-order score. It combines the recorded assessment, significance, and rigor, subtracts a hype penalty, then rescales the result to 0–100. A missing assessment adds no points; votes and feed counts add none." },
+  { label: STORY_SCORE_LABELS.assessment, scale: 10, description: "A rule or model rates the indexed text. If an older view says “DET”, it means deterministic: fixed scoring rules ran, not an AI model. The daily shortlist uses the rating and an in-scope check. An unrated story is not a zero." },
 ] as const;
 
 export const SCORE_LIMIT = "Scores help sort stories. They do not verify claims or measure AI capabilities.";

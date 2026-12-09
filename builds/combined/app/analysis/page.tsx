@@ -1,36 +1,47 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { CopyLinkButton } from "@/components/copy-link-button";
+import { EvidenceCalibrationPanel } from "@/components/evidence-calibration-panel";
 import { InteractivePaperFigure } from "@/components/interactive-paper-figure";
+import { ResearchReadingGuide } from "@/components/research-reading-guide";
+import { RouteHero } from "@/components/route-hero";
+import { ScoringBenchmark } from "@/components/scoring-benchmark";
+import { getCurrentUser } from "@/lib/auth";
 import { WORKED_EVALUATION_EXAMPLES } from "@/lib/canon-stories";
-import { SCORE_GUIDE, SCORE_LIMIT } from "@/lib/score-reading";
+import { EvidenceReplayCaseSchema, workedExampleInput, workedExampleLinks } from "@/lib/evidence-replay";
+import { ExampleComparison } from "@/components/example-comparison";
+import { ScoringHandoff } from "@/components/scoring-handoff";
+import { paperInspectionLinks, resolvePaperInspection } from "@/lib/paper-inspection-input";
+import { RESEARCH_ACTIONS } from "@/lib/route-experience";
+import { parseAnalysisLabQuery, serializeAnalysisLabQuery, type AnalysisTab } from "@/lib/schemas";
 import {
-  parseAnalysisLabQuery,
-  serializeAnalysisLabQuery,
-  SourceKindSchema,
-  type AnalysisTab,
-} from "@/lib/schemas";
-import {
-  BAKEOFF_FORENSICS_ROWS,
   getSimOuterLoopReport,
   runSiHarnessVariant,
   SI_BENCHMARK_CASES,
 } from "@/lib/sim-loop";
 
 export const metadata: Metadata = {
-  title: "Analysis & Self-Improvement Memory Lab",
-  description:
-    "Interactive Self-Improvement Memory (SIM) outer-loop harness lab, token-attributed 8-marker paper rigor inspector, worked evaluation examples, and Build A vs Build B synthesis.",
+  title: "Research reading guide",
+  description: "Follow primary sources, understand why stories match a topic, and distinguish index scores from evidence for a claim.",
 };
 
 export const dynamic = "force-dynamic";
 
-const ANALYSIS_SECTIONS = {
-  "sim-loop": "Scoring tests",
-  "worked-examples": "Worked examples",
-  "live-inspector": "Inspect a paper",
-  forensics: "Compare builds",
-} satisfies Record<AnalysisTab, string>;
+function AnalysisNavigation({ active, example, against, href }: { active: Exclude<AnalysisTab, "forensics">; example: string; against?: string; href: string }) {
+  const links = workedExampleLinks(example, against);
+  const views = [
+    { id: "guide", ...RESEARCH_ACTIONS.guide, href: links.guide },
+    { id: "worked-examples", ...RESEARCH_ACTIONS.scores, href: links.example.split("#")[0] },
+    { id: "live-inspector", ...RESEARCH_ACTIONS.inspector, href: active === "live-inspector" ? href : links.inspector.split("#")[0] },
+    { id: "sim-loop", ...RESEARCH_ACTIONS.benchmark, href: active === "sim-loop" ? href : links.benchmark },
+  ];
+  return (
+    <nav className="guide-nav analysis-nav" aria-label="Research analysis sections">
+      {views.map(({ id, label, href }) => <Link key={id} href={href} aria-current={active === id ? "page" : undefined}>{label}</Link>)}
+    </nav>
+  );
+}
 
 export default async function AnalysisLabPage({
   searchParams,
@@ -39,29 +50,65 @@ export default async function AnalysisLabPage({
 }) {
   const raw = await searchParams;
   const q = parseAnalysisLabQuery(raw);
-  const currentHref = serializeAnalysisLabQuery(q);
-  const jsonTwinHref = `/api/analyze${currentHref === "/analysis" ? "" : currentHref.slice("/analysis".length)}`;
-  const hasCustomState = currentHref !== "/analysis";
+  const selectedExample = WORKED_EVALUATION_EXAMPLES.find((e) => e.id === q.example) ?? WORKED_EVALUATION_EXAMPLES[0];
+  const requestedTab = Array.isArray(raw.tab) ? raw.tab[0] : raw.tab;
+  if (q.tab === "forensics") redirect(RESEARCH_ACTIONS.scoringComparison.href);
+  const peer = EvidenceReplayCaseSchema.safeParse(q.against);
+  const against = peer.success && peer.data !== selectedExample.id ? peer.data : undefined;
+  const caseContext = { example: selectedExample.id, against };
+  const links = workedExampleLinks(selectedExample.id, against);
+  const explicitRound = raw.round !== undefined || raw.track !== undefined;
+  const explicitTools = requestedTab === "sim-loop" || q.tab === "live-inspector" || explicitRound || Boolean(q.title);
+  const showExample = q.tab === "worked-examples" || (requestedTab !== "guide" && !explicitTools && raw.example !== undefined);
+  if (requestedTab === "guide" || !explicitTools || showExample) {
+    return <>
+      <RouteHero route="analysis" title={showExample ? RESEARCH_ACTIONS.scores.label : undefined}
+        description={showExample ? "Run the same scoring rules on fixed samples. These are not live ratings." : undefined}
+        primary={false} related={showExample ? [] : undefined} />
+      <AnalysisNavigation active={showExample ? "worked-examples" : "guide"} {...caseContext} href={links.example} />
+      {showExample ? <div className="guide-utilities" role="group" aria-label="Share the selected example">
+        <CopyLinkButton relativeHref={links.example} />
+        <a href={links.json} className="btn-secondary btn-small">Replay JSON</a>
+        {selectedExample.id !== WORKED_EVALUATION_EXAMPLES[0].id || against ? <Link href={RESEARCH_ACTIONS.scores.href} className="btn-ghost btn-small">Reset examples</Link> : null}
+      </div> : null}
+      <ResearchReadingGuide example={selectedExample} against={against} showExample={showExample} />
+    </>;
+  }
 
-  const selectedExample =
-    WORKED_EVALUATION_EXAMPLES.find((e) => e.id === q.example) ?? WORKED_EVALUATION_EXAMPLES[0];
+  if (q.tab === "live-inspector") {
+    const currentHref = serializeAnalysisLabQuery({ ...q, ...caseContext, track: undefined, round: undefined });
+    const user = await getCurrentUser().catch(() => null);
+    const signinHref = user ? null : `/signin?${new URLSearchParams({ returnTo: `${currentHref}#evidence-decision` })}`;
+    const sampleInput = workedExampleInput(selectedExample);
+    const sampleRun = paperInspectionLinks(sampleInput, selectedExample.id, against);
+    const fixedShare = sampleRun ? { inputPage: sampleRun.page, page: links.inspector, json: links.json } : null;
+    const secondaryExample = paperInspectionLinks({
+      title: "A newsletter reports an AI alignment result",
+      summary: "A report says a frontier AI study improved oversight accuracy by 18%. That may depend on the tasks. The report does not explain how the baseline was chosen.",
+      url: "", sourceKind: "newsletter", sourceCount: 1,
+    }, selectedExample.id, against);
+    return <>
+      <header className="inspector-heading">
+        <h1 className="feed-heading" id="inspector-heading">{RESEARCH_ACTIONS.inspector.label}</h1>
+      </header>
+      <AnalysisNavigation active="live-inspector" {...caseContext} href={currentHref} />
+      <section aria-labelledby="inspector-heading">
+        <InteractivePaperFigure key={currentHref} initialInput={resolvePaperInspection(q, sampleInput)} {...caseContext} signinHref={signinHref} fixedShare={fixedShare} />
+        <EvidenceCalibrationPanel />
+        <details className="advanced-filters-disclosure evidence-example-more">
+          <summary>Other practice examples</summary>
+          <nav className="story-reading-links" aria-label="Other evidence review examples">
+            <a href={workedExampleLinks("alignment-faking", against === "alignment-faking" ? undefined : against).inspector}>Alignment study</a>
+            <a href={workedExampleLinks("mesa-optimization-2019", against === "mesa-optimization-2019" ? undefined : against).inspector}>Foundational agenda</a>
+            {secondaryExample ? <a href={`${secondaryExample.page}#evidence-decision`}>Fictional newsletter</a> : null}
+            {!q.title ? <a href={links.example}>Read the worked example</a> : null}
+          </nav>
+        </details>
+      </section>
+    </>;
+  }
 
-  const inspectorInput = q.title
-    ? {
-        title: q.title,
-        summary: q.summary,
-        url: q.url || "https://arxiv.org/abs/2501.00000",
-        kind: q.kind,
-        sources: q.sources,
-      }
-    : {
-        title: selectedExample.title,
-        summary: selectedExample.summary,
-        url: selectedExample.url,
-        kind: SourceKindSchema.catch("papers").parse(selectedExample.sourceKind),
-        sources: selectedExample.sourceCount,
-      };
-
+  const benchmarkHref = serializeAnalysisLabQuery({ tab: "sim-loop", ...caseContext, track: explicitRound ? q.track : undefined, round: explicitRound ? q.round : undefined });
   const simReport = getSimOuterLoopReport(q.track, q.round);
   const activeEntry =
     simReport.memoryLedger.find((m) => m.round === simReport.activeRound) ??
@@ -69,53 +116,40 @@ export default async function AnalysisLabPage({
 
   return (
     <>
-      <header className="guide-intro">
-        <p className="guide-kicker">Methodology</p>
-        <h1 className="guide-title">How scoring works</h1>
-        <p className="form-note">Scores describe how the index classifies research. They are not legal, medical, health, or investment advice.</p>
-        <p className="guide-lede">See why the index keeps or filters a story and which signals shape its score.</p>
-        <p className="guide-note"><strong>Scores are not fact checks.</strong> The public examples check for regressions; they do not show how scoring performs on unseen cases.</p>
-      </header>
-
-      {/* Architectural 4-Column Lab Navigation */}
-      <nav className="guide-nav" aria-label="Analysis lab sections">
-        {(Object.keys(ANALYSIS_SECTIONS) as AnalysisTab[]).map((tab) => (
-          <Link
-            key={tab}
-            href={serializeAnalysisLabQuery({ ...q, tab })}
-            aria-current={q.tab === tab ? "page" : undefined}
-          >
-            {ANALYSIS_SECTIONS[tab]}
-          </Link>
-        ))}
-      </nav>
-      <div className="guide-utilities" role="group" aria-label="Analysis sharing and reset">
-        <CopyLinkButton relativeHref={currentHref} />
-        <a href={jsonTwinHref} className="btn-secondary btn-small" title="Machine-readable JSON for the current analysis view">JSON Twin</a>
-        {hasCustomState && <Link href="/analysis" className="btn-ghost btn-small">Reset</Link>}
+      <RouteHero route="analysis" title={RESEARCH_ACTIONS.benchmark.label} description="Index scores classify stories. They do not verify claims." primary={false} related={[]} />
+      <AnalysisNavigation active="sim-loop" {...caseContext} href={benchmarkHref} />
+      <div className="guide-utilities" role="group" aria-label="Share the scoring benchmark">
+        <CopyLinkButton relativeHref={`${benchmarkHref}${explicitRound ? "#harness-round" : "#scoring-benchmark"}`} />
+        <a href={`/api/analyze${benchmarkHref.slice("/analysis".length)}`} className="btn-secondary btn-small">Benchmark JSON</a>
+        {explicitRound ? <Link href={links.benchmark} className="btn-ghost btn-small">Reset benchmark round</Link> : null}
       </div>
 
       {q.tab === "sim-loop" && (
         <section aria-labelledby="harness-intro-heading">
+          <ScoringBenchmark />
+          <ScoringHandoff />
+          <section className="panel-card reading-section slot-mb-lg" aria-label="Compare current practice cases">
+            <ExampleComparison id={selectedExample.id} against={against} />
+          </section>
           <div className="guide-section-intro">
             <h2 id="harness-intro-heading" className="section-heading">What the tests check</h2>
-            <p className="section-lede">The tests check whether scoring changes still keep relevant research and filter out unrelated stories. Start with a worked example or open the test history below.</p>
-            <Link className="btn-primary btn-small" href={serializeAnalysisLabQuery({ ...q, tab: "worked-examples" })}>Compare worked examples</Link>
+            <p className="section-lede">These {SI_BENCHMARK_CASES.length} fixed curation cases check scoring behavior. They are not live stories or independent assessments.</p>
+            <Link className="research-text-link" href={RESEARCH_ACTIONS.scoringComparison.href}>{RESEARCH_ACTIONS.scoringComparison.label}</Link>
           </div>
-          <details className="advanced-filters-disclosure guide-harness-disclosure" open={raw.track !== undefined || raw.round !== undefined || raw.tab !== undefined}>
+          <details id="harness-round" tabIndex={-1} className="advanced-filters-disclosure guide-harness-disclosure research-anchor" open={raw.track !== undefined || raw.round !== undefined}>
             <summary><span>View harness rounds and decoder replay</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
           <div className="workspace-toolbar slot-mb-lg">
             <div className="toolbar-top-bar">
               <div className="view-lenses" role="group" aria-label="Select SIM outer-loop domain track">
                 <Link
-                  href={serializeAnalysisLabQuery({ ...q, tab: "sim-loop", track: "si-curation", round: 3 })}
+                  href={`${serializeAnalysisLabQuery({ tab: "sim-loop", ...caseContext, track: "si-curation", round: 3 })}#harness-round`}
                   className="lens-tab"
                   aria-current={q.track === "si-curation" ? "true" : undefined}
                 >
                   Track A · Curation Harness (H₀ → H₃)
                 </Link>
                 <Link
-                  href={serializeAnalysisLabQuery({ ...q, tab: "sim-loop", track: "gemma-decoder", round: 1 })}
+                  href={`${serializeAnalysisLabQuery({ tab: "sim-loop", ...caseContext, track: "gemma-decoder", round: 1 })}#harness-round`}
                   className="lens-tab"
                   aria-current={q.track === "gemma-decoder" ? "true" : undefined}
                 >
@@ -128,7 +162,7 @@ export default async function AnalysisLabPage({
                 {[0, 1, 2, 3].map((r) => (
                   <Link
                     key={r}
-                    href={serializeAnalysisLabQuery({ ...q, tab: "sim-loop", round: r })}
+                    href={`${serializeAnalysisLabQuery({ tab: "sim-loop", ...caseContext, track: q.track, round: r })}#harness-round`}
                     className="taxonomy-chip"
                     aria-current={simReport.activeRound === r ? "true" : undefined}
                   >
@@ -332,7 +366,7 @@ export default async function AnalysisLabPage({
                     <li key={entry.round} className={`stack-row ledger-stack-row${isCurrent ? " highlighted" : ""}`}>
                       <div className="ledger-row-inner">
                         <Link
-                          href={serializeAnalysisLabQuery({ ...q, tab: "sim-loop", round: entry.round })}
+                          href={`${serializeAnalysisLabQuery({ tab: "sim-loop", ...caseContext, track: q.track, round: entry.round })}#harness-round`}
                           className={`ledger-round-link${isCurrent ? " is-current" : ""}`}
                         >
                           Round {entry.round} · {entry.retainedHarnessId}
@@ -433,138 +467,6 @@ export default async function AnalysisLabPage({
         </section>
       )}
 
-      {q.tab === "worked-examples" && (
-        <section aria-labelledby="example-picker-heading">
-          <section className="panel-card slot-mb-lg" aria-labelledby="score-guide">
-            <h2 id="score-guide" tabIndex={-1} className="slot-subcard-title research-anchor">How to read index scores</h2>
-            <p><strong>{SCORE_LIMIT}</strong> The default feed shows the newest eligible stories first, not the highest scores.</p>
-            <dl className="story-assessment-summary">
-              {SCORE_GUIDE.map(({ label, scale, description }) => (
-                <div key={label}><dt>{label} (/{scale})</dt><dd>{description}</dd></div>
-              ))}
-            </dl>
-            <div className="story-reading-links">
-              <a href="#example-picker-heading">Jump to worked examples <span aria-hidden="true">↓</span></a>
-              <a href="/review#audit-ledger">Open the audit ledger <span aria-hidden="true">→</span></a>
-            </div>
-          </section>
-          <div className="guide-section-intro">
-            <h2 id="example-picker-heading" tabIndex={-1} className="section-heading research-anchor">Compare worked examples</h2>
-            <p className="section-lede">Choose a case and compare how each build handled it. The inspector recalculates rule-based scores from the sample text. It does not replace a story’s recorded assessment or change the feed.</p>
-          </div>
-          <div className="workspace-toolbar slot-mb-lg">
-            <span className="guide-kicker">Choose one of {WORKED_EVALUATION_EXAMPLES.length} public examples</span>
-            <div className="taxonomy-strip taxonomy-strip-flush" role="group" aria-label="Worked evaluation examples">
-              {WORKED_EVALUATION_EXAMPLES.map((ex) => (
-                <Link
-                  key={ex.id}
-                  href={serializeAnalysisLabQuery({
-                    ...q,
-                    tab: "worked-examples",
-                    example: ex.id,
-                    title: "",
-                    summary: "",
-                  })}
-                  className="taxonomy-chip"
-                  aria-current={selectedExample.id === ex.id ? "true" : undefined}
-                >
-                  <span>{ex.shortLabel}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          <article className="panel-card elevated-plate slot-mb-lg">
-            <div className="story-kicker worked-kicker-row">
-              <span className="landmark-seal">{selectedExample.category}</span>
-            </div>
-            <h2 id="examples-heading" tabIndex={-1} className="worked-heading research-anchor">
-              {selectedExample.title}
-            </h2>
-
-            <div className="candidate-grid">
-              <div className="candidate-card">
-                <span className="mono-kicker">BUILD A (MATT)</span>
-                <p className="worked-note">{selectedExample.buildANote}</p>
-              </div>
-              <div className="candidate-card">
-                <span className="mono-kicker">BUILD B (JOHN)</span>
-                <p className="worked-note">{selectedExample.buildBNote}</p>
-              </div>
-              <div className="candidate-card selected">
-                <span className="mono-kicker brass-dot">UNIFIED ENGINE RESOLUTION</span>
-                <p className="worked-note-primary">{selectedExample.unifiedResolution}</p>
-              </div>
-            </div>
-          </article>
-
-          <InteractivePaperFigure
-            initialTitle={selectedExample.title}
-            initialSummary={selectedExample.summary}
-            initialUrl={selectedExample.url}
-            initialKind={SourceKindSchema.catch("papers").parse(selectedExample.sourceKind)}
-            initialSources={selectedExample.sourceCount}
-            editable={true}
-          />
-        </section>
-      )}
-
-      {q.tab === "live-inspector" && (
-        <section aria-labelledby="inspector-heading">
-          <h2 id="inspector-heading" className="sr-only">
-            Interactive Paper Rigor &amp; Feature Attribution Figure
-          </h2>
-          <InteractivePaperFigure
-            initialTitle={inspectorInput.title}
-            initialSummary={inspectorInput.summary}
-            initialUrl={inspectorInput.url}
-            initialKind={inspectorInput.kind}
-            initialSources={inspectorInput.sources}
-            editable={true}
-          />
-        </section>
-      )}
-
-      {q.tab === "forensics" && (
-        <section aria-labelledby="forensics-heading">
-          <div className="panel-card elevated-plate forensics-plate">
-            <span className="mono-kicker brass-dot">ARCHITECTURAL SYNTHESIS</span>
-            <h2 id="forensics-heading" className="forensics-heading">
-              Empirical Bake-Off Forensics: Build A (Matt) vs. Build B (John) → Combined Engine
-            </h2>
-            <p className="forensics-lede">
-              The comparisons below describe shared acceptance tests and public examples. The scores and heuristics are not empirically calibrated or independently verified.
-            </p>
-          </div>
-
-          <div className="matrix-table-wrap">
-            <table className="matrix-table">
-              <thead>
-                <tr>
-                  <th>Subsystem</th>
-                  <th>Build A (builds/matt)</th>
-                  <th>Build B (builds/john)</th>
-                  <th>Pruned Failure Mode</th>
-                  <th>Unified Architecture</th>
-                </tr>
-              </thead>
-              <tbody>
-                {BAKEOFF_FORENSICS_ROWS.map((row) => (
-                  <tr key={row.subsystem}>
-                    <td>
-                      <strong>{row.subsystem}</strong>
-                    </td>
-                    <td>{row.mattBuildA}</td>
-                    <td>{row.johnBuildB}</td>
-                    <td className="slot-text-muted">{row.prunedWhatWeDropped}</td>
-                    <td>{row.unifiedBestPicked}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
     </>
   );
 }

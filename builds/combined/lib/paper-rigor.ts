@@ -161,7 +161,7 @@ const SURVEY_COVERAGE_RUBRIC = [
 ];
 
 const REPORTING_RUBRIC = [
-  { id: "rep-cite", label: "Cites primary study, arXiv ID or evaluation", points: 30, re: /arxiv[: ]?\d{4}\.\d{4,5}|arxiv\.org\/(?:abs|pdf|html)\/|doi(?:\.org\/|:\s?10\.)|\b(?:study|paper|preprint|evaluation|report|system card|joint safety evaluation)\b/i },
+  { id: "rep-cite", label: "Mentions a study, evaluation, or publication identifier", points: 30, re: /arxiv[: ]?\d{4}\.\d{4,5}|arxiv\.org\/(?:abs|pdf|html)\/|doi(?:\.org\/|:\s?10\.)|\b(?:study|paper|preprint|evaluation|report|system card|joint safety evaluation)\b/i },
   { id: "rep-nums", label: "Reports concrete figures or evaluation scale", points: 25, re: /\b\d+(?:\.\d+)?\s?(?:%|percent\b|points?\b|hours?\b)|\b(?:\d[\d,]*|two|three|four|five|six|seven|eight|nine|ten) (?:models|tasks|benchmarks|labs|evaluations|studies)\b/i },
   { id: "rep-caveats", label: "States caveats or what remains untested", points: 25, re: /\b(limitations?|caveats?|not yet|does not (?:show|prove|guarantee)|remains? (?:unclear|untested|open|fragile)|unlikely to)\b/i },
   { id: "rep-hedges", label: "Separates forecasts from established findings", points: 20, re: /\b(whether|may|might|could|uncertain|unclear|open question|plausible|forecast\w*|estimate\w*)\b/i },
@@ -391,13 +391,15 @@ function classifyArtifactKind(
   body: string,
   url: string,
   sourceKinds: SourceKind[],
+  preferArtifactRubric: boolean,
 ): { id: string; label: string; why: string; canShow: string; isSurvey: boolean; isReporting: boolean } {
   const full = `${title} ${body}`;
   const isPaperLike =
     sourceKinds.includes("papers") ||
     /arxiv\.org|doi\.org|\b(?:preprint|arxiv|we propose|we introduce|we train|we evaluate)\b/i.test(`${full} ${url}`);
 
-  if (/(?::\s*an? (?:survey|review|overview)\b|^\s*an? (?:survey|review|overview) (?:of|on)\b|\bsurvey (?:of|on)\b|\b(?:systematic|literature) review\b|\bconcrete problems in ai safety\b|\brisks from learned optimization\b|\bcorrigibility\b)/i.test(title)) {
+  const explicitSurvey = preferArtifactRubric && /:\s*(?:an?\s+)?(?:comprehensive|systematic|scoping|critical)\s+(?:survey|review)\b/i.test(title);
+  if (explicitSurvey || /(?::\s*an? (?:survey|review|overview)\b|^\s*an? (?:survey|review|overview) (?:of|on)\b|\bsurvey (?:of|on)\b|\b(?:systematic|literature) review\b|\bconcrete problems in ai safety\b|\brisks from learned optimization\b|\bcorrigibility\b)/i.test(title)) {
     return {
       id: "survey-review",
       label: "Survey / foundational agenda",
@@ -482,6 +484,7 @@ export function evaluatePaperRigor(opts: {
   summary?: string;
   url?: string;
   sourceKinds?: SourceKind[];
+  preferArtifactRubric?: boolean;
 }): PaperRigorSummary {
   const canonTitle = canonicalizePaperText((opts.title || "").slice(0, 300)).slice(0, 300);
   const canonBody = canonicalizePaperText((opts.summary || "").slice(0, 6000)).slice(0, 6000);
@@ -492,7 +495,7 @@ export function evaluatePaperRigor(opts: {
   const cleanedSentences = cleanSentencesForRigor(rawSentences);
   const cleanedJoined = cleanedSentences.join(" ");
 
-  const artifactKind = classifyArtifactKind(canonTitle, canonBody, url, kinds);
+  const artifactKind = classifyArtifactKind(canonTitle, canonBody, url, kinds, opts.preferArtifactRubric === true);
 
   // 1. Empirical marker pass across cleaned sentences
   const foundMap = new Map<string, { marker: EvidenceMarkerDef; snippet: string }>();
@@ -526,7 +529,7 @@ export function evaluatePaperRigor(opts: {
   if (artifactKind.isSurvey) {
     const covHits = SURVEY_COVERAGE_RUBRIC.filter((c) => c.re.test(cleanedJoined));
     const covScore = covHits.reduce((acc, c) => acc + c.points, 0);
-    if (covScore >= rigorScore) {
+    if (opts.preferArtifactRubric || covScore >= rigorScore) {
       rubric = "survey";
       rigorScore = covScore;
       presentMarkers = covHits.map((c) => ({
@@ -543,7 +546,7 @@ export function evaluatePaperRigor(opts: {
   if (artifactKind.id === "position-governance" || artifactKind.id === "theory-protocol") {
     const tgHits = THEORY_GOVERNANCE_RUBRIC.filter((c) => c.re.test(cleanedJoined));
     const tgScore = tgHits.reduce((acc, c) => acc + c.points, 0);
-    if (tgScore > rigorScore) {
+    if (opts.preferArtifactRubric || tgScore > rigorScore) {
       rubric = "theory-governance";
       rigorScore = tgScore;
       presentMarkers = tgHits.map((c) => ({
@@ -557,11 +560,12 @@ export function evaluatePaperRigor(opts: {
   }
 
   // 3. Careful reporting rubric for forum/newsletter/news synthesis when higher than raw lab-experiment markers
-  if (artifactKind.isReporting) {
+  const suppliedSecondarySource = opts.preferArtifactRubric && kinds.some((kind) => kind === "news" || kind === "newsletter");
+  if (artifactKind.isReporting || suppliedSecondarySource) {
     const citesStudy = cleanedSentences.some((s) => REPORTING_RUBRIC[0].re.test(s));
     const repHits = REPORTING_RUBRIC.filter((c, i) => (i !== 1 || citesStudy) && cleanedSentences.some((s) => c.re.test(s)));
     const repScore = repHits.reduce((acc, c) => acc + c.points, 0);
-    if (repScore > rigorScore) {
+    if (opts.preferArtifactRubric || repScore > rigorScore) {
       rubric = "reporting";
       rigorScore = repScore;
       presentMarkers = repHits.map((c) => ({

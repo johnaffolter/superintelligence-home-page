@@ -31,6 +31,7 @@ const ddl = rawSql.replaceAll("__SCHEMA__", schemaName);
 const sql = postgres(url, { max: 1, onnotice: () => {} });
 try {
   await sql.unsafe(ddl);
+  await sql.unsafe(readFileSync(join(here, "research-desk.sql"), "utf8").replaceAll("__SCHEMA__", schemaName));
   console.log(`Database schema "${schemaName}" is up to date.`);
 } finally {
   await sql.end();

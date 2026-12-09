@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ROUTES } from "@/lib/route-experience";
 
 const ERROR_MESSAGES: Record<string, string> = {
   taken: "That username is already taken. Please choose another.",
@@ -30,13 +31,11 @@ export function AuthForm({
   return (
     <div className="auth-card">
       <form method="post" action={isSignUp ? "/api/auth/signup" : "/api/auth/signin"} className="auth-form">
-        <h1>{isSignUp ? "Create a free account" : "Sign in"}</h1>
+        <h1>{ROUTES[mode].title}</h1>
         <p className="auth-lede">
-          {isSignUp
-            ? "Vote on stories and keep a private reading list. You only need a username and password. No email or payment required."
-            : returnTo === "/saved"
-              ? "Sign in to open your private reading list."
-              : "Enter your username and password. If you came from another page, we’ll take you back after sign-in."}
+          {!isSignUp && /^\/saved(?:\?|$)/.test(returnTo)
+            ? "Sign in to open your private reading list."
+            : ROUTES[mode].description}
         </p>
 
         {errorMessage && (

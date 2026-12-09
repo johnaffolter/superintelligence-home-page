@@ -18,7 +18,13 @@
 .example > p:last-child { margin-bottom: 0; }
 .findings, .criteria { display: grid; gap: 1.25rem; margin-block: 1.25rem; }
 .findings { margin-bottom: 0; }
-.findings > div { max-width: 60ch; }
+.findings > div, .findings > section { max-width: 60ch; min-width: 0; }
+.study > p { margin-block: .45rem .75rem; }
+.study summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 650; }
+.study dl { display: grid; gap: .65rem; margin-block: .35rem 1rem; }
+.study dt { font-weight: 650; }
+.study dd { margin: 0; line-height: 1.55; }
+.citation { font-size: .875rem; color: var(--text-secondary); }
 .findings h4 { margin: 0; font-size: 1.1rem; }
 .findings p { margin-block: .4rem .65rem; }
 .criterion { padding-block-start: .75rem; border-block-start: 1px solid var(--border); }

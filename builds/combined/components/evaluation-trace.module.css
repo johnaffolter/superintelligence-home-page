@@ -1,0 +1,27 @@
+.trace { container-type: inline-size; }
+.note { color: var(--muted); font-size: .875rem; }
+.lanes { list-style: none; padding: 0 0 .875rem; margin: .85rem 0 0; display: grid; gap: .65rem; }
+.lane { min-width: 0; border: 1px solid var(--line); border-radius: .65rem; }
+.lane summary { display: grid; gap: .55rem; padding: .875rem; min-height: 44px; cursor: pointer; list-style: none; font-size: .875rem; }
+.lane summary::-webkit-details-marker { display: none; }
+.lane summary strong { overflow-wrap: anywhere; }
+.lane p { margin: 0; border-top: 1px solid var(--line); padding: .875rem; font-size: .875rem; line-height: 1.5; }
+.stage { display: flex; align-items: center; gap: .5rem; font-weight: 600; }
+.stage::after { content: '+'; margin-inline-start: auto; color: var(--muted); }
+.lane details[open] .stage::after { content: '−'; }
+.index { color: var(--accent); font-variant-numeric: tabular-nums; }
+.status { color: var(--muted); font-size: .875rem; }
+.status[data-status='stopped'] { text-decoration: underline; text-underline-offset: .2em; }
+.comparison { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); margin-block: .85rem; }
+.case { border: 1px solid var(--line); border-radius: .65rem; padding: .875rem; min-width: 0; overflow-wrap: anywhere; }
+.case h4 { font-size: 1rem; margin: 0; }
+.case dl { margin: .75rem 0 0; display: grid; gap: .4rem; }
+.case dl div { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.case dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.case a { display: inline-flex; min-height: 44px; align-items: center; }
+.case p { font-size: .875rem; }
+.caseList { display: grid; gap: .6rem; list-style: none; margin: .75rem 0; padding: 0; }
+.caseList li { min-width: 0; padding: .6rem 0; border-block-start: 1px solid var(--line); }
+.caseList a { display: inline-flex; align-items: center; min-height: 44px; }
+.caseList .compareLink { margin-inline-start: .75rem; }
+@container (min-width: 48rem) { .lanes { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; } }

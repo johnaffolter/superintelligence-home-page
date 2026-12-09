@@ -184,6 +184,24 @@ export function cleanDisplaySummary(raw: string | null | undefined): {
   return { text: cleaned, wasTocBoilerplate: false };
 }
 
+const englishSentences = new Intl.Segmenter("en", { granularity: "sentence" });
+
+export function feedExcerpt(raw: string | null | undefined, limit = 340) {
+  const summary = cleanDisplaySummary(raw);
+  const fullText = summary.text.replace(/\s+/g, " ").trim();
+  if (!fullText || summary.wasTocBoilerplate || fullText.length <= limit) {
+    return { ...summary, text: fullText, shortened: false };
+  }
+  let end = 0;
+  for (const { index, segment } of englishSentences.segment(fullText)) {
+    const next = index + segment.trimEnd().length;
+    if (next > limit) break;
+    end = next;
+    if (end >= limit / 2) break;
+  }
+  return { ...summary, text: end ? fullText.slice(0, end) : truncate(fullText, limit), shortened: true };
+}
+
 export function headlineContext(url: string): string {
   const host = domainOf(url);
   return host === "news.google.com"

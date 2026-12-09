@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { RouteHero } from "@/components/route-hero";
 import { getSourcesDirectory } from "@/lib/stories";
+import { sourceProvenanceLabels } from "@/lib/sources-data";
 
 export const metadata: Metadata = {
   title: "Public Sources & Provenance",
@@ -30,37 +32,28 @@ export default async function SourcesPage() {
 
   return (
     <>
-      <div className="feed-banner">
-        <div>
-          <h1 className="feed-heading">Sources we index</h1>
-          <p className="feed-subtitle">
-            Explore {sources.length} public feeds across {kinds.length} categories. {healthyCount} were healthy on their last check. Feed listings do not establish independent corroboration.
-          </p>
-        </div>
-        <div className="utility-group">
-          <a href="/api/sources.opml" className="btn-primary">
-            Download OPML 2.0
-          </a>
-        </div>
-      </div>
+      <RouteHero route="sources" status={`${sources.length} configured feeds · ${healthyCount} with a successful check and no recorded error`} />
 
+      <section aria-labelledby="source-directory">
+        <h2 id="source-directory" tabIndex={-1} className="section-heading research-anchor">Feed directory</h2>
+        <p className="section-lede">A successful check means the feed responded. Its labels describe the material it carries, not whether an individual claim was reviewed.</p>
       {kinds.map((kind) => {
         const group = sources.filter((s) => s.kind === kind);
         return (
           <section key={kind} aria-labelledby={`kind-${kind}`}>
-            <h2 id={`kind-${kind}`} className="section-heading">
+            <h3 id={`kind-${kind}`} className="section-heading">
               {KIND_HEADINGS[kind] ?? kind} ({group.length})
-            </h2>
+            </h3>
             <ul className="stack-list">
               {group.map((s) => (
-                <li key={s.id} className="stack-row">
+                <li key={s.id} id={`source-${s.id}`} tabIndex={-1} className="stack-row">
                   <div className="stack-row-head">
                     <div>
                       <a href={s.homeUrl || s.feedUrl} target="_blank" rel="noopener noreferrer" className="source-link-title">
                         {s.name} ↗
                       </a>
                       <span className="source-role-meta">
-                        [{s.roleLabel} · {s.reviewLabel} · {s.independence}]
+                        {sourceProvenanceLabels(s).join(" · ")}{s.independence === "frontier-vendor" ? " · AI vendor" : ""}
                       </span>
                     </div>
                     <span className={s.lastError || !s.lastOkAt ? "source-status-warn" : "source-status-ok"}>
@@ -80,6 +73,7 @@ export default async function SourcesPage() {
           </section>
         );
       })}
+      </section>
     </>
   );
 }

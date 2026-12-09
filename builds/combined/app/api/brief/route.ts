@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { getWeeklyBrief } from "@/lib/stories";
+import { PublicFeedBusyError } from "@/lib/db";
+import { getResearchBrief } from "@/lib/research-intake";
 
 export async function GET(): Promise<Response> {
-  const brief = await getWeeklyBrief(14);
-  return NextResponse.json(brief, {
-    headers: {
-      "Cache-Control": "public, max-age=300, stale-while-revalidate=600",
-    },
-  });
+  try {
+    return NextResponse.json(await getResearchBrief(), { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    if (!(error instanceof PublicFeedBusyError)) throw error;
+    return NextResponse.json({ error: error.message }, { status: 503, headers: { "Retry-After": "5", "Cache-Control": "no-store" } });
+  }
 }

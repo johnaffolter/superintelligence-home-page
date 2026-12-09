@@ -1,15 +1,14 @@
 import Link from "next/link";
 import { StoryActionsBar } from "@/components/story-actions-bar";
-import { StoryAuditDrawer } from "@/components/story-audit-drawer";
 import { SCORE_LIMIT, STORY_SCORE_LABELS } from "@/lib/score-reading";
 import type { StoryView } from "@/lib/stories";
-import { cleanDisplaySummary, domainOf, formatRelativeTime } from "@/lib/text";
+import { domainOf, feedExcerpt, formatRelativeTime } from "@/lib/text";
 
 export function StoryCard({ story, returnTo = "/", signedIn }: { story: StoryView; returnTo?: string; signedIn: boolean }) {
   const domain = domainOf(story.url);
   const primarySource = story.sources[0];
   const extraFeedCount = Math.max(0, story.sources.length - 1);
-  const summary = cleanDisplaySummary(story.summary);
+  const summary = feedExcerpt(story.summary);
   const isNewsRedirect = domain === "news.google.com";
   const storyHref = `/stories/${story.id}?returnTo=${encodeURIComponent(returnTo)}`;
 
@@ -24,29 +23,34 @@ export function StoryCard({ story, returnTo = "/", signedIn }: { story: StoryVie
       </div>
       <h2 className="story-headline"><Link href={storyHref}>{story.title}</Link></h2>
       {summary.text ? (
-        <p className={`story-summary${summary.wasTocBoilerplate ? " summary-outline" : ""}`}>{summary.text}</p>
-      ) : <p className="story-summary"><strong>{isNewsRedirect ? "Indexed news headline." : "Headline only."}</strong> No summary was recorded.{isNewsRedirect && " The index has no direct publisher link for this item."}</p>}
+        <p className="story-summary feed-excerpt"><strong>{summary.wasTocBoilerplate ? "Indexed section outline" : summary.shortened ? "Indexed excerpt" : "Indexed summary"}.</strong> {summary.text}
+          {summary.shortened ? <> <a className="research-text-link" href={`${storyHref}#evidence-heading`}>Read the full indexed summary</a></> : null}
+        </p>
+      ) : <p className="story-summary feed-excerpt"><strong>{summary.wasTocBoilerplate ? "No readable summary." : "Headline only."}</strong> {summary.wasTocBoilerplate ? "The indexed text contained only a section list." : "No summary was recorded."}{isNewsRedirect ? " The index has no direct publisher link for this item." : null}</p>}
       {story.rootTopics.length > 0 && (
         <ul className="topics-clean" aria-label="Matched topics">
           {story.rootTopics.slice(0, 3).map((t) => <li key={t.id}><Link href={`/?topic=${encodeURIComponent(t.id)}`} prefetch={false} className="topic-pill root">{t.label}</Link></li>)}
         </ul>
       )}
       <div className="story-reading-links">
-        <a href={`${storyHref}#assessment`}>{isNewsRedirect && !summary.text ? "Check why it matched" : "Why it matters & evidence"} <span aria-hidden="true">→</span></a>
+        <a href={`${storyHref}#assessment`}>{isNewsRedirect && !summary.text ? "Why this headline matched" : "Why it matched"} <span aria-hidden="true">→</span></a>
         <a href={story.url} target="_blank" rel="noopener noreferrer">{isNewsRedirect ? "Open Google News link" : "Open source"} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span></a>
       </div>
       <details className="advanced-filters-disclosure">
-        <summary>More signals and links</summary>
+        <summary>{STORY_SCORE_LABELS.composite}: {story.bestScore}/100 · Score details</summary>
         <p className="field-hint">{SCORE_LIMIT}</p>
-        <p>{STORY_SCORE_LABELS.significance} {story.significanceScore}/100 · {STORY_SCORE_LABELS.rigor} {story.rigorScore}/100 · {STORY_SCORE_LABELS.composite} {story.bestScore}/100{story.aiScore !== null ? ` · ${STORY_SCORE_LABELS.assessment} ${story.aiScore.toFixed(1)}/10` : ""}</p>
+        <dl className="scoring-facts">
+          <div><dt>{STORY_SCORE_LABELS.significance}</dt><dd>{story.significanceScore}/100</dd></div>
+          <div><dt>{STORY_SCORE_LABELS.rigor}</dt><dd>{story.rigorScore}/100</dd></div>
+          <div><dt>{STORY_SCORE_LABELS.assessment}</dt><dd>{story.aiScore === null ? "Not recorded" : `${story.aiScore.toFixed(1)}/10`}</dd></div>
+        </dl>
         <a href={`${storyHref}#decision-heading`}>See score breakdown</a>
-        {story.aiReason && <p>Recorded assessment: {story.aiReason}{story.aiModel ? ` (${story.aiModel})` : ""}</p>}
         {story.formalRung !== "none" && <p>Proof signal: {story.paperRigor.formalProof.label} (a detected claim, not verification).</p>}
         {story.orgs.length > 0 && <p>Organizations mentioned: {story.orgs.map((o) => o.label).join(", ")}</p>}
-        {story.benchmarks.length > 0 && <p>Benchmark mentions: {story.benchmarks.map((b) => `${b.label}${b.score ? ` · ${b.score.raw}` : ""}`).join(", ")}</p>}
+        {story.benchmarks.length > 0 && <p>Benchmark mentions in the indexed text (not verified results): {story.benchmarks.map((b) => `${b.label}${b.score ? ` · ${b.score.raw}` : ""}`).join(", ")}</p>}
         {story.codeUrls.map((url) => <p key={url}><a href={url} target="_blank" rel="noopener noreferrer">Code artifact ↗</a></p>)}
       </details>
-      <StoryAuditDrawer storyId={story.id} storyTitle={story.title} returnTo={returnTo} />
+
       <StoryActionsBar storyId={story.id} returnTo={returnTo} initialVotes={story.votes} initialVoted={story.voted} initialSaved={story.saved} signedIn={signedIn} showProvenanceLink={false} />
     </article>
   );

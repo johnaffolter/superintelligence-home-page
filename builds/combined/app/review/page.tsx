@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SCORE_GUIDE_HREF, STORY_SCORE_LABELS } from "@/lib/score-reading";
+import { RouteHero } from "@/components/route-hero";
+import { STORY_SCORE_LABELS } from "@/lib/score-reading";
 import { AUDIT_STATUS_LABEL, getReviewLedger, type AuditStatus } from "@/lib/stories";
 
 export const metadata: Metadata = {
@@ -17,47 +18,42 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
 export default async function ReviewPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; source?: string; status?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const q = (params.q ?? "").slice(0, 100);
-  const source = params.source ?? "";
-  const status = params.status ?? "";
+  const q = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
+  const source = typeof params.source === "string" ? params.source.slice(0, 100) : "";
+  const status = typeof params.status === "string" && Object.hasOwn(AUDIT_STATUS_LABEL, params.status) ? params.status : "";
 
   const ledger = await getReviewLedger({ q, source, status });
 
   return (
     <>
-      <div className="feed-banner">
-        <div>
-          <h1 className="feed-heading">How Stories Are Chosen</h1>
-          <p className="feed-subtitle">
-            Search the audit ledger to see which stories were included or filtered. Scores and topic matches are heuristics, not independent verification; older assessments may use earlier rules.
-          </p>
-        </div>
-        <a href={SCORE_GUIDE_HREF} className="btn-secondary">
-          How to read index scores →
-        </a>
-      </div>
+      <RouteHero route="method" />
 
+      <details className="advanced-filters-disclosure">
+        <summary>Selection rules and index totals</summary>
       <section className="panel-card slot-mb-lg" aria-labelledby="method-intro">
         <h2 id="method-intro" className="slot-subcard-title">From feed to research index</h2>
-        <p>We collect entries from configured public feeds, match their text to research topics, and apply rules and, where available, a model assessment to help readers find relevant material.</p>
-        <p>These signals can miss context or misclassify a story. A model rating is not a fact check, and multiple feeds do not prove independent corroboration. Read the original and use the ledger below to inspect selection decisions.</p>
+        <p>We collect entries from configured public feeds and group duplicates into one story using arXiv IDs, DOIs, normalized URLs, and titles. We match the title and summary to research topics and record a rules-based or model-assisted assessment.</p>
+        <p>The full index keeps in-scope stories unless the recorded verdict is irrelevant or rejected. A story can appear there without an assessment. <Link href="/?curation=daily-top#results">Daily top</Link> is a separate view: it keeps up to {ledger.rule.cap} per Central Time publication day, with a recorded score of {ledger.rule.minimumScore.toFixed(1)}/10 or higher. It sorts by assessment, then heuristic significance, rigor, and recency.</p>
+        <p>The <Link href="/brief#daily-heading">Brief</Link> and its publishing drafts use the same newest-first seven-day intake, not the Daily top ranking. None of these signals fact-check claims or prove independent corroboration.</p>
       </section>
 
+      <h2 className="section-heading">Live database · Full corpus</h2>
+      <p className="section-lede">These counts cover all stored stories and do not change with ledger filters. An assessment may be rules-based; it is not necessarily model-generated or human-reviewed.</p>
       <section className="panel-grid" aria-label="Audit totals">
         <div className="stat-card">
-          <div className="stat-value">{ledger.counts.total}</div>
-          <div className="stat-label">Stories evaluated</div>
+          <div className="stat-value">{ledger.counts.assessed}/{ledger.counts.total}</div>
+          <div className="stat-label">Stored stories with a recorded assessment ({ledger.counts.modelAssessed} model-assisted)</div>
         </div>
         <div className="stat-card">
-          <div className="stat-value">{ledger.counts.shown + ledger.counts.dailyCapped}</div>
-          <div className="stat-label">In-scope 8.0+ stories ({ledger.counts.shown} daily-top)</div>
+          <div className="stat-value">{ledger.counts.eligible}</div>
+          <div className="stat-label">Eligible in the full index ({ledger.counts.excluded} excluded)</div>
         </div>
         <div className="stat-card">
-          <div className="stat-value">{ledger.counts.outOfScope + ledger.counts.belowThreshold}</div>
-          <div className="stat-label">Filtered out or below 8.0</div>
+          <div className="stat-value">{ledger.counts.shown}/{ledger.counts.shown + ledger.counts.dailyCapped}</div>
+          <div className="stat-label">Selected for Daily top / qualified</div>
         </div>
         <div className="stat-card">
           <div className="stat-value">
@@ -76,6 +72,8 @@ export default async function ReviewPage({
           </span>
         ))}
       </div>
+
+      </details>
 
       <form id="audit-ledger" tabIndex={-1} method="get" action="/review" className="toolbar-shell research-anchor" aria-label="Filter audit ledger">
         <div className="controls-form">
@@ -116,8 +114,9 @@ export default async function ReviewPage({
         </div>
       </form>
 
+      <p className="section-lede">Showing {ledger.stories.length} of {ledger.matching} matching records, ordered by stored heuristic significance.</p>
       {ledger.stories.length === 0 ? (
-        <p className="empty-state">No evaluated stories match those filters.</p>
+        <p className="empty-state">No stored stories match those filters.</p>
       ) : (
         <ul className="stack-list">
           {ledger.stories.map((s) => (
@@ -142,7 +141,7 @@ export default async function ReviewPage({
                 </a>
               </h3>
               <p className="stack-row-note tight">
-                {s.aiReason || s.scopeReason} · <a href={`/stories/${s.id}#assessment`}>Open story assessment →</a>
+                {(s.status === "out-of-scope" ? s.scopeReason : s.aiReason || s.scopeReason) || "No assessment explanation is recorded."} · <a href={`/stories/${s.id}#assessment`}>Open story assessment →</a>
               </p>
             </li>
           ))}

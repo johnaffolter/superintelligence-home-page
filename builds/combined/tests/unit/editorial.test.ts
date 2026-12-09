@@ -63,6 +63,7 @@ test("edition uses one actual publication day, excludes future and rejected stor
     candidate("future", "2026-12-02T17:00:00Z"), candidate("irrelevant", "2026-12-02T11:00:00Z", "irrelevant"),
   ], now, zone);
   assert.equal(edition?.date, "December 2, 2026");
+  assert.equal(edition?.dateKey, "2026-12-02");
   assert.equal(edition?.isToday, true);
   assert.deepEqual(edition?.stories.map(({ id }) => id), ["fourth", "third", "second"]);
 });
@@ -70,6 +71,7 @@ test("edition uses one actual publication day, excludes future and rejected stor
 test("edition does not present older publications as today's picks", () => {
   const previous = buildDailyEdition([candidate("prior", "2026-12-02T05:59:00Z")], now, zone);
   assert.equal(previous?.date, "December 1, 2026");
+  assert.equal(previous?.dateKey, "2026-12-01");
   assert.equal(previous?.isToday, false);
   assert.equal(buildDailyEdition([], now, zone), null);
 });
