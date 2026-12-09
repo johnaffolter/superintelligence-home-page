@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { WORKED_EVALUATION_EXAMPLES } from "../../lib/canon-stories";
+import { replayFixedExample, workedExampleInput, workedExampleLinks } from "../../lib/evidence-replay";
 import { evaluatePaperInspection } from "../../lib/paper-inspection";
-import { applyPaperInspectionSample, normalizePaperInspection, paperInspectionLinks, resolvePaperInspection } from "../../lib/paper-inspection-input";
+import { applyPaperInspectionSample, inspectionShare, normalizePaperInspection, paperInspectionLinks, resolvePaperInspection } from "../../lib/paper-inspection-input";
 import { annotatePaperPassage, type PaperSignal } from "../../lib/paper-inspection-signals";
 import { PAPER_TEXT_LIMITS, parseAnalysisLabQuery } from "../../lib/schemas";
 
@@ -27,6 +28,26 @@ test("page and JSON links replay the edited text and its actual source metadata"
   assert.deepEqual(replay(links.json), normalized);
   assert.deepEqual(evaluatePaperInspection(replay(links.json)), evaluatePaperInspection(normalized));
   assert.equal(paperInspectionLinks({ ...draft, title: "  " }), null);
+});
+
+test("inspector shares only exact published inputs through fixed replay", () => {
+  for (const sample of WORKED_EVALUATION_EXAMPLES) {
+    const against = WORKED_EVALUATION_EXAMPLES.find(({ id }) => id !== sample.id)?.id;
+    const published = workedExampleLinks(sample.id, against);
+    const input = workedExampleInput(sample);
+    const exact = paperInspectionLinks(input, sample.id, against);
+    assert.ok(exact);
+    const fixed = { inputPage: exact.page, page: published.inspector, json: published.json };
+    assert.deepEqual(inspectionShare(exact, fixed), { kind: "fixed", page: published.inspector, json: published.json });
+    assert.equal(new URL(published.inspector, "https://example.test").searchParams.get("against"), against);
+    assert.equal(replayFixedExample(sample.id)?.input.text, input.summary);
+
+    for (const edit of [{ summary: `${input.summary} Extra.` }, { sourceCount: input.sourceCount === 0 ? 1 : 0 }]) {
+      const custom = paperInspectionLinks({ ...input, ...edit }, sample.id, against);
+      assert.ok(custom);
+      assert.deepEqual(inspectionShare(custom, fixed), { kind: "custom", page: `${custom.page}#evidence-decision`, json: custom.json });
+    }
+  }
 });
 
 test("fictional samples start from the same input and can test a rejection without inventing a source", () => {

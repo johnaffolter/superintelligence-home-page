@@ -36,6 +36,16 @@ export function paperInspectionLinks(input: PaperInspectionInput, example?: stri
   return { page, json: `/api/analyze${page.slice("/analysis".length)}` };
 }
 
+type InspectionLinks = NonNullable<ReturnType<typeof paperInspectionLinks>>;
+export type FixedInspectionShare = InspectionLinks & { inputPage: string };
+
+export function inspectionShare(links: InspectionLinks, fixed: FixedInspectionShare | null) {
+  if (links.page === fixed?.inputPage) {
+    return { kind: "fixed", page: fixed.page, json: fixed.json } as const;
+  }
+  return { kind: "custom", page: `${links.page}#evidence-decision`, json: links.json } as const;
+}
+
 export const PAPER_INSPECTION_SAMPLES = [
   { id: "add-ci", label: "Add uncertainty and a comparison" },
   { id: "negate-baseline", label: "Say no comparison was made" },

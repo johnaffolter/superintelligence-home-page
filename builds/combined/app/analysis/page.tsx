@@ -79,6 +79,9 @@ export default async function AnalysisLabPage({
     const currentHref = serializeAnalysisLabQuery({ ...q, ...caseContext, track: undefined, round: undefined });
     const user = await getCurrentUser().catch(() => null);
     const signinHref = user ? null : `/signin?${new URLSearchParams({ returnTo: `${currentHref}#evidence-decision` })}`;
+    const sampleInput = workedExampleInput(selectedExample);
+    const sampleRun = paperInspectionLinks(sampleInput, selectedExample.id, against);
+    const fixedShare = sampleRun ? { inputPage: sampleRun.page, page: links.inspector, json: links.json } : null;
     const secondaryExample = paperInspectionLinks({
       title: "A newsletter reports an AI alignment result",
       summary: "A report says a frontier AI study improved oversight accuracy by 18%. That may depend on the tasks. The report does not explain how the baseline was chosen.",
@@ -90,7 +93,7 @@ export default async function AnalysisLabPage({
       </header>
       <AnalysisNavigation active="live-inspector" {...caseContext} href={currentHref} />
       <section aria-labelledby="inspector-heading">
-        <InteractivePaperFigure key={currentHref} initialInput={resolvePaperInspection(q, workedExampleInput(selectedExample))} {...caseContext} signinHref={signinHref} />
+        <InteractivePaperFigure key={currentHref} initialInput={resolvePaperInspection(q, sampleInput)} {...caseContext} signinHref={signinHref} fixedShare={fixedShare} />
         <EvidenceCalibrationPanel />
         <details className="advanced-filters-disclosure evidence-example-more">
           <summary>Other practice examples</summary>

@@ -8,14 +8,14 @@ import { EvaluationTrace } from "@/components/evaluation-trace";
 import { traceEvaluation } from "@/lib/evaluation-trace";
 import { PaperInspectionEvidence } from "@/components/paper-inspection-evidence";
 import { evaluatePaperInspection } from "@/lib/paper-inspection";
-import { applyPaperInspectionSample, normalizePaperInspection, PAPER_INSPECTION_SAMPLES, paperInspectionLinks, type PaperInspectionInput } from "@/lib/paper-inspection-input";
+import { applyPaperInspectionSample, inspectionShare, normalizePaperInspection, PAPER_INSPECTION_SAMPLES, paperInspectionLinks, type FixedInspectionShare, type PaperInspectionInput } from "@/lib/paper-inspection-input";
 import { PAPER_TEXT_LIMITS, SOURCE_KINDS, SourceKindSchema } from "@/lib/schemas";
 
 function formatChange(delta: number, digits = 0) {
   return `${delta > 0 ? "+" : ""}${delta.toFixed(digits)}`;
 }
 
-export function InteractivePaperFigure({ initialInput, example, against, signinHref }: { initialInput: PaperInspectionInput; example: string; against?: string; signinHref: string | null }) {
+export function InteractivePaperFigure({ initialInput, example, against, signinHref, fixedShare }: { initialInput: PaperInspectionInput; example: string; against?: string; signinHref: string | null; fixedShare: FixedInspectionShare | null }) {
   const [draft, setDraft] = useState(initialInput);
   const [sample, setSample] = useState<string | null>(null);
   const [fictional, setFictional] = useState(false);
@@ -27,6 +27,7 @@ export function InteractivePaperFigure({ initialInput, example, against, signinH
   const initialHref = paperInspectionLinks(initialInput, example, against)?.page;
   const links = paperInspectionLinks(input, example, against);
   const edited = links?.page !== initialHref;
+  const share = links ? inspectionShare(links, fixedShare) : null;
   const result = useMemo(() => input.title ? evaluatePaperInspection(input) : null, [input]);
 
   function update(patch: Partial<PaperInspectionInput>) {
@@ -72,14 +73,16 @@ export function InteractivePaperFigure({ initialInput, example, against, signinH
     </div>
     {result ? <EvidenceDecisionPanel decision={result.evidenceDecision} input={input} signinHref={currentSigninHref} fictional={fictional} /> : <p className="inspector-result" role="status">Enter a title to review or share this passage.</p>}
     {result ? <EvaluationTrace trace={traceEvaluation(result)} /> : null}
-    {links || fictional ? <details className="advanced-filters-disclosure inspector-share" name="inspector-details">
+    {share || fictional ? <details className="advanced-filters-disclosure inspector-share" name="inspector-details">
       <summary><span><EvidenceIcon name="share" /> Share or export</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
-      {fictional ? <p>Fictional edits stay here. Reset text to share the original input.</p> : links ? <div className="perturbation-bar" role="group" aria-label="Share the current input">
-        <CopyLinkButton key={links.page} relativeHref={links.page} label="Copy run link" />
-        <a href={links.json} className="btn-secondary btn-small">JSON Twin</a>
-        {edited ? <a href={links.page} className="btn-ghost btn-small">Open this run</a> : null}
-        <span className="field-hint">Links include your current text. Do not share private material.</span>
-      </div> : null}
+      {fictional ? <p>Fictional edits stay here. Reset text to share the original input.</p> : share ? <>
+        <p>{share.kind === "fixed" ? "Share the published practice example. The link does not include passage text." : "These links include the title, passage, and source details in the URL. Use them only for material you can share. Custom JSON exports are rate-limited."}</p>
+        <div className="perturbation-bar" role="group" aria-label="Share the current input">
+          <CopyLinkButton key={share.page} relativeHref={share.page} label={share.kind === "fixed" ? "Copy example link" : "Copy run link"} />
+          <a href={share.json} className="btn-secondary btn-small">{share.kind === "fixed" ? "Replay JSON" : "Export run JSON"}</a>
+          {edited ? <a href={share.page} className="btn-ghost btn-small">Open this run</a> : null}
+        </div>
+      </> : null}
     </details> : null}
     {result ? <details className="advanced-filters-disclosure inspector-diagnostics" name="inspector-details">
       <summary><span>Index score &amp; fictional edits</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
