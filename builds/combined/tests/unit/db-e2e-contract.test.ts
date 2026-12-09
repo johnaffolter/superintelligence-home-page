@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import "next/dist/server/node-environment-baseline";
 
 const here = dirname(fileURLToPath(import.meta.url));
 for (const candidate of [
@@ -235,8 +236,19 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
     const draft = DeskDraftSchema.parse({ headline: "Private fixture draft", takeaway: "A fixture supports a contract test, not a research claim.", notes: [{
       storyId: "1", quote: "An example quotation from a fixture.", reportedFinding: "The excerpt reports a synthetic result.", limitation: "There is no empirical claim in the fixture.", alternativeExplanation: "Only synthetic records were considered.", nextCheck: "Follow a real source before making any conclusion.",
     }] });
-    assert.equal(await claimDeskDay(archivedDay, fetchSummary.runId), true);
-    await finishDeskDay(archivedDay, { state: "written", model: "fixture", evidence: [], checks: [{ pass: "draft", issues: [] }], draft });
+    const [interrupted] = await sql`
+      INSERT INTO ${S()}.research_desk_runs (day, harvest_id, policy_version, state, started_at)
+      VALUES (${archivedDay}, ${fetchSummary.runId}, 'fixture', 'running', date_trunc('milliseconds', now() - interval '4 minutes'))
+      RETURNING started_at
+    `;
+    const retries = await Promise.all(Array.from({ length: 3 }, () => claimDeskDay(archivedDay, fetchSummary.runId!)));
+    const leases = retries.filter((lease) => lease !== null);
+    assert.equal(leases.length, 1);
+    const [startedAt] = leases;
+    assert.equal(await claimDeskDay(archivedDay, fetchSummary.runId), null);
+    assert.equal(await finishDeskDay(archivedDay, interrupted.started_at, { state: "failed", model: null, evidence: [], checks: [] }), false);
+    assert.equal(await finishDeskDay(archivedDay, startedAt, { state: "written", model: "fixture", evidence: [], checks: [{ pass: "draft", issues: [] }], draft }), true);
+    assert.equal(await claimDeskDay(archivedDay, fetchSummary.runId), null);
     assert.equal(await getPrivateDeskDraft({ tier: "free" }), null);
     assert.equal(await getPrivateDeskDraft(null), null);
     assert.deepEqual((await getPrivateDeskDraft({ tier: "reviewer" }))?.draft, draft);
@@ -249,6 +261,79 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
       const attempts = await Promise.all(Array.from({ length: 5 }, () => reserveUsage(opts)));
       assert.equal(attempts.filter((r) => r.allowed).length, 1, action);
     }
+  });
+
+  it("keeps concurrent AI reservations within the shared cap", async () => {
+    const { reserveBudget } = await import("../../lib/usage-reservations.ts");
+    assert.equal(await reserveBudget(1, 5), true);
+    const attempts = await Promise.all(Array.from({ length: 5 }, () => reserveBudget(4, 5)));
+    assert.equal(attempts.filter(Boolean).length, 1);
+    assert.equal(await reserveBudget(1, 5), false);
+    const [reserved] = await sql`SELECT sum(cost_units)::int AS units FROM ${S()}.usage_events WHERE action = 'ai_judge'`;
+    assert.equal(reserved.units, 5);
+  });
+
+  it("bounds analysis JSON before evaluation and shares the live GET and POST quota", async () => {
+    const { GET, POST } = await import("../../app/api/analyze/route.ts");
+    const { NextRequest } = await import("next/server");
+    const { createRequestStoreForAPI } = await import("next/dist/server/async-storage/request-store");
+    const { createWorkStore } = await import("next/dist/server/async-storage/work-store");
+    const { workAsyncStorage } = await import("next/dist/server/app-render/work-async-storage.external");
+    const { workUnitAsyncStorage } = await import("next/dist/server/app-render/work-unit-async-storage.external");
+    const { SESSION_COOKIE } = await import("../../lib/auth.ts");
+    const base = "https://sample.test/api/analyze";
+    const title = "Fixture: Scalable Oversight";
+    const liveUrl = `${base}?${new URLSearchParams({ title })}`;
+    const visitor = { "x-real-ip": "192.0.2.41" };
+    const postHeaders = { ...visitor, "content-type": "application/json" };
+    const run = (handler: typeof GET, request: InstanceType<typeof NextRequest>) => {
+      const store = createRequestStoreForAPI(request, request.nextUrl, { tags: [], expirationsByCacheKind: new Map() }, undefined, undefined, undefined);
+      const work = createWorkStore({
+        page: "/api/analyze/route", buildId: "test", deploymentId: "", previouslyRevalidatedTags: [],
+        renderOpts: {
+          cacheLifeProfiles: { default: { stale: 0, revalidate: 60, expire: 300 } },
+          staticPageGenerationTimeout: 60, cacheComponents: false, validationLevel: "warning",
+          experimental: { authInterrupts: false, useCacheTimeout: 30, durableUseCacheEntries: false },
+          waitUntil: undefined, onClose: () => {}, onAfterTaskError: undefined,
+        },
+      });
+      return workAsyncStorage.run(work, () => workUnitAsyncStorage.run(store, () => handler(request)));
+    };
+    const post = (body: string, headers = postHeaders) => new NextRequest(base, { method: "POST", headers, body });
+    for (const body of ["{", "null", "[]", "1", JSON.stringify({ title, sources: { count: 2 } })]) {
+      assert.equal((await POST(post(body))).status, 400);
+    }
+    const oversized = JSON.stringify({ title, summary: "é".repeat(8_192) });
+    assert.ok(oversized.length < 16_384 && Buffer.byteLength(oversized) > 16_384);
+    assert.equal((await POST(post(oversized))).status, 413);
+    const declaredOversize = new NextRequest(base, {
+      method: "POST", headers: { ...postHeaders, "content-length": "16385" }, body: JSON.stringify({ title }),
+    });
+    assert.equal((await POST(declaredOversize)).status, 413);
+
+    const live = () => run(GET, new NextRequest(liveUrl, { headers: visitor }));
+    const submitted = () => run(POST, post(JSON.stringify({ title, sources: "2" })));
+    const read = await live();
+    assert.equal(read.status, 200);
+    assert.equal(read.headers.get("cache-control"), "private, no-store");
+    assert.equal((await read.json()).liveInspector.input.title, title);
+    const written = await submitted();
+    assert.equal(written.status, 200);
+    assert.equal((await written.json()).liveInspector.input.sourceCount, 2);
+    for (const denied of [await live(), await submitted()]) {
+      assert.equal(denied.status, 429);
+      assert.equal(denied.headers.get("retry-after"), "60");
+    }
+    assert.equal((await GET(new Request(`${base}?view=evidence-replay&example=alignment-faking`, { headers: visitor }))).status, 200);
+    assert.equal((await GET(new Request(base, { headers: visitor }))).status, 200);
+
+    const [user] = await sql`INSERT INTO ${S()}.users (username, password_hash) VALUES ('analysis_fixture', 'unused') RETURNING id`;
+    const token = "analysis-contract-session-fixture";
+    await sql`INSERT INTO ${S()}.sessions (user_id, token_hash, expires_at) VALUES (${user.id}, ${hashSessionToken(token)}, now() + interval '1 hour')`;
+    const signedIn = new NextRequest(liveUrl, { headers: { ...visitor, cookie: `${SESSION_COOKIE}=${token}` } });
+    assert.equal((await run(GET, signedIn)).status, 200);
+    const [meter] = await sql`SELECT count(*)::int AS n FROM ${S()}.usage_events WHERE action = 'analyze' AND actor = ${`u:${user.id}`}`;
+    assert.equal(meter.n, 1);
   });
 
   it("registers with only credentials and writes no email or email domain", async () => {

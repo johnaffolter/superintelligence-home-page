@@ -10,9 +10,25 @@ import { resolvePaperInspection, type PaperInspectionInput } from "@/lib/paper-i
 import { getCompositeBenchmark } from "@/lib/scoring-evaluation";
 import { BAKEOFF_FORENSICS_ROWS, getCurationBenchmark, getSimOuterLoopReport, SI_BENCHMARK_CASES, runSiHarnessVariant } from "@/lib/sim-loop";
 import { getCurrentUser } from "@/lib/auth";
+import { readBoundedFields } from "@/lib/guards";
 import { actorFor, consumeQuota, quotaErrorResponse } from "@/lib/usage";
+import { z } from "zod";
 
 // Machine-readable JSON twin for `/analysis` (SIM Outer-Loop + Worked Examples + Live Paper Rigor Inspector + Bake-Off Forensics).
+
+const ANALYZE_BODY_MAX_BYTES = 16_384;
+const AnalyzeInputSchema = z.object({
+  title: z.string().trim().min(1),
+  summary: z.string().optional(),
+  url: z.string().optional(),
+  kind: z.string().optional(),
+  sources: z.union([z.number(), z.string().trim().min(1).transform(Number).pipe(z.number())]).optional(),
+});
+
+async function consumeAnalyzeQuota(request: Request) {
+  const { actor, tier } = actorFor(await getCurrentUser(), request);
+  return consumeQuota({ actor, tier, action: "analyze" });
+}
 
 function runLivePaperInspection(input: PaperInspectionInput) {
   const evaluation = evaluatePaperInspection(input);
@@ -58,6 +74,11 @@ export async function GET(request: Request): Promise<Response> {
     [...new Set(url.searchParams.keys())].map((key) => [key, url.searchParams.getAll(key)]),
   ));
 
+  if (q.title) {
+    const quota = await consumeAnalyzeQuota(request);
+    if (!quota.ok) return quotaErrorResponse(quota);
+  }
+
   const selectedExample =
     WORKED_EVALUATION_EXAMPLES.find((e) => e.id === q.example) ?? WORKED_EVALUATION_EXAMPLES[0];
 
@@ -86,30 +107,34 @@ export async function GET(request: Request): Promise<Response> {
     },
     liveInspector: liveInspection,
     bakeoffForensics: BAKEOFF_FORENSICS_ROWS,
-  });
+  }, q.title ? { headers: { "Cache-Control": "private, no-store" } } : undefined);
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const { actor, tier } = actorFor(await getCurrentUser(), request);
-  const quota = await consumeQuota({ actor, tier, action: "analyze" });
+  const fields = await readBoundedFields(request, ANALYZE_BODY_MAX_BYTES);
+  if (!fields.ok) return NextResponse.json({ error: fields.message }, { status: fields.status });
+  if (fields.encoding !== "json") return NextResponse.json({ error: "Use a JSON request body." }, { status: 415 });
+  const parsed = AnalyzeInputSchema.safeParse({
+    title: fields.getAll("title")[0],
+    summary: fields.getAll("summary")[0],
+    url: fields.getAll("url")[0],
+    kind: fields.getAll("kind")[0],
+    sources: fields.getAll("sources")[0],
+  });
+  if (!parsed.success) {
+    const invalidTitle = parsed.error.issues.some(({ path }) => path[0] === "title");
+    return NextResponse.json({ error: invalidTitle ? "title is required" : "Invalid analysis fields" }, { status: 400 });
+  }
+
+  const quota = await consumeAnalyzeQuota(request);
   if (!quota.ok) return quotaErrorResponse(quota);
 
-  let body: Record<string, unknown> = {};
-  try {
-    body = (await request.json()) as Record<string, unknown>;
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
-  }
-
-  const title = typeof body.title === "string" ? body.title.trim().slice(0, 300) : "";
-  const summary = typeof body.summary === "string" ? body.summary.trim().slice(0, 2000) : "";
-  const url = typeof body.url === "string" ? body.url.trim().slice(0, 300) : "https://arxiv.org/abs/2501.00000";
+  const body = parsed.data;
+  const title = body.title.slice(0, 300);
+  const summary = body.summary?.trim().slice(0, 2000) ?? "";
+  const url = body.url?.trim().slice(0, 300) ?? "https://arxiv.org/abs/2501.00000";
   const sourceKind = SourceKindSchema.catch("papers").parse(body.kind);
-  const sourceCount = Math.max(1, Math.min(10, Number(body.sources) || 1));
-
-  if (!title) {
-    return NextResponse.json({ error: "title is required" }, { status: 400 });
-  }
+  const sourceCount = Math.max(1, Math.min(10, body.sources ?? 1));
 
   return NextResponse.json({
     schemaVersion: "si-analysis-lab-v1",

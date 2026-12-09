@@ -1,4 +1,4 @@
-import { and, desc, eq, lt } from "drizzle-orm";
+import { and, desc, eq, lt, sql } from "drizzle-orm";
 import { bigint, date, jsonb, pgSchema, text, timestamp } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { resolveSchemaName } from "./db";
@@ -22,21 +22,34 @@ async function deskStore() {
   return { db, runs };
 }
 
-export async function claimDeskDay(day: string, harvestId: string): Promise<boolean> {
+const DESK_LEASE_MS = 180_000;
+const deskLeaseCutoff = sql`statement_timestamp() - ${DESK_LEASE_MS} * interval '1 millisecond'`;
+
+export async function claimDeskDay(day: string, harvestId: string): Promise<Date | null> {
   const { db, runs } = await deskStore();
-  const claimed = await db.insert(runs).values({
-    day, harvestId: BigInt(harvestId), policyVersion: DESK_VERSION, state: "running", checks: [], evidence: [], startedAt: new Date(),
-  }).onConflictDoNothing({ target: runs.day }).returning({ day: runs.day });
-  return claimed.length === 1;
+  const attempt = {
+    harvestId: BigInt(harvestId), policyVersion: DESK_VERSION, state: "running" as const,
+    model: null, checks: [], draft: null, evidence: [], finishedAt: null,
+    // The attempt fence must round-trip through JavaScript Date without losing precision.
+    startedAt: sql`date_trunc('milliseconds', clock_timestamp())`,
+  };
+  const [claimed] = await db.insert(runs).values({ day, ...attempt }).onConflictDoUpdate({
+    target: runs.day, set: attempt,
+    setWhere: and(eq(runs.state, "running"), lt(runs.startedAt, deskLeaseCutoff)),
+  }).returning({ startedAt: runs.startedAt });
+  return claimed?.startedAt ?? null;
 }
 
 type DraftCompletion = { checks: DeskReview[]; model: string | null; evidence: DeskEvidence[] } & (
   { state: "written"; draft: DeskDraft } | { state: Exclude<DeskJobState, "running" | "written">; draft?: never }
 );
 
-export async function finishDeskDay(day: string, result: DraftCompletion) {
+export async function finishDeskDay(day: string, startedAt: Date, result: DraftCompletion): Promise<boolean> {
   const { db, runs } = await deskStore();
-  await db.update(runs).set({ ...result, draft: result.draft ?? null, finishedAt: new Date() }).where(and(eq(runs.day, day), eq(runs.state, "running")));
+  const [finished] = await db.update(runs).set({ ...result, draft: result.draft ?? null, finishedAt: sql`statement_timestamp()` })
+    .where(and(eq(runs.day, day), eq(runs.state, "running"), eq(runs.startedAt, startedAt)))
+    .returning({ day: runs.day });
+  return finished !== undefined;
 }
 
 export async function previousDeskIssues(day: string) {
@@ -49,10 +62,12 @@ export async function previousDeskIssues(day: string) {
 
 export async function latestDeskReceipt(): Promise<DeskJobReceipt | null> {
   const { db, runs } = await deskStore();
-  const [row] = await db.select({ day: runs.day, harvestId: runs.harvestId, state: runs.state, startedAt: runs.startedAt, checks: runs.checks }).from(runs).orderBy(desc(runs.day)).limit(1);
+  const [row] = await db.select({
+    day: runs.day, harvestId: runs.harvestId, state: runs.state, expired: lt(runs.startedAt, deskLeaseCutoff), checks: runs.checks,
+  }).from(runs).orderBy(desc(runs.day)).limit(1);
   if (!row) return null;
   const checks = z.array(DeskReviewSchema).max(2).safeParse(row.checks);
-  const state = row.state === "running" && Date.now() - row.startedAt.getTime() > 180_000 ? "failed" : row.state;
+  const state = row.state === "running" && row.expired ? "failed" : row.state;
   return { day: row.day, harvestId: String(row.harvestId), state, checks: checks.success ? checks.data.length : 0 };
 }
 

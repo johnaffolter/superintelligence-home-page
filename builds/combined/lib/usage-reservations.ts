@@ -57,11 +57,11 @@ export async function reserveUsage(opts: {
 export async function reserveBudget(cost: number, cap: number): Promise<boolean> {
   const { db, events } = await reservationDb();
   return db.transaction(async (tx) => {
-    await tx.select({ locked: expr`pg_advisory_xact_lock(hashtextextended(${`ai-budget:${resolveSchemaName()}`}, 0))` });
+    await tx.execute(expr`SELECT pg_advisory_xact_lock(hashtextextended(${`ai-budget:${resolveSchemaName()}`}, 0))`);
     const [row] = await tx.select({ used: expr<number>`coalesce(sum(${events.costUnits}), 0)::int` })
-      .from(events).where(and(eq(events.action, "ai_judge"), gt(events.createdAt, expr`now() - interval '1 day'`)));
+      .from(events).where(and(eq(events.action, "ai_judge"), gt(events.createdAt, expr`statement_timestamp() - interval '1 day'`)));
     if (row.used + cost > cap) return false;
-    await tx.insert(events).values({ actor: "system", action: "ai_judge", costUnits: cost });
+    await tx.insert(events).values({ actor: "system", action: "ai_judge", costUnits: cost, createdAt: expr`statement_timestamp()` });
     return true;
-  });
+  }, { isolationLevel: "read committed" });
 }

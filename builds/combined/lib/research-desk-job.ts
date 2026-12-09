@@ -16,7 +16,8 @@ export async function runResearchDesk(now = new Date()) {
   const day = now.toISOString().slice(0, 10);
   const [harvest] = await listHarvestRuns(1, { completedCron: true, since: new Date(`${day}T00:00:00Z`) });
   if (!harvest?.finishedAt || harvest.finishedAt > now || !harvest.sourcesOk) return { state: "no-completed-intake", day };
-  if (!(await claimDeskDay(day, harvest.id))) return { state: "already-recorded", day };
+  const startedAt = await claimDeskDay(day, harvest.id);
+  if (!startedAt) return { state: "already-recorded", day };
 
   let evidence: DeskEvidence[] = [];
   try {
@@ -35,11 +36,11 @@ export async function runResearchDesk(now = new Date()) {
       });
       return response.output;
     });
-    await finishDeskDay(day, { ...result, model: result.state === "skipped" ? null : DESK_MODEL, evidence });
-    return { state: result.state, day };
+    const finished = await finishDeskDay(day, startedAt, { ...result, model: result.state === "skipped" ? null : DESK_MODEL, evidence });
+    return { state: finished ? result.state : "already-recorded", day };
   } catch (error) {
-    await finishDeskDay(day, { state: "failed", checks: [], model: null, evidence });
+    const finished = await finishDeskDay(day, startedAt, { state: "failed", checks: [], model: null, evidence });
     console.error("Research desk workload failed", error instanceof Error ? error.name : "UnknownError");
-    return { state: "failed", day };
+    return { state: finished ? "failed" : "already-recorded", day };
   }
 }
