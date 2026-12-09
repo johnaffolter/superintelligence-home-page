@@ -5,6 +5,8 @@ import type { HarvestRun } from "./harvest-runs";
 import type { StoryView } from "./stories";
 import { cleanDisplaySummary } from "./text";
 
+import { deskStoryAnchor } from "./feed-return";
+
 export const DESK_VERSION = "research-desk-v1";
 export const DESK_STORY_LIMIT = 3;
 export const DESK_JOB_STATES = ["running", "written", "held", "skipped", "failed"] as const;
@@ -132,7 +134,9 @@ export function publicDeskSpec(input: DeskInput): Spec {
   });
   for (const story of selected) {
     const notes = evidence.get(story.id);
+    const anchor = deskStoryAnchor(story.id);
     put(`story-${story.id}`, "EvidenceCard", {
+      anchor,
       title: story.title,
       topic: isAlignment(story) ? "Alignment & Control" : story.rootTopics[0]?.label ?? "Advanced AI research",
       publishedDate: story.publishedAt.toISOString().slice(0, 10),
@@ -142,7 +146,7 @@ export function publicDeskSpec(input: DeskInput): Spec {
       markers: notes?.markers ?? [],
       missing: notes?.missing ?? [],
       assessment: story.aiScore === null || story.aiTier === null ? "No recorded assessment" : story.aiTrail.some((step) => step.tier === 3) ? "Human review recorded" : story.aiTier === 0 ? "Rules-based assessment" : "Model-assisted assessment",
-      indexHref: `${storyPath(story.id)}?returnTo=${encodeURIComponent("/pulse#live-desk")}#assessment`,
+      indexHref: `${storyPath(story.id)}?returnTo=${encodeURIComponent(`/pulse#${anchor}`)}#assessment`,
       sourceHref: safeSourceHref(story.url),
     });
   }
@@ -155,7 +159,7 @@ export function publicDeskSpec(input: DeskInput): Spec {
     harvestUnavailable: input.harvestUnavailable ?? false,
     jobUnavailable: input.jobUnavailable ?? false,
     harvest: harvest?.finishedAt ? {
-      id: harvest.id, trigger: harvest.trigger, at: date.format(harvest.finishedAt),
+      id: harvest.id, trigger: harvest.trigger, at: date.format(harvest.finishedAt), finishedAt: harvest.finishedAt.toISOString(),
       sourcesOk: harvest.sourcesOk, sourcesFailed: harvest.sourcesFailed, itemsSeen: harvest.itemsSeen,
       created: harvest.created, judged: harvest.judged, queued: harvest.queuedForReview,
     } : null,

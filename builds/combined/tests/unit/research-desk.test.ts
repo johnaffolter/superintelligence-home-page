@@ -52,7 +52,11 @@ test("public spec is catalog-valid and exports only safe links and job receipts"
   assert.equal(safeSourceHref("//example.com"), null);
   const href = new URL(String(spec.elements["story-42"].props.indexHref), "https://index.example");
   assert.equal(href.hash, "#assessment");
-  assert.equal(safeFeedReturn(href.searchParams.get("returnTo")), "/pulse#live-desk");
+  assert.equal(safeFeedReturn(href.searchParams.get("returnTo")), "/pulse#desk-story-42");
+  assert.equal(spec.elements["story-42"].props.anchor, "desk-story-42");
+  assert.equal(spec.elements["story-43"].props.anchor, "desk-story-43");
+  spec.elements["story-42"].props.indexHref = "/stories/42?returnTo=%2Fpulse%23desk-story-43#assessment";
+  assert.equal(researchDeskCatalog.validate(spec).success, false);
   assert.deepEqual(Object.keys(spec.elements.receipt.props.job as object), ["day", "message", "checks", "harvestId"]);
   assert.equal(Object.values(spec.elements).some((el) => el.on || el.props.draft), false);
 });
@@ -75,6 +79,18 @@ test("receipt lookup failures stay distinguishable from missing receipts in shar
   assert.equal(unavailable.elements.receipt.props.harvestUnavailable, true);
   assert.equal(unavailable.elements.receipt.props.job, null);
   assert.equal(unavailable.elements.receipt.props.harvest, null);
+});
+
+test("the latest intake and draft can reference different runs without sharing a timestamp", () => {
+  const startedAt = new Date("2026-12-08T13:00:00Z");
+  const finishedAt = new Date("2026-12-08T13:23:00Z");
+  const spec = publicDeskSpec({ ...base,
+    harvest: { id: "42", trigger: "cron", startedAt, finishedAt, sourcesOk: 5, sourcesFailed: 1, itemsSeen: 12, created: 4, judged: 2, queuedForReview: 1 },
+    job: { day: "2026-12-07", state: "held", checks: 2, harvestId: "39" },
+  });
+  assert.equal(researchDeskCatalog.validate(spec).success, true);
+  assert.equal((spec.elements.receipt.props.harvest as { finishedAt: string }).finishedAt, finishedAt.toISOString());
+  assert.deepEqual(spec.elements.receipt.props.job, { day: "2026-12-07", message: "Held by automatic checks.", checks: 2, harvestId: "39" });
 });
 
 test("the draft gate checks real excerpt attribution, full coverage, and distinct analysis", () => {

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { RelatedResearch } from "@/components/related-research";
 import { StoryActionsBar } from "@/components/story-actions-bar";
 import { StoryTimeline } from "@/components/story-timeline";
@@ -40,7 +39,9 @@ export default async function StoryProvenancePage({
   const returnLabel = feedReturn === DAILY_INTAKE_HREF ? "daily intake"
     : feedReturn === WEEKLY_DIGEST_HREF ? "weekly digest"
     : feedReturn === "/pulse#live-desk" ? "the Pulse research desk"
+    : feedReturn.startsWith("/pulse#desk-story-") ? "the Pulse story card"
     : feedReturn.startsWith("/pulse#") ? "the Pulse evidence card"
+    : feedReturn.startsWith("/stories/") ? "the previous story"
     : feedReturn.startsWith("/saved") ? "saved stories" : "research feed";
   const user = await getCurrentUser().catch(() => null);
   const story = await getStoryById(id, user?.id);
@@ -158,14 +159,12 @@ export default async function StoryProvenancePage({
         ) : null}
       </article>
 
+      <StoryTimeline story={story} />
+
       <section className="panel-card slot-mb-lg reading-section" aria-labelledby="related-research">
         <h2 id="related-research" tabIndex={-1} className="slot-subcard-title research-anchor">Related reading</h2>
-        <Suspense fallback={<p>Looking for related items in the index…</p>}>
-          <RelatedResearch story={story} returnTo={feedReturn} />
-        </Suspense>
+        <RelatedResearch story={story} returnTo={feedReturn} />
       </section>
-
-      <StoryTimeline story={story} />
 
       <section className="panel-card slot-mb-lg" aria-labelledby="decision-heading">
         <h2 id="decision-heading" tabIndex={-1} className="slot-subcard-title research-anchor">Score breakdown</h2>

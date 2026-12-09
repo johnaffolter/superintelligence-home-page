@@ -6,6 +6,7 @@
 .timeline time { color: var(--text-secondary); font-size: .875rem; font-variant-numeric: tabular-nums; flex-basis: 13.5rem; }
 .timeline a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; text-underline-offset: .2em; }
 .meta { color: var(--text-secondary); font-size: .875rem; }
+.match summary { min-height: 44px; align-content: center; cursor: pointer; }
 .receipt { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; }
 .receipt div { display: flex; flex-direction: column; }
 .verdicts { display: flex; flex-direction: column; gap: .5rem; margin-block: .75rem; padding-inline-start: 1.5rem; }

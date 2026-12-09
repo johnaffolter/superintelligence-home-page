@@ -96,3 +96,17 @@ export function getSourceReadingNote(url: string) {
   const keys = new Set(sourceKeys(url));
   return pulseFindings.find(({ source }) => sourceKeys(source.href).some((key) => keys.has(key))) ?? null;
 }
+
+export function getPulseCitation(url: string) {
+  const { survey, primary } = pulseIssue.oversight;
+  const note = getSourceReadingNote(url);
+  if (note === survey) return { relationship: "Cites", finding: primary };
+  if (note === primary) return { relationship: "Cited by", finding: survey };
+  return null;
+}
+
+export function publicationRelation(origin: Date, related: Date) {
+  const originDay = origin.toISOString().slice(0, 10);
+  const relatedDay = related.toISOString().slice(0, 10);
+  return relatedDay < originDay ? "Earlier" : relatedDay > originDay ? "Later" : "Same day";
+}

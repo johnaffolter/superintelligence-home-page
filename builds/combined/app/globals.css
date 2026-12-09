@@ -204,7 +204,7 @@
 .reading-topic-list li + li { margin-block-start: 0.45rem; }
 .reading-source-note { padding: 0.85rem 1rem; margin-block-end: 1rem; border: 1px solid var(--border); background: var(--surface-muted); }
 .reading-source-note p:first-child { margin-block-start: 0; }
-.reading-connections a { font-weight: 650; text-underline-offset: 0.2em; }
+.reading-connections a { display: block; min-height: 44px; align-content: center; font-weight: 650; text-underline-offset: 0.2em; }
 .reading-connections p { margin-block: 0.35rem 0; color: var(--text-secondary); }
 
 /*

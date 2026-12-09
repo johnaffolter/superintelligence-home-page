@@ -69,6 +69,21 @@ test("the supplied survey links to a dated primary paper without treating the su
   assert.match(pulse, /href="#desk-run-log"/);
 });
 
+test("related reading distinguishes directed citations and compares index dates by UTC day", async () => {
+  const { getPulseCitation, publicationRelation } = await import("../../lib/story-reading");
+  const forward = getPulseCitation("https://arxiv.org/abs/2412.16468");
+  const reverse = getPulseCitation("https://arxiv.org/abs/2312.09390");
+  assert.equal(forward?.relationship, "Cites");
+  assert.equal(forward?.finding.anchor, "weak-to-strong");
+  assert.equal(reverse?.relationship, "Cited by");
+  assert.equal(reverse?.finding.anchor, "superalignment-survey");
+  assert.equal(getPulseCitation("https://example.com/unrelated"), null);
+  const origin = new Date("2026-12-08T12:30:00Z");
+  assert.equal(publicationRelation(origin, new Date("2026-12-07T23:59:59Z")), "Earlier");
+  assert.equal(publicationRelation(origin, new Date("2026-12-08T00:01:00Z")), "Same day");
+  assert.equal(publicationRelation(origin, new Date("2026-12-08T23:59:59-03:00")), "Later");
+});
+
 test("the shared guide separates story scores from capabilities and links to a focusable heading", () => {
   assert.deepEqual(SCORE_GUIDE.map(({ label, scale }) => [label, scale]), [
     [STORY_SCORE_LABELS.significance, 100], [STORY_SCORE_LABELS.rigor, 100],

@@ -146,9 +146,8 @@ export default async function PulsePage() {
       <header className={styles.masthead}>
         <p className={styles.kicker}>The Research Index · Editorial</p>
         <h1>Superintelligence <em>Pulse</em></h1>
-        <p>What can advanced AI do today, and what evidence would show that it has surpassed human experts across many fields?</p>
         <nav aria-label="Pulse sections" className={styles.links}>
-          <a href="#live-desk" className="btn-primary">Live desk <span aria-hidden="true">↓</span></a>
+          <a href="#live-desk" className="btn-primary">Latest research <span aria-hidden="true">↓</span></a>
           <a href="#sample" className="research-text-link">Featured explainer <span aria-hidden="true">↓</span></a>
           <a href="#desk-run-log" className="research-text-link">Run log <span aria-hidden="true">↓</span></a>
         </nav>

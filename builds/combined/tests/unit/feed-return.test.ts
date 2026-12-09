@@ -1,12 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { safeFeedReturn } from "../../lib/feed-return.ts";
+import { relatedReturnPath, safeFeedReturn } from "../../lib/feed-return.ts";
+
+test("a related story can return to the original reading section with one safe entry point", () => {
+  const back = relatedReturnPath("42", "/pulse#desk-story-42");
+  assert.equal(back, "/stories/42?returnTo=%2Fpulse%23desk-story-42#related-research");
+  assert.equal(safeFeedReturn(back), back);
+  assert.equal(relatedReturnPath("43", back), "/stories/43#related-research");
+  for (const badEntry of ["https://example.com", "//example.com", back]) {
+    assert.equal(safeFeedReturn(`/stories/42?returnTo=${encodeURIComponent(badEntry)}#related-research`), "/stories/42#related-research");
+  }
+});
 
 test("preserves feed filters and saved stories while rejecting external paths", () => {
   assert.equal(safeFeedReturn("/?q=alignment&sort=rigor&page=2"), "/?q=alignment&sort=rigor&page=2");
   assert.equal(safeFeedReturn("/saved"), "/saved");
   assert.equal(safeFeedReturn("/saved?page=2"), "/saved?page=2");
-  for (const value of ["//example.com", "https://example.com", "/other", "/\\example.com", "/?" + "x".repeat(2_000), null]) {
+  assert.equal(safeFeedReturn("/pulse#desk-story-42"), "/pulse#desk-story-42");
+  assert.equal(safeFeedReturn("/stories/42#related-research"), "/stories/42#related-research");
+  for (const value of ["//example.com", "https://example.com", "/other", "/\\example.com", "/?" + "x".repeat(2_000), "/pulse#desk-story-42?next=foo", "/stories/42?other=/pulse#related-research", "/stories/42#assessment", "/stories/42#related-research\n", null]) {
     assert.equal(safeFeedReturn(value), "/");
   }
 });

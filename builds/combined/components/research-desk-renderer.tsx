@@ -22,7 +22,7 @@ const { registry } = defineRegistry(researchDeskCatalog, {
       )}</div>
     ),
     EvidenceCard: ({ props }) => (
-      <article className={styles.block}>
+      <article id={props.anchor} tabIndex={-1} className={styles.block}>
         <p className={styles.label}>{props.topic}</p>
         <h3>{props.title}</h3>
         <p className={styles.label}>Publication date in index: <time dateTime={props.publishedDate}>{props.publishedDate}</time>{props.indexedBy ? ` · Indexed by ${props.indexedBy}` : null}</p>
@@ -55,18 +55,18 @@ const { registry } = defineRegistry(researchDeskCatalog, {
         <dl className={styles.receipts}>
           <div>
             <dt>Scheduled intake</dt>
-            <dd>{harvest ? <>{harvest.at} UTC · Run {harvest.id}<br />{harvest.created} indexed · {harvest.judged} assessed · {harvest.queued} queued for review</> : harvestUnavailable ? "Intake log unavailable." : "No completed run recorded."}</dd>
+            <dd>{harvest ? <><time dateTime={harvest.finishedAt}>{harvest.at} UTC</time><br />{harvest.created} indexed · {harvest.judged} assessed · {harvest.queued} queued</> : harvestUnavailable ? "Intake log unavailable." : "No completed run recorded."}</dd>
           </div>
           <div>
             <dt>Editorial draft</dt>
-            <dd>{job ? <><time dateTime={job.day}>{job.day}</time> UTC · Intake run {job.harvestId}<br />{job.message}</> : jobUnavailable ? "Draft log unavailable." : "No draft run recorded."}</dd>
+            <dd>{job ? <>{job.message}<br /><time dateTime={job.day}>{job.day}</time> UTC</> : jobUnavailable ? "Draft log unavailable." : "No draft run recorded."}</dd>
           </div>
         </dl>
         {harvest || job ? (
           <details className={styles.details}>
             <summary>Run details</summary>
-            {harvest ? <p>{harvest.sourcesOk} feed checks succeeded · {harvest.sourcesFailed} failed · {harvest.itemsSeen} items seen. Run counts cover more than the reading selection above.</p> : null}
-            {job ? <p>{job.checks} automated check attempts recorded. No automatic publication.</p> : null}
+            {harvest ? <p><strong>Intake run {harvest.id}:</strong> {harvest.sourcesOk} feed checks succeeded · {harvest.sourcesFailed} failed · {harvest.itemsSeen} items seen.</p> : null}
+            {job ? <p><strong>Draft from intake run {job.harvestId}:</strong> {job.checks} automated check attempts. No automatic publication.</p> : null}
           </details>
         ) : null}
         <a className="research-text-link" href="/limits#runs-heading">Intake history <span aria-hidden="true">→</span></a>
