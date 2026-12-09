@@ -31,9 +31,10 @@ export function PageGuide() {
         <div className="page-guide-content">
           {guide ? (
             <section className="page-guide-current" aria-label="Help for this page">
-              <h3>On this page</h3>
+              <h3>From this page</h3>
               <div className="page-guide-actions">
                 <a href={guide.href} onClick={closeForNavigation}>{guide.action}</a>
+                {guide.related.map(({ href, label }) => <a key={href} href={href} onClick={closeForNavigation}>{label}</a>)}
                 {guide.demo ? <a href={`/reviewers#demo-${guide.demo}`} onClick={closeForNavigation}>Watch the demo</a> : null}
               </div>
             </section>

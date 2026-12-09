@@ -36,6 +36,21 @@ export type SourceCatalogEntry = {
   history: ArchiveStrategy;
 };
 
+const SOURCE_ROLE_LABELS = new Map<SourceCatalogEntry["roleLabel"], string>([
+  ["primary", "Primary material"], ["secondary", "Secondary coverage"],
+]);
+const SOURCE_REVIEW_LABELS = new Map<SourceCatalogEntry["reviewLabel"], string>([
+  ["preprint", "Preprints"], ["lab-research", "Research publications"],
+  ["safety-eval", "Safety evaluations"], ["forecasting-eval", "Forecasting and evaluations"],
+  ["forum-peer", "Community discussion"], ["curated-synthesis", "Curated summaries"], ["press-search", "Press search"],
+]);
+
+export function sourceProvenanceLabels(source: { roleLabel: string; reviewLabel: string }) {
+  const role = SOURCE_ROLE_LABELS.get(source.roleLabel as SourceCatalogEntry["roleLabel"]) ?? source.roleLabel;
+  const format = SOURCE_REVIEW_LABELS.get(source.reviewLabel as SourceCatalogEntry["reviewLabel"]) ?? source.reviewLabel;
+  return [role, format].filter(Boolean);
+}
+
 export const ADDITIONAL_PUBLISHER_FEEDS: SourceCatalogEntry[] = [
   {
     id: "uk-ai-security-institute",

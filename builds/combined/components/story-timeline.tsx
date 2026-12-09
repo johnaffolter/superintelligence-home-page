@@ -1,4 +1,5 @@
 import { storyTimeline } from "@/lib/story-reading";
+import { sourceProvenanceLabels } from "@/lib/sources-data";
 import type { StoryDetailView } from "@/lib/stories";
 import styles from "./story-trace.module.css";
 
@@ -31,7 +32,7 @@ export function StoryTimeline({ story }: { story: StoryDetailView }) {
                 <div className={styles.receipt}>
                   <div>
                     {href ? <a href={href} target="_blank" rel="noopener noreferrer">{label} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span></a> : <strong>{label}</strong>}
-                    <span className={styles.meta}>{source.roleLabel} · {source.reviewLabel}</span>
+                    <span className={styles.meta}>{sourceProvenanceLabels(source).join(" · ")}</span>
                   </div>
                   <time className={styles.meta} dateTime={source.firstSeenAt.toISOString()}>{dateTime.format(source.firstSeenAt)} UTC</time>
                 </div>

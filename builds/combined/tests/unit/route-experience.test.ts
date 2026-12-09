@@ -4,6 +4,8 @@ import { test } from "node:test";
 import { join } from "node:path";
 import { DIRECTORY_ROUTES, localizeRouteHref, primaryRouteForPath, ROUTES, RouteExperienceSchema, routeForPath } from "../../lib/route-experience";
 import { resolveReadingExplanation } from "../../lib/reading-explanation";
+import { getPageGuide } from "../../lib/page-guides";
+import { sourceProvenanceLabels } from "../../lib/sources-data";
 
 function pagePaths(dir = "app", path = ""): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -39,6 +41,19 @@ test("section navigation distinguishes nested pages from exact routes", () => {
   assert.equal(localizeRouteHref("analysis", ROUTES.analysis.primary.href), ROUTES.analysis.primary.href);
   assert.ok(DIRECTORY_ROUTES.some(([id]) => id === "presentation"));
   assert.ok(DIRECTORY_ROUTES.every(([, route]) => route.group !== "account"));
+});
+
+test("Explore uses the same contextual actions as the route registry", () => {
+  assert.equal(getPageGuide("/sources")?.href, "#source-directory");
+  assert.deepEqual(getPageGuide("/sources")?.related, ROUTES.sources.related);
+  assert.equal(getPageGuide("/stories/340")?.related[0].href, "/analysis#score-guide");
+  assert.equal(getPageGuide("/publish")?.related[0].href, "#newsletter");
+});
+
+test("feed provenance names publication types without implying claim verification", () => {
+  assert.deepEqual(sourceProvenanceLabels({ roleLabel: "primary", reviewLabel: "forum-peer" }), ["Primary material", "Community discussion"]);
+  assert.deepEqual(sourceProvenanceLabels({ roleLabel: "secondary", reviewLabel: "curated-synthesis" }), ["Secondary coverage", "Curated summaries"]);
+  assert.deepEqual(sourceProvenanceLabels({ roleLabel: "", reviewLabel: "Legacy publication label" }), ["Legacy publication label"]);
 });
 
 test("reading explanations prefer usable rules, then attested model or recorded notes, then absence", () => {

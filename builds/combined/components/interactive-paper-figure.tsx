@@ -1,12 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  analyzeStory,
-  computeBestStoryScore,
-  deterministicScoreFromSignals,
-} from "@/lib/analysis";
-import { tagText } from "@/lib/ontology";
+import { evaluatePaperInspection } from "@/lib/paper-inspection";
 import { SOURCE_KINDS, type SourceKind } from "@/lib/schemas";
 import { STORY_SCORE_LABELS } from "@/lib/score-reading";
 
@@ -221,29 +216,10 @@ export function InteractivePaperFigure({
   }
 
   const evaluation = useMemo(() => {
-    const tag = tagText(title, summary);
-    const analysis = analyzeStory({
-      title,
-      summary,
-      url,
-      topics: tag.topics,
-      sourceKinds: [kind],
-      sourceCount: sources,
-    });
-    const calibrated10 = deterministicScoreFromSignals({
-      significanceScore: analysis.significanceScore,
-      rigorScore: analysis.rigorScore,
-      hypeScore: analysis.hypeScore,
-      inScope: tag.inScope,
-      promptInjection: analysis.paperRigor.promptInjection.fired,
-    });
-    const best100 = computeBestStoryScore({
-      aiScore: calibrated10,
-      significanceScore: analysis.significanceScore,
-      rigorScore: analysis.rigorScore,
-      hypeScore: analysis.hypeScore,
-      sourceCount: sources,
-    });
+    const { tagged: tag, analysis, rules, composite } = evaluatePaperInspection({ title, summary, url, sourceKind: kind, sourceCount: sources });
+    const calibrated10 = rules.baseline.score;
+    const best100 = composite.score;
+    const scopeLabel = rules.baseline.verdict === "reject" ? "Rejected by a rule" : tag.inScope ? "In scope" : "Out of scope";
 
     const ontologyTerms: { term: string; topicLabel: string }[] = [];
     for (const t of tag.topics) {
@@ -264,12 +240,13 @@ export function InteractivePaperFigure({
       analysis,
       calibrated10,
       best100,
+      scopeLabel,
       titleSpans: collectHighlights(title, highlightOpts),
       summarySpans: collectHighlights(summary, highlightOpts),
     };
   }, [title, summary, url, kind, sources]);
 
-  const { tag, analysis, calibrated10, best100, titleSpans, summarySpans } = evaluation;
+  const { tag, analysis, calibrated10, best100, scopeLabel, titleSpans, summarySpans } = evaluation;
 
   return (
     <div className="paper-figure-shell">
@@ -277,10 +254,10 @@ export function InteractivePaperFigure({
       <div className="paper-figure-topbar">
         <div>
           <span className="mono-kicker brass-dot">
-            INTERACTIVE FEATURE ATTRIBUTION · DETERMINISTIC ENGINE (ZERO LLM LATENCY)
+            RULES PREVIEW · NO MODEL RUN
           </span>
           <p className="paper-figure-sub">
-            Hover or click highlighted spans in the manuscript—or trigger a counterfactual perturbation below—to watch scope disambiguation, clause negation, and heuristic scores respond in real time. Matches are not semantic verification.
+            Edit the text or try one of the sample changes. The rules highlight the words they matched and update the score. A match is not verification.
           </p>
         </div>
 
@@ -290,10 +267,11 @@ export function InteractivePaperFigure({
               type="button"
               className="btn-secondary btn-small"
               onClick={() => setShowEditor((v) => !v)}
+              aria-expanded={showEditor}
             >
-              {showEditor ? "Close raw text editor" : "Edit title & abstract live"}
+              {showEditor ? "Close text editor" : "Edit title and text"}
             </button>
-            {(title !== initialTitle || summary !== initialSummary || kind !== initialKind || sources !== initialSources) && (
+            {(title !== initialTitle || summary !== initialSummary || url !== initialUrl || kind !== initialKind || sources !== initialSources) && (
               <button
                 type="button"
                 className="btn-secondary btn-small"
@@ -313,10 +291,12 @@ export function InteractivePaperFigure({
         )}
       </div>
 
+      {editable ? <p className="inspector-result" role="status"><strong>{scopeLabel}.</strong> Rules estimate {calibrated10.toFixed(1)}/10 · Composite preview {best100}/100</p> : null}
+
       {/* 1-Click Counterfactual Perturbation Chips */}
       {editable && (
-        <div className="perturbation-bar" role="group" aria-label="Counterfactual text perturbations">
-          <span className="mono-kicker">Perturbations:</span>
+        <div className="perturbation-bar" role="group" aria-label="Sample changes">
+          <span className="mono-kicker">Try a sample change:</span>
           {PERTURBATION_EXPERIMENTS.map((exp) => (
             <button
               key={exp.id}
@@ -393,10 +373,10 @@ export function InteractivePaperFigure({
           <div className="editor-permalink-row">
             <input type="hidden" name="url" value={url} />
             <span className="field-hint">
-              Scores &amp; highlights update instantaneously above; submit to lock into shareable URL query parameters.
+              Scores update as you type. Apply edits to include this text in the shareable link and JSON.
             </span>
             <button type="submit" className="btn-primary btn-small">
-              Sync to Permalink URL
+              Apply edits to link
             </button>
           </div>
         </form>

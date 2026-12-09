@@ -1,4 +1,4 @@
-import { localizeRouteHref, ROUTES, routeForPath } from "./route-experience";
+import { localizeRouteHref, ROUTES, routeForPath, type RouteAction } from "./route-experience";
 
 type Guide = { title: string; description: string; href: string; action: string; demo?: "publishing" | "reviewing" };
 
@@ -20,7 +20,7 @@ const FIRST_VISIT_GOALS = new Set<PersonaGuide["id"]>(["brief", "evidence", "cov
 export const FIRST_VISIT_GUIDES = PERSONA_GUIDES.filter(({ id }) => FIRST_VISIT_GOALS.has(id));
 export const MORE_RESEARCH_GUIDES = PERSONA_GUIDES.filter(({ id }) => !FIRST_VISIT_GOALS.has(id));
 
-export function getPageGuide(pathname: string): Guide | undefined {
+export function getPageGuide(pathname: string): (Guide & { related: RouteAction[] }) | undefined {
   const id = routeForPath(pathname);
   if (!id) return;
   const route = ROUTES[id];
@@ -29,6 +29,7 @@ export function getPageGuide(pathname: string): Guide | undefined {
     description: route.description,
     href: localizeRouteHref(id, route.primary.href),
     action: route.primary.label,
+    related: ("related" in route ? route.related : []).map(({ href, label }) => ({ href: localizeRouteHref(id, href), label })),
     demo: "demo" in route ? route.demo : undefined,
   };
 }

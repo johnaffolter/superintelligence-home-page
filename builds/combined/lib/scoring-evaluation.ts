@@ -1,24 +1,8 @@
-import { analyzeStory, BEST_SCORE_POLICY, getBestStoryScoreBreakdown } from "./analysis";
-import { evaluateAssessmentRules } from "./assessment-rubric";
+import { BEST_SCORE_POLICY, getBestStoryScoreBreakdown } from "./analysis";
 import { WORKED_EVALUATION_EXAMPLES } from "./canon-stories";
-import { tagText } from "./ontology";
-import type { SourceKind } from "./schemas";
+import { evaluatePaperInspection } from "./paper-inspection";
 
-export function evaluatePaperInspection(input: { title: string; summary: string; url: string; sourceKind: SourceKind; sourceCount: number }) {
-  const tagged = tagText(input.title, input.summary);
-  const analysis = analyzeStory({ ...input, topics: tagged.topics, sourceKinds: [input.sourceKind] });
-  const rules = evaluateAssessmentRules({
-    ...input, inScope: tagged.inScope, scopeReason: tagged.scopeReason,
-    topicIds: tagged.rootTopics.map(({ id }) => id),
-    significanceScore: analysis.significanceScore, rigorScore: analysis.rigorScore,
-    hypeScore: analysis.hypeScore, promptInjection: analysis.paperRigor.promptInjection.fired,
-  });
-  const composite = getBestStoryScoreBreakdown({
-    aiScore: rules.baseline.score, significanceScore: analysis.significanceScore,
-    rigorScore: analysis.rigorScore, hypeScore: analysis.hypeScore,
-  });
-  return { tagged, analysis, rules, composite };
-}
+export { evaluatePaperInspection };
 
 export const FEED_SCORE_EXAMPLES = [
   { id: "extracting-concepts-gpt4", label: "A method with a comparison", explanation: "The example names a technique for interpreting a model and compares it with a baseline. Those are topic and evidence signals, not a check of the result." },

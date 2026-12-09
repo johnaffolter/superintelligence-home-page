@@ -211,8 +211,12 @@ describe("JIT single-flight cache & Zod-validated StoryAuditPayload", () => {
     const payload = buildStoryAuditPayload(mockStory);
     const verified = StoryAuditPayloadSchema.parse(payload);
     assert.equal(verified.storyId, "101");
-    assert.ok(verified.levels.intuitive.includes("Landmark tier"));
-    assert.ok(verified.levels.technical.includes("GPQA Diamond"));
+    assert.match(verified.levels.intuitive, /marked it in scope.*Listed via arXiv/);
+    assert.match(verified.levels.technical, /evidence markers in the indexed text.*not verification.*GPQA Diamond/);
+    const repeatedListing = buildStoryAuditPayload({ ...mockStory, inScope: false, sources: [mockStory.sources[0], { ...mockStory.sources[0], sourceId: "another-feed" }] });
+    assert.match(repeatedListing.levels.intuitive, /marked it out of scope.*2 indexed feeds.*do not establish independent corroboration/);
+    const unavailable = buildStoryAuditPayload({ ...mockStory, sources: [] });
+    assert.match(unavailable.levels.intuitive, /No indexing feed is recorded/);
     assert.ok(verified.levels.institutional.includes(rigor.credibilityBand.toUpperCase()));
     assert.ok(verified.presentMarkers.length >= 1);
   });

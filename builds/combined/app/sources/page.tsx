@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { RouteHero } from "@/components/route-hero";
 import { getSourcesDirectory } from "@/lib/stories";
+import { sourceProvenanceLabels } from "@/lib/sources-data";
 
 export const metadata: Metadata = {
   title: "Public Sources & Provenance",
@@ -33,13 +34,16 @@ export default async function SourcesPage() {
     <>
       <RouteHero route="sources" status={`${sources.length} configured feeds · ${healthyCount} with a successful check and no recorded error`} />
 
+      <section aria-labelledby="source-directory">
+        <h2 id="source-directory" tabIndex={-1} className="section-heading research-anchor">Feed directory</h2>
+        <p className="section-lede">A successful check means the feed responded. Its labels describe the material it carries, not whether an individual claim was reviewed.</p>
       {kinds.map((kind) => {
         const group = sources.filter((s) => s.kind === kind);
         return (
           <section key={kind} aria-labelledby={`kind-${kind}`}>
-            <h2 id={`kind-${kind}`} className="section-heading">
+            <h3 id={`kind-${kind}`} className="section-heading">
               {KIND_HEADINGS[kind] ?? kind} ({group.length})
-            </h2>
+            </h3>
             <ul className="stack-list">
               {group.map((s) => (
                 <li key={s.id} id={`source-${s.id}`} tabIndex={-1} className="stack-row">
@@ -49,7 +53,7 @@ export default async function SourcesPage() {
                         {s.name} ↗
                       </a>
                       <span className="source-role-meta">
-                        [{s.roleLabel} · {s.reviewLabel} · {s.independence}]
+                        {sourceProvenanceLabels(s).join(" · ")}{s.independence === "frontier-vendor" ? " · AI vendor" : ""}
                       </span>
                     </div>
                     <span className={s.lastError || !s.lastOkAt ? "source-status-warn" : "source-status-ok"}>
@@ -69,6 +73,7 @@ export default async function SourcesPage() {
           </section>
         );
       })}
+      </section>
     </>
   );
 }

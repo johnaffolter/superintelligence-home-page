@@ -26,8 +26,8 @@ export default async function PublishPage() {
         )}
       </section>
       <section id="newsletter" tabIndex={-1} className="panel-card daily-edition publish-section research-anchor" aria-labelledby="newsletter-heading">
-        <h2 className="section-heading" id="newsletter-heading">Send a weekly newsletter</h2>
-        <p className="section-lede">{digest.dateRange} · {digest.stories.length} {digest.stories.length === 1 ? "story" : "stories"} from the rolling digest.</p>
+        <h2 className="section-heading" id="newsletter-heading">Draft a weekly newsletter</h2>
+        <p className="section-lede">{digest.dateRange} · {digest.stories.length} {digest.stories.length === 1 ? "story" : "stories"} from the rolling digest. Copy or download the draft to send it from your own editor.</p>
         <WeeklyDigestDraft digest={digest} />
       </section>
       <section id="syndication" tabIndex={-1} className="panel-card publish-section research-anchor" aria-labelledby="syndication-heading">

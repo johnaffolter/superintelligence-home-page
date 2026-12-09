@@ -19,8 +19,62 @@ export async function ResearchReadingGuide({ example, showExample }: { example: 
     <a href={`${storyPath(live.record.id)}#assessment`}>Read the matching index record: {live.record.title}</a>
   ) : null;
 
+  const examples = (
+    <section className="panel-card reading-section slot-mb-lg" aria-labelledby="example-picker-heading">
+      <h2 id="example-picker-heading" tabIndex={-1} className="slot-subcard-title research-anchor">Worked examples with scores</h2>
+      <p>Compare how the same rules handle different text. These are fixed samples, not source abstracts or live ratings.</p>
+      {evaluation ? (
+        <>
+          <h3 id="examples-heading" tabIndex={-1} className="research-anchor">{example.title}</h3>
+          <nav className="guide-nav example-nav" aria-label="Compare worked examples">
+            {FEED_SCORE_EXAMPLES.map((item) => (
+              <a key={item.id} href={`${serializeAnalysisLabQuery({ tab: "worked-examples", example: item.id })}#examples-heading`} aria-current={item.id === example.id ? "page" : undefined}>{item.label}</a>
+            ))}
+          </nav>
+          <p><strong>{evaluation.rules.baseline.verdict === "reject" ? "Rejected by a rule" : evaluation.tagged.inScope ? "In scope" : "Out of scope"}.</strong>{" "}{exampleNote ?? (evaluation.rules.baseline.verdict === "reject" ? evaluation.rules.cascade.explanation : evaluation.tagged.scopeReason.replace(/^(?:In|Out of) scope:\s*/i, ""))}</p>
+          <dl className="story-score-grid">
+            <div><dt>{STORY_SCORE_LABELS.preview}</dt><dd>{evaluation.rules.baseline.score.toFixed(1)}/10</dd></div>
+            <div><dt>Composite preview</dt><dd>{evaluation.composite.score}/100</dd></div>
+            <div><dt>{STORY_SCORE_LABELS.significance}</dt><dd>{evaluation.analysis.significanceScore}/100</dd></div>
+            <div><dt>{STORY_SCORE_LABELS.rigor}</dt><dd>{evaluation.analysis.rigorScore}/100</dd></div>
+          </dl>
+          <p>{evaluation.rules.baseline.meetsScoreThreshold ? "The rules estimate reaches the shortlist threshold." : "The rules estimate does not qualify for the shortlist."} No model or human review ran for this example.</p>
+          <details className="advanced-filters-disclosure">
+            <summary><span>Read the sample input</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
+            <p><strong>Text scored:</strong> {example.summary}</p>
+            <p><strong>Source inputs:</strong> {example.sourceKind.replaceAll("-", " ")} · {example.sourceCount} {example.sourceCount === 1 ? "feed entry" : "feed entries"} in this sample.</p>
+          </details>
+          <details className="advanced-filters-disclosure">
+            <summary><span>Show points and matched signals</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
+            <CompositePoints score={evaluation.composite} />
+            <p><strong>Matched topics:</strong> {evaluation.tagged.rootTopics.map(({ label }) => label).join(", ") || "None"}.</p>
+            <p><strong>Evidence markers:</strong> {[...new Set(evaluation.analysis.paperRigor.presentMarkers.map(({ label }) => label))].join(", ") || "None"}.</p>
+          </details>
+          <nav className="story-reading-links" aria-label="Apply or verify this example">
+            <a href={serializeAnalysisLabQuery({ tab: "live-inspector", example: example.id })}>Edit this sample in the paper inspector</a>
+            <a href="#score-guide">Look up the scores</a>
+          </nav>
+          <p>{recordLink ?? (live.status === "unavailable" ? "The live index could not be checked." : "No matching live index record was found for this example.")}</p>
+          <details className="advanced-filters-disclosure">
+            <summary><span>Choose from all fixed examples</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
+            <ul className="stack-list">
+              {WORKED_EVALUATION_EXAMPLES.map((item) => (
+                <li className="stack-row" key={item.id}>
+                  <a href={`${serializeAnalysisLabQuery({ tab: "worked-examples", example: item.id })}#examples-heading`} aria-current={item.id === example.id ? "true" : undefined}>{item.title}</a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </>
+      ) : (
+        <div className="story-reading-links"><a href="/analysis?tab=worked-examples#examples-heading">Read a fixed example</a></div>
+      )}
+    </section>
+  );
+
   return (
     <>
+      {showExample ? examples : null}
       <section className="panel-card reading-section slot-mb-lg" aria-labelledby="reading-case">
         <h2 id="reading-case" className="slot-subcard-title">{context.title}</h2>
         <p>{context.explanation}</p>
@@ -58,48 +112,7 @@ export async function ResearchReadingGuide({ example, showExample }: { example: 
         </nav>
       </section>
 
-      <section className="panel-card reading-section slot-mb-lg" aria-labelledby="example-picker-heading">
-        <h2 id="example-picker-heading" tabIndex={-1} className="slot-subcard-title research-anchor">Worked examples with scores</h2>
-        <p>“Alignment” can refer to AI behavior or to lining up features in an image. These cases run the rules on fixed sample text. They are not source abstracts or live ratings, even if a title matches a live record.</p>
-        {evaluation ? (
-          <>
-            <h3 id="examples-heading" tabIndex={-1} className="research-anchor">{example.title}</h3>
-            {exampleNote ? <p>{exampleNote}</p> : null}
-            <p><strong>{evaluation.rules.baseline.verdict === "reject" ? "Rejected by a rule" : evaluation.tagged.inScope ? "In scope" : "Out of scope"}.</strong>{evaluation.rules.baseline.verdict === "reject" ? ` ${evaluation.rules.cascade.explanation}` : exampleNote ? "" : ` ${evaluation.tagged.scopeReason.replace(/^(?:In|Out of) scope:\s*/i, "")}`}</p>
-            <dl className="story-score-grid">
-              <div><dt>{STORY_SCORE_LABELS.preview}</dt><dd>{evaluation.rules.baseline.score.toFixed(1)}/10</dd></div>
-              <div><dt>Composite preview</dt><dd>{evaluation.composite.score}/100</dd></div>
-              <div><dt>{STORY_SCORE_LABELS.significance}</dt><dd>{evaluation.analysis.significanceScore}/100</dd></div>
-              <div><dt>{STORY_SCORE_LABELS.rigor}</dt><dd>{evaluation.analysis.rigorScore}/100</dd></div>
-            </dl>
-            <p>{evaluation.rules.baseline.meetsScoreThreshold ? "The rules estimate reaches the shortlist threshold." : "The rules estimate does not qualify for the shortlist."} No model or human review ran for this example.</p>
-            <details className="advanced-filters-disclosure">
-              <summary>Show points and matched signals</summary>
-              <CompositePoints score={evaluation.composite} />
-              <p><strong>Matched topics:</strong> {evaluation.tagged.rootTopics.map(({ label }) => label).join(", ") || "None"}.</p>
-              <p><strong>Evidence markers:</strong> {[...new Set(evaluation.analysis.paperRigor.presentMarkers.map(({ label }) => label))].join(", ") || "None"}.</p>
-            </details>
-            <p>{recordLink ?? (live.status === "unavailable" ? "The live index could not be checked." : "No matching live index record was found for this example.")}</p>
-            <nav className="story-reading-links" aria-label="Compare two scoring examples">
-              {FEED_SCORE_EXAMPLES.filter((item) => item.id !== example.id).map((item) => (
-                <a key={item.id} href={`${serializeAnalysisLabQuery({ tab: "worked-examples", example: item.id })}#examples-heading`}>{item.label}</a>
-              ))}
-            </nav>
-            <details className="advanced-filters-disclosure">
-              <summary>Choose from all fixed examples</summary>
-              <ul className="stack-list">
-                {WORKED_EVALUATION_EXAMPLES.map((item) => (
-                  <li className="stack-row" key={item.id}>
-                    <a href={`${serializeAnalysisLabQuery({ tab: "worked-examples", example: item.id })}#examples-heading`} aria-current={item.id === example.id ? "true" : undefined}>{item.title}</a>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          </>
-        ) : (
-          <div className="story-reading-links"><a href="/analysis?tab=worked-examples#examples-heading">Read a fixed example</a></div>
-        )}
-      </section>
+      {!showExample ? examples : null}
     </>
   );
 }

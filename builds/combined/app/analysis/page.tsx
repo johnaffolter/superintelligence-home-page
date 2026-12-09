@@ -48,7 +48,7 @@ function AnalysisNavigation({ active, query, href }: { active: AnalysisTab | "gu
       ))}
     </nav>
     {active !== "guide" ? <div className="guide-utilities" role="group" aria-label="Analysis sharing and reset">
-      <CopyLinkButton relativeHref={href} />
+      <CopyLinkButton relativeHref={active === "worked-examples" ? `${href}#examples-heading` : href} />
       <a href={`/api/analyze${href.slice("/analysis".length)}`} className="btn-secondary btn-small">JSON Twin</a>
       <Link href="/analysis" className="btn-ghost btn-small">Reset</Link>
     </div> : null}
@@ -446,9 +446,11 @@ export default async function AnalysisLabPage({
 
       {q.tab === "live-inspector" && (
         <section aria-labelledby="inspector-heading">
-          <h2 id="inspector-heading" className="sr-only">
-            Interactive Paper Rigor &amp; Feature Attribution Figure
-          </h2>
+          <div className="guide-section-intro">
+            <h2 id="inspector-heading" className="section-heading">Change the input, then compare the rules output</h2>
+            <p className="section-lede">This is a practice tool. Editing the text does not change any indexed story or recorded assessment.</p>
+            {raw.example !== undefined && !q.title ? <Link href={`${serializeAnalysisLabQuery({ tab: "worked-examples", example: selectedExample.id })}#examples-heading`}>Return to the fixed example</Link> : null}
+          </div>
           <InteractivePaperFigure
             initialTitle={inspectorInput.title}
             initialSummary={inspectorInput.summary}
