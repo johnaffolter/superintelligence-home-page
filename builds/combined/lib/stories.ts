@@ -382,6 +382,8 @@ function dailyRankedStories(sql: QuerySql) {
   `;
 }
 
+export const HIGH_SIGNAL_POLICY = { minimumAssessment: 8.2, minimumSignificance: 50, hypeExclusiveMaximum: 45 } as const;
+
 export async function listStories(query: FeedQuery, userId?: string, now = new Date()) {
   return withPublicFeedRead((tx) => queryStories(query, userId ?? null, tx, now));
 }
@@ -402,9 +404,9 @@ async function queryStories(query: FeedQuery, userId: string | null, sql: QueryS
           WHERE ranked.rk <= ${dailyCap()}
         )`
       : query.curation === "high-signal"
-        ? sql`AND s.ai_score >= 8.2
-              AND GREATEST(0, s.significance_score - COALESCE((SELECT sum((f->>'points')::numeric) FROM jsonb_array_elements(s.why_breakdown) f WHERE f->>'factor' = 'Cross-source coverage'), 0)) >= 50
-              AND s.hype_score < 45`
+        ? sql`AND s.ai_score >= ${HIGH_SIGNAL_POLICY.minimumAssessment}
+              AND GREATEST(0, s.significance_score - COALESCE((SELECT sum((f->>'points')::numeric) FROM jsonb_array_elements(s.why_breakdown) f WHERE f->>'factor' = 'Cross-source coverage'), 0)) >= ${HIGH_SIGNAL_POLICY.minimumSignificance}
+              AND s.hype_score < ${HIGH_SIGNAL_POLICY.hypeExclusiveMaximum}`
         : sql``;
 
   const topicClause = topicId

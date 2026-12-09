@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RouteHero } from "@/components/route-hero";
-import { formatRecordedAssessment, STORY_SCORE_LABELS } from "@/lib/score-reading";
+import { formatRecordedAssessment, SCORE_GUIDE_HREF, STORY_SCORE_LABELS } from "@/lib/score-reading";
 import { AUDIT_STATUS_LABEL, getReviewLedger, type AuditStatus } from "@/lib/stories";
 
 export const metadata: Metadata = {
@@ -32,12 +32,12 @@ export default async function ReviewPage({
       <RouteHero route="method" />
 
       <details className="advanced-filters-disclosure">
-        <summary>Selection rules and index totals</summary>
+        <summary id="selection-rules" className="research-anchor">Selection rules and index totals</summary>
       <section className="panel-card slot-mb-lg" aria-labelledby="method-intro">
         <h2 id="method-intro" className="slot-subcard-title">From feed to research index</h2>
         <p>We collect entries from configured public feeds and group duplicates into one story using arXiv IDs, DOIs, normalized URLs, and titles. We match the title and summary to research topics and record a rules-based or model-assisted assessment.</p>
         <p>The full index keeps in-scope stories unless the recorded verdict is irrelevant or rejected. A story can appear there without an assessment. <Link href="/?curation=daily-top#results">Daily top</Link> is a separate view: it keeps up to {ledger.rule.cap} per Central Time publication day, with a recorded score of {ledger.rule.minimumScore.toFixed(1)}/10 or higher. It sorts by assessment, then heuristic significance, rigor, and recency.</p>
-        <p>The <Link href="/brief#daily-heading">Brief</Link> and its publishing drafts use the same newest-first seven-day intake, not the Daily top ranking. None of these signals fact-check claims or prove independent corroboration.</p>
+        <p>The <Link href="/brief#daily-heading">Brief</Link> and its publishing drafts do not use the Daily top ranking. The daily edition starts with the freshest publication day and the seven-day digest favors distinct topics. None of these signals fact-check claims or prove independent corroboration.</p>
       </section>
 
       <h2 className="section-heading">Live database · Full corpus</h2>
@@ -115,6 +115,7 @@ export default async function ReviewPage({
       </form>
 
       <p className="section-lede">Showing {ledger.stories.length} of {ledger.matching} matching records in historical significance order. This audit can include excluded records and does not use the feed’s Best composite ranking.</p>
+      <p>An audit status describes a selection outcome, not whether a claim was true. Open a record’s verdict trail to see whether rules, a model, or human review contributed. <Link href={SCORE_GUIDE_HREF}>Compare ranking points and assessment ratings</Link>.</p>
       {ledger.stories.length === 0 ? (
         <p className="empty-state">No stored stories match those filters.</p>
       ) : (

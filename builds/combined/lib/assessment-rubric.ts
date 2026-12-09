@@ -9,6 +9,12 @@ export const TIER1_DEFAULT_MODEL = "google/gemini-2.5-flash-lite";
 export const TIER2_DEFAULT_MODEL = "openai/gpt-oss-120b";
 export const FREE_TIER_MODEL = "nvidia/nemotron-3.5-lightning-free";
 export const MODEL_LIMITS = { maxOutputTokens: 1024, maxRetries: 0, timeoutMs: 12_000 } as const;
+export const ASSESSMENT_GATES = {
+  rulesOnly: { minimumTopics: 2, minimumSignificance: 48, minimumRigor: 35, hypeExclusiveMaximum: 35 },
+  minimumReportedConfidence: { tier1: 0.75, tier2: 0.8 },
+  maxScoreDistanceFromBaseline: 1.5,
+  unresolvedScoreCeiling: JUDGE_MIN_SCORE - 0.1,
+} as const;
 
 export const ALIGNMENT_LAYERS = [
   { id: "scope", label: "Scope & integrity", strategy: "Hard rules", description: "Reject invalid input and score overrides. Filter off-topic text before calling a model." },
@@ -50,7 +56,8 @@ export function evaluateAssessmentRules(input: RuleInput) {
   const structural = isStructurallyInvalid(input);
   const score = structural ? 1 : deterministicScoreFromSignals(input);
   const verdict: AssessmentTrailStep["verdict"] = structural || promptInjection ? "reject" : !inScope || score < 6.5 ? "irrelevant" : "relevant";
-  const settle = verdict === "reject" || !inScope || (topicIds.length >= 2 && significanceScore >= 48 && rigorScore >= 35 && hypeScore < 35);
+  const ruleOnly = ASSESSMENT_GATES.rulesOnly;
+  const settle = verdict === "reject" || !inScope || (topicIds.length >= ruleOnly.minimumTopics && significanceScore >= ruleOnly.minimumSignificance && rigorScore >= ruleOnly.minimumRigor && hypeScore < ruleOnly.hypeExclusiveMaximum);
   const route = settle ? "rules" : "model-review";
   const explanation = structural ? "Title or link failed the structural check."
     : promptInjection ? "Text tried to override its own score."
@@ -60,14 +67,14 @@ export function evaluateAssessmentRules(input: RuleInput) {
   return {
     version: RUBRIC_VERSION,
     baseline: { score, verdict, meetsScoreThreshold: verdict === "relevant" && score >= JUDGE_MIN_SCORE },
-    cascade: { route, explanation, unresolvedScoreCeiling: JUDGE_MIN_SCORE - 0.1 },
+    cascade: { route, explanation, unresolvedScoreCeiling: ASSESSMENT_GATES.unresolvedScoreCeiling },
     layers: ALIGNMENT_LAYERS,
     modelPolicy: {
       defaultModels: [TIER1_DEFAULT_MODEL, TIER2_DEFAULT_MODEL],
       freeModel: FREE_TIER_MODEL,
       maxOutputTokensPerCall: MODEL_LIMITS.maxOutputTokens,
-      minimumReportedConfidence: { tier1: 0.75, tier2: 0.8 },
-      maxScoreDistanceFromBaseline: 1.5,
+      minimumReportedConfidence: ASSESSMENT_GATES.minimumReportedConfidence,
+      maxScoreDistanceFromBaseline: ASSESSMENT_GATES.maxScoreDistanceFromBaseline,
       shortlistScoreThreshold: JUDGE_MIN_SCORE,
     },
     signals: { topicIds, significanceScore, rigorScore, hypeScore },
