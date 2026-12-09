@@ -14,22 +14,22 @@
   {
     "section": "THE CONTRACT",
     "speaker": "Matt  /  0:40–1:30",
-    "title": "We changed what counted as a match.",
+    "title": "Why we chose a combined build",
     "blocks": [
       [
-        "Before",
-        "The builds could interpret “about superintelligence” differently."
+        "Before · Pick a base",
+        "Choose one build and bring in up to two features from the other."
       ],
       [
-        "After peer review",
-        "One phrase list for both builds. Next test: hide the build names and let three classmates judge relevance."
+        "After · Combine both",
+        "Make a third build with Matt’s precise topic phrases and John’s topic filters and explainable scores."
       ],
       [
-        "Takeaway",
-        "A broader feed should not win just because it includes more stories."
+        "Earlier peer-review change",
+        "Both builds use one fixed phrase list. Readers assess relevance without seeing the build names."
       ]
     ],
-    "source": "Contract §8  /  v1.2  /  November 13, 2026"
+    "source": "Team contract · Version 2.0 · November 23, 2026"
   },
   {
     "section": "HOW WE WORKED",
@@ -139,16 +139,16 @@
     "title": "Two tests we would run next",
     "blocks": [
       [
-        "Week one  /  Matt",
-        "Give three readers 20 stories from each feed without naming the build. Record where their judgments differ."
+        "Week one · Matt",
+        "Ask three readers to judge 20 stories from each feed without seeing the build names. Use disagreements to improve what the site highlights."
       ],
       [
-        "Week two  /  John",
-        "Test a clearer category explanation and mobile entry page. Ask a new reader why a discussion post was included."
+        "Week two · John",
+        "Simplify the next action on mobile and make score labels consistent. Ask a new reader why a discussion was included."
       ],
       [
-        "Takeaway",
-        "Success means a reader can explain why a story belongs and what its source does not prove."
+        "Research worth highlighting",
+        "Prioritize meaningful work on AI research and development automation and self-improvement. Don’t promote a story solely because it matches a phrase."
       ]
     ],
     "source": "Target finish 7:15 / 45 seconds for handoffs or delays / Hard stop 8:00"

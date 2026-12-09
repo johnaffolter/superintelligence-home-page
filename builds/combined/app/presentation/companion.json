@@ -1,0 +1,115 @@
+[
+  {
+    "id": 1,
+    "section": "Superintelligence Homepage",
+    "cue": "Matt · 0:00–0:40",
+    "note": "Start with the screenshot. Ask what made the index select the headline, then ask what the author actually claims. These are different questions. This is a reading aid, not a publisher or a fact-checking service.",
+    "footnote": "The exhibit is a recorded card from the Combined index, not a copy of the original article.",
+    "reference": { "label": "Read the indexed story", "href": "/stories/340" },
+    "terms": [
+      { "label": "AI", "definition": "Artificial intelligence: computer systems that perform tasks such as interpreting language, making predictions, or solving problems." },
+      { "label": "Superintelligence", "definition": "AI that would substantially exceed human ability across a broad range of important cognitive tasks. The index also covers research and governance relevant to that possibility; inclusion does not imply it has been achieved." },
+      { "label": "Research index and feed", "definition": "The index collects and groups items from selected publications and links to their originals. The feed is the reader-facing list; it is not the original research." },
+      { "label": "SEIS 606", "definition": "The course identifier printed on Matt’s Project 2 cover." }
+    ]
+  },
+  {
+    "id": 3,
+    "section": "How you worked",
+    "cue": "Matt · 0:40–1:30",
+    "note": "Show what each approach contributed and mention the cost of a third build: less time for testing. The builds started from different baselines, so this classroom comparison does not isolate the effect of the agent tools.",
+    "footnote": "The contract records why the team combined the builds, not an independent ranking of Claude Code versus v0.",
+    "reference": { "label": "See the contract’s build comparison", "href": "https://github.com/johnaffolter/superintelligence-home-page/blob/b146dc7/CONTRACT.md#1-the-two-builds" },
+    "terms": [
+      { "label": "Bake-off", "definition": "A side-by-side comparison using a shared assignment and common scoring criteria." },
+      { "label": "Build A, Build B, and Combined", "definition": "Build A was Matt’s implementation; Build B was John’s implementation. Combined is the third build, drawing on the fixed topic phrases from A and the reader-facing filters and score explanations from B." },
+      { "label": "Claude Code, Spec Kit, and v0", "definition": "Claude Code and v0 are AI-assisted development tools. Matt used Claude Code with Spec Kit, a workflow for turning a written specification into a plan and tasks. John used v0 and started from his earlier work." },
+      { "label": "Topic filter", "definition": "A reader control that narrows the feed to a chosen subject; it does not verify the items it shows." }
+    ]
+  },
+  {
+    "id": 2,
+    "section": "The contract",
+    "cue": "Matt · 1:30–2:30",
+    "note": "Matt’s original slide emphasizes the November 23 decision: use a third, combined build rather than importing up to two features into a winner. The November 13 peer-review change was earlier and separate: one phrase list and a relevance check without build names. If asked what the November 23 decision replaced, run the optional Relate exhibit and open the earlier plan from the result.",
+    "footnote": "Contract section 8 records v1.2 (November 13) and v2.0 (November 23) as separate changes.",
+    "reference": { "label": "Read the contract changelog", "href": "https://github.com/johnaffolter/superintelligence-home-page/blob/b146dc7/CONTRACT.md#8-changelog" },
+    "terms": [
+      { "label": "Spec and contract", "definition": "The specification says what the product must do. The team contract says how the partners build, test, and compare their implementations." },
+      { "label": "v1.2 and v2.0", "definition": "Version 1.2 standardized phrases and the relevance comparison after peer review. Version 2.0 changed the plan for choosing the final build. The v means version." },
+      { "label": "Key phrase", "definition": "Specific wording from the approved topic list. A match is a rule-based signal that a title or feed summary relates to a topic." },
+      { "label": "Blind relevance check", "definition": "Readers judge whether articles are on topic without knowing which build returned them. It reduces one source of bias; it does not establish that the sample represents every story." }
+    ]
+  },
+  {
+    "id": 5,
+    "section": "Agent oversight",
+    "cue": "John · 2:30–3:35",
+    "note": "Separate the evidence of detection from the evidence of correction. Matt’s November 6 log records what he noticed. The commit records the revision. Say what changed in the instruction, not that the agent independently met the assignment.",
+    "footnote": "REQ-003 is the project requirement to keep the feed focused on superintelligence. It is not a score or a test result.",
+    "reference": { "label": "Read the November 6 agent log", "href": "https://github.com/johnaffolter/superintelligence-home-page/blob/b146dc7/AGENT_LOG.md" },
+    "terms": [
+      { "label": "Agent and human oversight", "definition": "The agent drafted project material. Human oversight means someone checked that draft against the assignment and directed a correction." },
+      { "label": "Constitution", "definition": "The project’s governing principles, distinct from the specification’s concrete requirements." },
+      { "label": "REQ-003", "definition": "Requirement 003: include only items within the project’s defined superintelligence scope." },
+      { "label": "Commit d4c0386", "definition": "A short Git revision identifier pointing to the recorded project change. A commit shows what changed, not whether the result passed testing." }
+    ]
+  },
+  {
+    "id": 6,
+    "section": "Risk and governance",
+    "cue": "John · 3:35–4:45",
+    "note": "Give one example in each direction: an off-topic item might use a matching phrase, and a relevant item might use wording the list misses. Both partners own the check. Do not claim both signed off on a sample of 20 live stories; that sign-off is not recorded here.",
+    "footnote": "R5 is the classification risk. REQ-005 requires visible reasons; SC-004 sets a target of at least 18 relevant stories in a sample of 20.",
+    "reference": { "label": "Read the original requirements and risk register", "href": "https://github.com/johnaffolter/superintelligence-home-page/blob/b146dc7/specs/001-superintelligence-homepage/spec.md" },
+    "terms": [
+      { "label": "R5", "definition": "Risk register item 5: a subjective definition of relevance may hide important research or admit off-topic material. The team rated it high likelihood and medium impact." },
+      { "label": "REQ-005", "definition": "Requirement 005: show the topics a story matched and the actual words that triggered the match." },
+      { "label": "SC-004", "definition": "Success criterion 004: at least 9 in 10 stories in a 20-story live sample should be judged relevant. This is a target, not evidence that it passed." },
+      { "label": "False positive and false negative", "definition": "A false positive is an off-topic item included by the rule. A false negative is a relevant item the rule misses." }
+    ]
+  },
+  {
+    "id": 7,
+    "section": "Classmate testing",
+    "cue": "Matt · 4:45–5:45",
+    "note": "Distinguish what classmates said from what the team later measured in the preview. Scott and Ryan could see the score but questioned the story type. Francis lost his place on mobile. These screenshots show the team’s response, not the classmates trying it again.",
+    "footnote": "The 366-pixel change is a measured search position in the working build. The separate inspector comparison measures the position of its recommendation.",
+    "reference": { "label": "Read the story’s category explanation", "href": "/stories/340#assessment" },
+    "terms": [
+      { "label": "px and viewport", "definition": "px means CSS pixels, a browser layout unit. The viewport is the visible browser area. Keep it the same when comparing position measurements." },
+      { "label": "Research synthesis / analysis", "definition": "An editorial item type for summaries and analytical discussion. It can be a fallback when no more specific type matches the supplied text. It does not mean the source conducted an experiment." },
+      { "label": "Team verification and retest", "definition": "Team verification shows what the working version does. A classmate retest would require classmates to repeat the original tasks; these screenshots do not establish that." },
+      { "label": "Canvas", "definition": "The course learning platform where classmates posted their feedback." }
+    ]
+  },
+  {
+    "id": 8,
+    "section": "Next steps",
+    "cue": "Matt + John · 5:45–6:45",
+    "note": "Frame these as proposals, not shipped work. Keep Matt’s three intentions: fewer competing controls, consistent score labels and meaningful research highlights. Test whether a new reader can explain a discussion’s inclusion before changing the ranking.",
+    "footnote": "The blind comparison and new mobile usability check are proposed future tests, not completed classmate testing.",
+    "reference": { "label": "See the comparison criteria", "href": "https://github.com/johnaffolter/superintelligence-home-page/blob/b146dc7/CONTRACT.md#5-comparison-criteria" },
+    "terms": [
+      { "label": "AI R&D automation", "definition": "Artificial intelligence research and development automation: using AI to assist steps such as formulating hypotheses, running experiments, or analyzing results." },
+      { "label": "Recursive self-improvement", "definition": "A proposed feedback loop in which a system contributes to improvements in the capabilities that help it improve again. A paper mentioning the idea is not evidence that the loop has occurred." },
+      { "label": "Consistent score labels", "definition": "Use the same name and scale for the same measure on every page. A significance score and a combined ranking score should not be conflated just because both use 100 points." }
+    ]
+  },
+  {
+    "id": 4,
+    "section": "Demo · 30 seconds",
+    "cue": "John · 6:45–7:15",
+    "note": "Point to the phrase match, the score breakdown, and the original link. If playback or the live page stalls, use the screenshots. Matt’s original demo also covers browse, sign-up, vote, and save. Keep the account steps for questions; this short cut only demonstrates inspection. Target finish 7:15 with 45 seconds in reserve.",
+    "footnote": "19 of 100 is a recorded significance score, not a probability, a rigor score, a fact-check, or the overall ranking.",
+    "reference": { "label": "Open the recorded audit for story 340", "href": "/api/stories/340/audit" },
+    "terms": [
+      { "label": "Story 340 and LessWrong", "definition": "340 is the index’s record number for the discussion summary “Counting Arguments for AI Doom.” LessWrong is the publication that hosts the original post." },
+      { "label": "AI safety and phrase match", "definition": "AI safety is work to understand and reduce risks from AI. The words “AI Safety” in the indexed summary triggered the Safety & risk topic. They do not establish that the discussion broke new ground." },
+      { "label": "Significance and points (pts)", "definition": "This rules-based score estimates editorial importance from the indexed material: 8 source-type points + 7 update-type points + 4 topic-match points = 19 out of 100." },
+      { "label": "Rigor, recorded assessment, and Best sort", "definition": "Rigor counts detected evidence markers in the available text; zero is not a judgment on the whole post. A separate 1–10 assessment uses rules or a model, depending on the recorded tier. Best sort optionally combines these signals with a hype penalty; it does not verify the original claim." },
+      { "label": "Audit, API, and JSON", "definition": "An audit is the recorded explanation of what the index did. The application programming interface (API) returns it as JavaScript Object Notation (JSON), a structured text format." },
+      { "label": "TruthfulQA, rubric, and moderation sandbox", "definition": "TruthfulQA is a benchmark for whether models reproduce common misconceptions; QA means question answering. A rubric is a checklist for evaluating evidence. The moderation sandbox uses fictional records and does not modify the live queue." }
+    ]
+  }
+]

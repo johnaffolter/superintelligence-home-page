@@ -17,7 +17,7 @@ export function parseDemoView(value: unknown, fallback: DemoView = "recording"):
 
 export function DemoOptions({ view }: { view: DemoView }) {
   return <nav className={styles.options} aria-label="Demo format">
-    {captureOptions.map(({ id, label }) => <a key={id} href={`/presentation?slide=4&view=${id}#slide-heading`} aria-current={id === view ? "page" : undefined}>{label}</a>)}
+    {captureOptions.map(({ id, label }) => <a key={id} href={`/presentation?slide=4&view=${id}#demo-content`} aria-current={id === view ? "page" : undefined}>{label}</a>)}
   </nav>;
 }
 
