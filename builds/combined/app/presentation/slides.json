@@ -82,15 +82,15 @@
         "The agent drafted a general AI newsroom. Our brief was a superintelligence research index."
       ],
       [
-        "How Matt caught it",
-        "Matt read the draft against the project goal. He asked the agent to rewrite the spec and constitution."
+        "How the team caught it",
+        "A team member compared the draft with the project goal and asked for a narrower specification and constitution."
       ],
       [
         "Takeaway",
-        "Evidence of detection: Matt’s November 6 log. Evidence of the revision: commit d4c0386."
+        "A human caught the scope mismatch. The revision records a correction, not a passing test."
       ]
     ],
-    "source": "Matt’s human agent log  /  November 6  /  REQ-003  /  d4c0386"
+    "source": "Team summary of the November 6 review · Scope requirement REQ-003"
   },
   {
     "section": "EDITORIAL DECISIONS · REGISTER R5",
@@ -119,7 +119,7 @@
     "title": "What changed on a phone?",
     "blocks": [
       [
-        "Scott and Ryan  /  Dec 4–5",
+        "Reader feedback",
         "Both could follow the score and find the original. Neither could tell why a discussion post counted as research analysis."
       ],
       [
@@ -128,7 +128,7 @@
       ],
       [
         "Takeaway",
-        "Francis lost his place on mobile. Topic links now land at named results; secondary guides stay folded until needed."
+        "One reader lost their place on mobile. Topic links now land at named results; secondary guides stay folded until needed."
       ]
     ],
     "source": "Source: four Canvas replies  /  Changes on the working branch, not a production retest."

@@ -4,7 +4,7 @@
     "section": "Superintelligence Homepage",
     "cue": "Matt · 0:00–0:40",
     "note": "Start with the screenshot. Ask what made the index select the headline, then ask what the author actually claims. These are different questions. This is a reading aid, not a publisher or a fact-checking service.",
-    "footnote": "The exhibit is a recorded card from the Combined index, not a copy of the original article.",
+    "footnote": "This is the index card, not the original article.",
     "reference": { "label": "Read the indexed story", "href": "/stories/340" },
     "terms": [
       { "label": "AI", "definition": "Artificial intelligence: computer systems that perform tasks such as interpreting language, making predictions, or solving problems." },
@@ -18,7 +18,7 @@
     "section": "How you worked",
     "cue": "Matt · 0:40–1:30",
     "note": "Show what each approach contributed and mention the cost of a third build: less time for testing. The builds started from different baselines, so this classroom comparison does not isolate the effect of the agent tools.",
-    "footnote": "The contract records why the team combined the builds, not an independent ranking of Claude Code versus v0.",
+    "footnote": "The contract records a team decision, not an independent ranking of the tools.",
     "reference": { "label": "See the contract’s build comparison", "href": "https://github.com/johnaffolter/superintelligence-home-page/blob/b146dc7/CONTRACT.md#1-the-two-builds" },
     "terms": [
       { "label": "Bake-off", "definition": "A side-by-side comparison using a shared assignment and common scoring criteria." },
@@ -31,7 +31,7 @@
     "id": 2,
     "section": "The contract",
     "cue": "Matt · 1:30–2:30",
-    "note": "Matt’s original slide emphasizes the November 23 decision: use a third, combined build rather than importing up to two features into a winner. The November 13 peer-review change was earlier and separate: one phrase list and a relevance check without build names. If asked what the November 23 decision replaced, run the optional Relate exhibit and open the earlier plan from the result.",
+    "note": "Matt’s original slide emphasizes the November 23 decision: use a third, combined build rather than importing up to two features into a winner. The November 13 peer-review change was earlier and separate: one phrase list and a relevance check without build names. Use the linked contract changelog to compare the two decisions.",
     "footnote": "Contract section 8 records v1.2 (November 13) and v2.0 (November 23) as separate changes.",
     "reference": { "label": "Read the contract changelog", "href": "https://github.com/johnaffolter/superintelligence-home-page/blob/b146dc7/CONTRACT.md#8-changelog" },
     "terms": [
@@ -45,14 +45,14 @@
     "id": 5,
     "section": "Agent oversight",
     "cue": "John · 2:30–3:35",
-    "note": "Separate the evidence of detection from the evidence of correction. Matt’s November 6 log records what he noticed. The commit records the revision. Say what changed in the instruction, not that the agent independently met the assignment.",
-    "footnote": "REQ-003 is the project requirement to keep the feed focused on superintelligence. It is not a score or a test result.",
-    "reference": { "label": "Read the November 6 agent log", "href": "https://github.com/johnaffolter/superintelligence-home-page/blob/b146dc7/AGENT_LOG.md" },
+    "note": "The team spotted a scope mismatch and asked for a revision. Say what changed in the instruction, not that the agent independently met the assignment. This slide summarizes the correction rather than publishing a raw trace.",
+    "footnote": "REQ-003 sets the scope of the feed; it is not a test result.",
+    "reference": { "label": "Read the project requirements", "href": "https://github.com/johnaffolter/superintelligence-home-page/blob/b146dc7/specs/001-superintelligence-homepage/spec.md" },
     "terms": [
       { "label": "Agent and human oversight", "definition": "The agent drafted project material. Human oversight means someone checked that draft against the assignment and directed a correction." },
       { "label": "Constitution", "definition": "The project’s governing principles, distinct from the specification’s concrete requirements." },
       { "label": "REQ-003", "definition": "Requirement 003: include only items within the project’s defined superintelligence scope." },
-      { "label": "Commit d4c0386", "definition": "A short Git revision identifier pointing to the recorded project change. A commit shows what changed, not whether the result passed testing." }
+      { "label": "Recorded correction", "definition": "The revision shows what the team changed, not whether the result passed testing." }
     ]
   },
   {
@@ -60,8 +60,8 @@
     "section": "Risk and governance",
     "cue": "John · 3:35–4:45",
     "note": "Give one example in each direction: an off-topic item might use a matching phrase, and a relevant item might use wording the list misses. Both partners own the check. Do not claim both signed off on a sample of 20 live stories; that sign-off is not recorded here.",
-    "footnote": "R5 is the classification risk. REQ-005 requires visible reasons; SC-004 sets a target of at least 18 relevant stories in a sample of 20.",
-    "reference": { "label": "Read the original requirements and risk register", "href": "https://github.com/johnaffolter/superintelligence-home-page/blob/b146dc7/specs/001-superintelligence-homepage/spec.md" },
+    "footnote": "The target is 18 relevant stories out of 20. It has not been signed off.",
+    "reference": { "label": "Read the risk register", "href": "https://github.com/johnaffolter/superintelligence-home-page/blob/b146dc7/specs/001-superintelligence-homepage/spec.md" },
     "terms": [
       { "label": "R5", "definition": "Risk register item 5: a subjective definition of relevance may hide important research or admit off-topic material. The team rated it high likelihood and medium impact." },
       { "label": "REQ-005", "definition": "Requirement 005: show the topics a story matched and the actual words that triggered the match." },
@@ -73,9 +73,9 @@
     "id": 7,
     "section": "Classmate testing",
     "cue": "Matt · 4:45–5:45",
-    "note": "Distinguish what classmates said from what the team later measured in the preview. Scott and Ryan could see the score but questioned the story type. Francis lost his place on mobile. These screenshots show the team’s response, not the classmates trying it again.",
-    "footnote": "The 366-pixel change is a measured search position in the working build. The separate inspector comparison measures the position of its recommendation.",
-    "reference": { "label": "Read the story’s category explanation", "href": "/stories/340#assessment" },
+    "note": "Distinguish what classmates said from what the team later measured in the preview. Two readers could see the score but questioned the story type. Another reader lost their place on mobile. These screenshots show the team’s response, not the classmates trying it again.",
+    "footnote": "Team measurements in preview, not a classmate retest.",
+    "reference": { "label": "See the category explanation", "href": "/stories/340#assessment" },
     "terms": [
       { "label": "px and viewport", "definition": "px means CSS pixels, a browser layout unit. The viewport is the visible browser area. Keep it the same when comparing position measurements." },
       { "label": "Research synthesis / analysis", "definition": "An editorial item type for summaries and analytical discussion. It can be a fallback when no more specific type matches the supplied text. It does not mean the source conducted an experiment." },
@@ -88,7 +88,7 @@
     "section": "Next steps",
     "cue": "Matt + John · 5:45–6:45",
     "note": "Frame these as proposals, not shipped work. Keep Matt’s three intentions: fewer competing controls, consistent score labels and meaningful research highlights. Test whether a new reader can explain a discussion’s inclusion before changing the ranking.",
-    "footnote": "The blind comparison and new mobile usability check are proposed future tests, not completed classmate testing.",
+    "footnote": "Both tests are proposed, not completed.",
     "reference": { "label": "See the comparison criteria", "href": "https://github.com/johnaffolter/superintelligence-home-page/blob/b146dc7/CONTRACT.md#5-comparison-criteria" },
     "terms": [
       { "label": "AI R&D automation", "definition": "Artificial intelligence research and development automation: using AI to assist steps such as formulating hypotheses, running experiments, or analyzing results." },
@@ -101,8 +101,8 @@
     "section": "Demo · 30 seconds",
     "cue": "John · 6:45–7:15",
     "note": "Point to the phrase match, the score breakdown, and the original link. If playback or the live page stalls, use the screenshots. Matt’s original demo also covers browse, sign-up, vote, and save. Keep the account steps for questions; this short cut only demonstrates inspection. Target finish 7:15 with 45 seconds in reserve.",
-    "footnote": "19 of 100 is a recorded significance score, not a probability, a rigor score, a fact-check, or the overall ranking.",
-    "reference": { "label": "Open the recorded audit for story 340", "href": "/api/stories/340/audit" },
+    "footnote": "Significance measures editorial importance, not truth, rigor, or overall rank.",
+    "reference": { "label": "Open the score audit", "href": "/api/stories/340/audit" },
     "terms": [
       { "label": "Story 340 and LessWrong", "definition": "340 is the index’s record number for the discussion summary “Counting Arguments for AI Doom.” LessWrong is the publication that hosts the original post." },
       { "label": "AI safety and phrase match", "definition": "AI safety is work to understand and reduce risks from AI. The words “AI Safety” in the indexed summary triggered the Safety & risk topic. They do not establish that the discussion broke new ground." },

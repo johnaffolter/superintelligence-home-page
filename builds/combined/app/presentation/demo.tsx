@@ -5,9 +5,9 @@ const media = "/presentation-media";
 const ViewSchema = z.enum(["recording", "live", "screenshots"]);
 export type DemoView = z.infer<typeof ViewSchema>;
 export const captureOptions = [
-  { id: "recording", label: "Recorded demo" },
-  { id: "live", label: "Live walkthrough" },
-  { id: "screenshots", label: "Screenshot backup" },
+  { id: "recording", label: "Watch demo" },
+  { id: "live", label: "Try live" },
+  { id: "screenshots", label: "View screenshots" },
 ] as const satisfies readonly { id: DemoView; label: string }[];
 
 export function parseDemoView(value: unknown, fallback: DemoView = "recording"): DemoView {
@@ -16,8 +16,8 @@ export function parseDemoView(value: unknown, fallback: DemoView = "recording"):
 }
 
 export function DemoOptions({ view }: { view: DemoView }) {
-  return <nav className={styles.options} aria-label="Demo format">
-    {captureOptions.map(({ id, label }) => <a key={id} href={`/presentation?slide=4&view=${id}#demo-content`} aria-current={id === view ? "page" : undefined}>{label}</a>)}
+  return <nav id="demo-format" tabIndex={-1} className={`research-anchor ${styles.options}`} aria-label="Demo format">
+    {captureOptions.map(({ id, label }) => <a key={id} href={`/presentation?slide=4&view=${id}#demo-format`} aria-current={id === view ? "page" : undefined}>{label}</a>)}
   </nav>;
 }
 

@@ -19,7 +19,6 @@
   "dependencies": {
     "@json-render/core": "0.24.0",
     "@json-render/react": "0.24.0",
-    "@relate/relate-wasm": "1.6.0",
     "ai": "^6.0.0",
     "drizzle-orm": "^0.45.4",
     "fast-xml-parser": "5.12.0",
