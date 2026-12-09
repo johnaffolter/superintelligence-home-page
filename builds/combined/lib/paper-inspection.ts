@@ -1,6 +1,8 @@
 import { analyzeStory, getBestStoryScoreBreakdown } from "./analysis";
 import { evaluateAssessmentRules } from "./assessment-rubric";
+import { evaluateEvidenceDecision } from "./evidence-decision";
 import { tagText } from "./ontology";
+import { evaluatePaperRigor } from "./paper-rigor";
 import type { PaperInspectionInput } from "./paper-inspection-input";
 
 export function evaluatePaperInspection(input: PaperInspectionInput) {
@@ -16,5 +18,7 @@ export function evaluatePaperInspection(input: PaperInspectionInput) {
     aiScore: rules.baseline.score, significanceScore: analysis.significanceScore,
     rigorScore: analysis.rigorScore, hypeScore: analysis.hypeScore,
   });
-  return { tagged, analysis, rules, composite };
+  const reportingProfile = evaluatePaperRigor({ ...input, sourceKinds: [input.sourceKind], preferArtifactRubric: true });
+  const evidenceDecision = evaluateEvidenceDecision(input, reportingProfile, rules, tagged.inScope);
+  return { tagged, analysis, rules, composite, evidenceDecision };
 }

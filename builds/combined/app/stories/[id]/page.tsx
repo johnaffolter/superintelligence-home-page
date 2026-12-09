@@ -11,6 +11,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { ALIGNMENT_FEED_HREF, DAILY_INTAKE_HREF, WEEKLY_DIGEST_HREF } from "@/lib/editorial";
 import { safeFeedReturn } from "@/lib/feed-return";
 import { EXPLANATION_LABEL, resolveReadingExplanation } from "@/lib/reading-explanation";
+import { paperInspectionLinks } from "@/lib/paper-inspection-input";
 import { getSourceReadingNote, readingTopics } from "@/lib/story-reading";
 import { SCORE_GUIDE_HREF, SCORE_LIMIT, STORY_SCORE_LABELS } from "@/lib/score-reading";
 import { getStoryById } from "@/lib/stories";
@@ -61,6 +62,10 @@ export default async function StoryProvenancePage({
   const topicMatches = readingTopics(story.topics);
   const readingNote = getSourceReadingNote(story.url);
   const headlineOnlyReporting = isNewsIndex && !indexedSummary.text;
+  const sourceKind = isNewsIndex ? "news" : story.sources[0]?.kind;
+  const inspection = indexedSummary.text && !indexedSummary.wasTocBoilerplate && sourceKind ? paperInspectionLinks({
+    title: story.title, summary: indexedSummary.text, url: sourceUrl?.href ?? "", sourceKind, sourceCount: story.sources.length,
+  }) : null;
 
   return (
     <>
@@ -182,6 +187,7 @@ export default async function StoryProvenancePage({
         <h3>How the composite adds up</h3>
         <CompositePoints score={getBestStoryScoreBreakdown(story)} />
         <p>Feed counts do not add points. Missing assessments contribute no assessment points.</p>
+        {inspection ? <p><a href={`${inspection.page}#evidence-decision`}>Run the rubric on the indexed passage</a>. This opens a separate practice review, not the recorded score.</p> : null}
         {assessmentNote.origin !== "unavailable" && explanation.origin !== "unavailable" && assessmentNote.text !== explanation.text && <details className="advanced-filters-disclosure">
           <summary>Read the recorded assessment note</summary>
           <p>This note is kept as originally recorded. Its numbers may reflect earlier scoring rules.</p>

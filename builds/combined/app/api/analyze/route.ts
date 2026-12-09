@@ -13,10 +13,11 @@ import { actorFor, consumeQuota, quotaErrorResponse } from "@/lib/usage";
 // Machine-readable JSON twin for `/analysis` (SIM Outer-Loop + Worked Examples + Live Paper Rigor Inspector + Bake-Off Forensics).
 
 function runLivePaperInspection(input: PaperInspectionInput) {
-  const { tagged, analysis, rules, composite } = evaluatePaperInspection(input);
+  const { tagged, analysis, rules, composite, evidenceDecision } = evaluatePaperInspection(input);
 
   return {
     input,
+    evidenceDecision,
     scope: {
       inScope: tagged.inScope,
       reason: tagged.scopeReason,

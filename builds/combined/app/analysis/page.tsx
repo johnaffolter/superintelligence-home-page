@@ -5,8 +5,9 @@ import { InteractivePaperFigure } from "@/components/interactive-paper-figure";
 import { ResearchReadingGuide } from "@/components/research-reading-guide";
 import { RouteHero } from "@/components/route-hero";
 import { ScoringBenchmark } from "@/components/scoring-benchmark";
+import { getCurrentUser } from "@/lib/auth";
 import { WORKED_EVALUATION_EXAMPLES } from "@/lib/canon-stories";
-import { resolvePaperInspection } from "@/lib/paper-inspection-input";
+import { paperInspectionLinks, resolvePaperInspection } from "@/lib/paper-inspection-input";
 import {
   parseAnalysisLabQuery,
   serializeAnalysisLabQuery as serializeQuery,
@@ -80,16 +81,32 @@ export default async function AnalysisLabPage({
   }
 
   if (q.tab === "live-inspector") {
+    const user = await getCurrentUser().catch(() => null);
+    const signinHref = user ? null : `/signin?${new URLSearchParams({ returnTo: `${currentHref}#evidence-decision` })}`;
+    const secondaryExample = paperInspectionLinks({
+      title: "A newsletter reports an AI alignment result",
+      summary: "A report says a frontier AI study improved oversight accuracy by 18%. That may depend on the tasks. The report does not explain how the baseline was chosen.",
+      url: "", sourceKind: "newsletter", sourceCount: 1,
+    });
     return <>
-      <RouteHero route="analysis" title={ANALYSIS_SECTIONS[q.tab]} description="Index scores classify stories. They do not verify claims." primary={false} related={[]} />
+      <RouteHero route="analysis" title={ANALYSIS_SECTIONS[q.tab]} description="Compare what the text reports with what you would need to verify it." primary={false} related={[]} />
       <AnalysisNavigation active={active} query={q} href={currentHref} />
       <section aria-labelledby="inspector-heading">
         <div className="guide-section-intro">
           <h2 id="inspector-heading" className="section-heading">Change the input, then compare the rules output</h2>
           <p className="section-lede">This practice tool does not change any indexed story or recorded assessment.</p>
-          {!q.title ? <Link href={`${serializeAnalysisLabQuery({ tab: "worked-examples", example: selectedExample.id })}#examples-heading`}>Return to the fixed example</Link> : null}
+          <details className="advanced-filters-disclosure">
+            <summary>Load a worked example</summary>
+            <p>Try a worked study or survey, then compare the fictional newsletter to see why a number alone is not enough.</p>
+            <nav className="story-reading-links" aria-label="Evidence review examples">
+              <a href="/analysis?tab=live-inspector#evidence-decision">Alignment study</a>
+              <a href="/analysis?tab=live-inspector&example=mesa-optimization-2019#evidence-decision">Foundational survey</a>
+              {secondaryExample ? <a href={`${secondaryExample.page}#evidence-decision`}>Fictional newsletter</a> : null}
+              {!q.title ? <a href={`${serializeAnalysisLabQuery({ tab: "worked-examples", example: selectedExample.id })}#examples-heading`}>Read the current fixed example</a> : null}
+            </nav>
+          </details>
         </div>
-        <InteractivePaperFigure key={currentHref} initialInput={resolvePaperInspection(q, selectedExample)} example={q.example} />
+        <InteractivePaperFigure key={currentHref} initialInput={resolvePaperInspection(q, selectedExample)} example={q.example} signinHref={signinHref} />
       </section>
     </>;
   }

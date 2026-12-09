@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { CopyLinkButton } from "@/components/copy-link-button";
+import { EvidenceDecisionPanel } from "@/components/evidence-decision-panel";
 import { PaperInspectionEvidence } from "@/components/paper-inspection-evidence";
 import { evaluatePaperInspection } from "@/lib/paper-inspection";
 import { applyPaperInspectionSample, normalizePaperInspection, PAPER_INSPECTION_SAMPLES, paperInspectionLinks, type PaperInspectionInput } from "@/lib/paper-inspection-input";
@@ -11,7 +12,7 @@ function formatChange(delta: number, digits = 0) {
   return `${delta > 0 ? "+" : ""}${delta.toFixed(digits)}`;
 }
 
-export function InteractivePaperFigure({ initialInput, example }: { initialInput: PaperInspectionInput; example: string }) {
+export function InteractivePaperFigure({ initialInput, example, signinHref }: { initialInput: PaperInspectionInput; example: string; signinHref: string | null }) {
   const [draft, setDraft] = useState(initialInput);
   const [sample, setSample] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -77,6 +78,9 @@ export function InteractivePaperFigure({ initialInput, example }: { initialInput
       {edited ? <a href={links.page} className="btn-ghost btn-small">Open this run</a> : null}
       <span className="field-hint">Links include your current text. Do not share private material.</span>
     </div> : null}
-    {result ? <PaperInspectionEvidence input={input} result={result} selected={selected} onSelect={setSelected} /> : null}
+    {result ? <>
+      <EvidenceDecisionPanel decision={result.evidenceDecision} input={input} signinHref={signinHref} />
+      <PaperInspectionEvidence input={input} result={result} selected={selected} onSelect={setSelected} />
+    </> : null}
   </div>;
 }

@@ -61,6 +61,7 @@ export function FeedScoreExamples({ stories, returnTo }: { stories: readonly Sto
     </>}
     <nav className="story-reading-links" aria-label="Explore how the index scores">
       <a href={SCORE_GUIDE_HREF}>Read the scoring rubrics</a>
+      <a href="/analysis?tab=live-inspector#evidence-decision">Try a study and source review</a>
       <a href={SCORE_BENCHMARK_HREF}>See benchmark results</a>
     </nav>
   </details>;
