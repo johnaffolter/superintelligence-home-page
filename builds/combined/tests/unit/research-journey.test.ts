@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { FIRST_VISIT_GUIDES, getPageGuide, MORE_RESEARCH_GUIDES, PERSONA_GUIDES } from "../../lib/page-guides";
+import { SCORE_GUIDE, SCORE_GUIDE_HREF, SCORE_LIMIT, STORY_SCORE_LABELS } from "../../lib/score-reading";
 
 test("first-visit paths prioritize reader, skeptic, coverage and account needs without losing specialist tools", () => {
   assert.deepEqual(FIRST_VISIT_GUIDES.map(({ id }) => id), ["brief", "evidence", "coverage", "reading-list"]);
@@ -15,7 +16,9 @@ test("research cards link to evidence and distinguish unverified signals", () =>
   const card = source("components/story-card.tsx");
   assert.match(card, /<Link href=\{storyHref\}>\{story.title\}<\/Link>/);
   assert.match(card, /No summary was recorded/);
-  assert.match(card, /Heuristic scores and extracted mentions are not verification/);
+  assert.match(card, /SCORE_LIMIT/);
+  assert.match(card, /\$\{storyHref\}#assessment/);
+  assert.match(card, /\$\{storyHref\}#decision-heading/);
   assert.match(card, /story\.formalRung !== "none"/);
 });
 
@@ -23,10 +26,23 @@ test("story details introduce scope and feed provenance before scoring", () => {
   const story = source("app/stories/[id]/page.tsx");
   assert.ok(story.indexOf('id="assessment"') < story.indexOf('aria-labelledby="coverage-heading"'));
   assert.ok(story.indexOf('aria-labelledby="coverage-heading"') < story.indexOf('aria-labelledby="decision-heading"'));
-  assert.match(story, /Why it matched[\s\S]+How it ranked[\s\S]+What wasn&apos;t verified/);
+  assert.match(story, /Why it matched[\s\S]+Why this category\?[\s\S]+STORY_SCORE_LABELS\.significance[\s\S]+What wasn&apos;t verified/);
+  assert.match(story, /id="decision-heading" tabIndex=\{-1\}/);
+  assert.match(story, /story\.aiScore === null \? "Not recorded"/);
   assert.match(story, /does not establish independent reporting/);
   assert.match(story, /No direct publisher URL is recorded/);
   assert.match(story, /<details[^>]*>\s*<summary>Show recorded verdicts and technical details/);
+});
+
+test("the shared guide separates story scores from capabilities and links to a focusable heading", () => {
+  assert.deepEqual(SCORE_GUIDE.map(({ label, scale }) => [label, scale]), [
+    [STORY_SCORE_LABELS.significance, 100], [STORY_SCORE_LABELS.rigor, 100],
+    [STORY_SCORE_LABELS.composite, 100], [STORY_SCORE_LABELS.assessment, 10],
+  ]);
+  assert.match(SCORE_LIMIT, /do not verify claims or measure AI capabilities/);
+  const anchor = SCORE_GUIDE_HREF.split("#")[1];
+  assert.match(source("app/analysis/page.tsx"), new RegExp(`id="${anchor}" tabIndex=\\{\\-1\\}`));
+  assert.match(source("app/pulse/page.tsx"), /href=\{SCORE_GUIDE_HREF\}/);
 });
 
 test("featured and guest account links preserve the story entry point", () => {

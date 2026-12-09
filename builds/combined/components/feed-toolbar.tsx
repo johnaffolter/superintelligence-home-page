@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FEED_PRESETS, serializeAtomFeedQuery, serializeFeedQuery, type FeedQuery } from "@/lib/schemas";
+import { STORY_SCORE_LABELS } from "@/lib/score-reading";
 import { normalizeTopicFilter, type TopicCount } from "@/lib/stories";
 import { ShareMenu } from "./share-menu";
 import { SubscribeMenu } from "./subscribe-menu";
@@ -54,9 +55,9 @@ export function FeedToolbar({
             <span className="field-caption">Sort ranking</span>
             <select name="sort" defaultValue={query.sort}>
               <option value="newest">Newest first</option>
-              <option value="best">Best stories (heuristic)</option>
-              <option value="significance">Significance (0–100)</option>
-              <option value="rigor">Empirical rigor (0–100)</option>
+              <option value="best">{STORY_SCORE_LABELS.composite} (/100)</option>
+              <option value="significance">{STORY_SCORE_LABELS.significance} (/100)</option>
+              <option value="rigor">{STORY_SCORE_LABELS.rigor} (/100)</option>
               <option value="sources">Most indexed feeds</option>
               <option value="votes">Community votes</option>
             </select>

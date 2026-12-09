@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SCORE_GUIDE_HREF, STORY_SCORE_LABELS } from "@/lib/score-reading";
 import { AUDIT_STATUS_LABEL, getReviewLedger, type AuditStatus } from "@/lib/stories";
 
 export const metadata: Metadata = {
@@ -34,9 +35,9 @@ export default async function ReviewPage({
             Search the audit ledger to see which stories were included or filtered. Scores and topic matches are heuristics, not independent verification; older assessments may use earlier rules.
           </p>
         </div>
-        <Link href="/analysis?tab=worked-examples" className="btn-secondary">
-          Explore scoring examples →
-        </Link>
+        <a href={SCORE_GUIDE_HREF} className="btn-secondary">
+          How to read index scores →
+        </a>
       </div>
 
       <section className="panel-card slot-mb-lg" aria-labelledby="method-intro">
@@ -67,7 +68,7 @@ export default async function ReviewPage({
       </section>
 
       <div className="panel-card dist-bands-card">
-        <strong>Score distribution bands: </strong>
+        <strong>Recorded assessment bands (/10): </strong>
         {ledger.bands.map((b, idx) => (
           <span key={b.label} className="dist-band-item">
             {idx > 0 ? " · " : ""}
@@ -126,10 +127,7 @@ export default async function ReviewPage({
             >
               <div className="stack-row-head">
                 <div className="stack-row-badges">
-                  <span className="sig-badge">Det {s.significanceScore}/100</span>
-                  {s.rigorScore > 0 && <span className="sig-badge">Rigor {s.rigorScore}/100</span>}
-                  {s.hypeScore >= 35 && <span className="sig-badge warn">Hype {s.hypeScore}</span>}
-                  {s.aiScore !== null && <span className="sig-badge">Rating {s.aiScore.toFixed(1)}/10</span>}
+                  {s.aiScore !== null && <span className="sig-badge">{STORY_SCORE_LABELS.assessment} {s.aiScore.toFixed(1)}/10</span>}
                   <span className="stack-row-meta">
                     {AUDIT_STATUS_LABEL[s.status]}
                   </span>
@@ -144,7 +142,7 @@ export default async function ReviewPage({
                 </a>
               </h3>
               <p className="stack-row-note tight">
-                {s.aiReason || s.scopeReason} · <Link href={`/stories/${s.id}`}>Inspect provenance →</Link>
+                {s.aiReason || s.scopeReason} · <a href={`/stories/${s.id}#assessment`}>Open story assessment →</a>
               </p>
             </li>
           ))}
