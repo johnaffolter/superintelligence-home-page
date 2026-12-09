@@ -1,7 +1,6 @@
 [
   {
     "section": "THE READER’S QUESTION",
-    "speaker": "Matt  /  0:00–0:40",
     "title": "Why is this story in the feed?",
     "blocks": [
       [
@@ -13,7 +12,6 @@
   },
   {
     "section": "THE CONTRACT",
-    "speaker": "Matt  /  0:40–1:30",
     "title": "Why we chose a combined build",
     "blocks": [
       [
@@ -33,7 +31,6 @@
   },
   {
     "section": "HOW WE WORKED",
-    "speaker": "Matt  /  1:30–2:30",
     "title": "One spec. Two different trade-offs.",
     "blocks": [
       [
@@ -53,7 +50,6 @@
   },
   {
     "section": "LIVE DEMO · 30 SECONDS",
-    "speaker": "John  /  2:30–3:00",
     "title": "Why did story 340 get in?",
     "blocks": [
       [
@@ -69,12 +65,10 @@
         "Open LessWrong. Is this a new result or a summary of a discussion?"
       ]
     ],
-    "source": "Story 340 / Recorded significance and original-source link",
-    "notes": "At 2:30, choose the recorded cut or open the live story. Show the match and point to the LessWrong link. The 19 significance points describe source type, update type, and topic, not whether the argument is right. Use Screenshot backup if playback or the live site stalls. Return by 3:00; save the full walkthrough for discussion."
+    "source": "Story 340 / Recorded significance and original-source link"
   },
   {
     "section": "AGENT OVERSIGHT",
-    "speaker": "John  /  3:00–4:10",
     "title": "The agent wrote the wrong brief.",
     "blocks": [
       [
@@ -94,7 +88,6 @@
   },
   {
     "section": "EDITORIAL DECISIONS · REGISTER R5",
-    "speaker": "John  /  4:10–5:25",
     "title": "Risks and Governance",
     "blocks": [
       [
@@ -110,45 +103,42 @@
         "Both partners are to spot-check 20 live stories. A topic match is not proof of a research advance."
       ]
     ],
-    "source": "Risk register R5 · High likelihood, medium impact / REQ-005 · SC-004",
-    "notes": "The demo illustrates the risk: matching AI Safety explains why we included the discussion, not whether it advanced the field. Both partners own this decision. Our spec says to use a written topic list, leave out doubtful matches and check 20 live stories together. We are not claiming that both partners signed off on that check."
+    "source": "Risk register R5 · High likelihood, medium impact / REQ-005 · SC-004"
   },
   {
     "section": "CLASSMATE TESTING",
-    "speaker": "Matt  /  5:25–6:25",
     "title": "What changed on a phone?",
     "blocks": [
       [
-        "Reader feedback",
-        "Both could follow the score and find the original. Neither could tell why a discussion post counted as research analysis."
+        "Classmate feedback",
+        "One reader lost their place on a phone. Two asked why a discussion qualified as research analysis. The assessment now explains the category."
       ],
       [
-        "Changed in the app",
-        "The assessment now names the category and explains the rule. For discussion posts, it says when no more specific type matched."
+        "Paired 390 px captures",
+        "On the same Alignment Faking passage, the next check moved from 750 to 470 px. These are prior team measurements, not a classmate retest."
       ],
       [
-        "Takeaway",
-        "One reader lost their place on mobile. Topic links now land at named results; secondary guides stay folded until needed."
+        "Separate scoring replay",
+        "On 14 fixed cases, A found 3/8 expected picks, B 5/8, and Combined 7/8 (0 false picks, 1 miss). This does not measure live ranking."
       ]
     ],
-    "source": "Source: four Canvas replies  /  Changes on the working branch, not a production retest."
+    "source": "Canvas replies · Prior phone captures · Public curation replay"
   },
   {
     "section": "NEXT TWO WEEKS",
-    "speaker": "Matt + John  /  6:25–7:15",
     "title": "Two tests we would run next",
     "blocks": [
       [
         "Week one · Matt",
-        "Ask three readers to judge 20 stories from each feed without seeing the build names. Use disagreements to improve what the site highlights."
+        "Ask three readers to judge 20 stories from each feed without seeing build names. Both partners still need to sign off on the separate 20-story live review."
       ],
       [
         "Week two · John",
-        "Simplify the next action on mobile and make score labels consistent. Ask a new reader why a discussion was included."
+        "Ask classmates to repeat the phone tasks. Can they find the next check, explain the score label, and say why a discussion was included?"
       ],
       [
         "Research worth highlighting",
-        "Prioritize meaningful work on AI research and development automation and self-improvement. Don’t promote a story solely because it matches a phrase."
+        "Try more unfamiliar AI research automation and self-improvement cases, starting with the missed Self-Improvement Memory case. Keep fixed replays separate from live ranking."
       ]
     ],
     "source": "Target finish 7:15 / 45 seconds for handoffs or delays / Hard stop 8:00"

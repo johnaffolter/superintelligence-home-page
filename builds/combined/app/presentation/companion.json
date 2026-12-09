@@ -73,7 +73,7 @@
     "id": 7,
     "section": "Classmate testing",
     "cue": "Matt · 4:45–5:45",
-    "note": "Distinguish what classmates said from what the team later measured in the preview. Two readers could see the score but questioned the story type. Another reader lost their place on mobile. These screenshots show the team’s response, not the classmates trying it again.",
+    "note": "Two readers questioned the story type; another lost their place on mobile. Separately, prior paired 390 px captures put the next check at 750 and 470 px for the same Alignment Faking passage. The fixed scoring replay has 14 cases: eight expected picks, seven found by Combined, no false picks, and one missed Self-Improvement Memory case. Neither team check is a classmate retest or a live ranking result.",
     "footnote": "Team measurements in preview, not a classmate retest.",
     "reference": { "label": "See the category explanation", "href": "/stories/340#assessment" },
     "terms": [
@@ -87,7 +87,7 @@
     "id": 8,
     "section": "Next steps",
     "cue": "Matt + John · 5:45–6:45",
-    "note": "Frame these as proposals, not shipped work. Keep Matt’s three intentions: fewer competing controls, consistent score labels and meaningful research highlights. Test whether a new reader can explain a discussion’s inclusion before changing the ranking.",
+    "note": "Frame these as proposals: ask classmates to repeat the phone task, ask blinded readers to judge relevance, and add unfamiliar examples that probe the remaining miss. Neither the classmate retest nor the separate 20-story check by both partners has been completed here. Do not use the fixed-case benchmark as a substitute.",
     "footnote": "Both tests are proposed, not completed.",
     "reference": { "label": "See the comparison criteria", "href": "https://github.com/johnaffolter/superintelligence-home-page/blob/b146dc7/CONTRACT.md#5-comparison-criteria" },
     "terms": [
@@ -100,7 +100,7 @@
     "id": 4,
     "section": "Demo · 30 seconds",
     "cue": "John · 6:45–7:15",
-    "note": "Point to the phrase match, the score breakdown, and the original link. If playback or the live page stalls, use the screenshots. Matt’s original demo also covers browse, sign-up, vote, and save. Keep the account steps for questions; this short cut only demonstrates inspection. Target finish 7:15 with 45 seconds in reserve.",
+    "note": "Use the 30-second story cut or start the guided demo at Trace story 340. Show the AI Safety match, 19/100 significance, and the LessWrong link. If the live site or playback stalls, use screenshots or the text walkthrough. For Q&A, continue to the prior phone captures, fixed scoring replay, and proposed tests; the longer walkthrough and account steps are optional. Target finish 7:15 with 45 seconds in reserve.",
     "footnote": "Significance measures editorial importance, not truth, rigor, or overall rank.",
     "reference": { "label": "Open the score audit", "href": "/api/stories/340/audit" },
     "terms": [

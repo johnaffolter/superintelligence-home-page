@@ -177,14 +177,18 @@ export type SimTrackId = (typeof SIM_TRACKS)[number];
 
 export const PAPER_TEXT_LIMITS = { title: 300, summary: 1500, url: 300 } as const;
 
+const AnalysisTabSchema = z.enum(ANALYSIS_TABS);
+const SimTrackSchema = z.enum(SIM_TRACKS);
+const SimRoundSchema = z.preprocess((value) => typeof value === "string" && !value.trim() ? undefined : value, z.coerce.number().int().min(0).max(3));
+
 export const AnalysisLabQuerySchema = z.object({
-  tab: z.enum(ANALYSIS_TABS).catch("sim-loop"),
-  track: z.enum(SIM_TRACKS).catch("si-curation"),
-  round: z.coerce.number().int().min(0).max(3).catch(3),
+  tab: AnalysisTabSchema.catch("sim-loop"),
+  track: SimTrackSchema.catch("si-curation"),
+  round: SimRoundSchema.catch(3),
   example: z.string().trim().max(64).catch("alignment-faking"),
   against: z.string().trim().max(64).catch(""),
   title: z.string().trim().max(PAPER_TEXT_LIMITS.title).catch(""),
-  summary: z.string().trim().max(PAPER_TEXT_LIMITS.summary).catch(""),
+  summary: z.string().max(PAPER_TEXT_LIMITS.summary).catch(""),
   url: z.string().trim().max(PAPER_TEXT_LIMITS.url).catch(""),
   kind: SourceKindSchema.catch("papers"),
   sources: z.coerce.number().int().min(0).max(10).catch(1),
@@ -192,12 +196,23 @@ export const AnalysisLabQuerySchema = z.object({
 
 export type AnalysisLabQuery = z.infer<typeof AnalysisLabQuerySchema>;
 
-export function parseAnalysisLabQuery(raw: Record<string, string | string[] | undefined>): AnalysisLabQuery {
-  const flat: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(raw)) {
-    flat[k] = Array.isArray(v) ? v[0] : v;
-  }
-  return AnalysisLabQuerySchema.parse(flat);
+export type UrlQuery = Record<string, string | string[] | undefined>;
+
+export function firstQueryValue(value: UrlQuery[string]) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+export function parseAnalysisLabQuery(raw: UrlQuery): AnalysisLabQuery {
+  return AnalysisLabQuerySchema.parse(Object.fromEntries(Object.entries(raw).map(([key, value]) => [key, firstQueryValue(value)])));
+}
+
+export function parseAnalysisViewQuery(raw: UrlQuery) {
+  return {
+    query: parseAnalysisLabQuery(raw),
+    tab: AnalysisTabSchema.safeParse(firstQueryValue(raw.tab)).data,
+    example: firstQueryValue(raw.example)?.trim(),
+    harness: SimTrackSchema.safeParse(firstQueryValue(raw.track)).success || SimRoundSchema.safeParse(firstQueryValue(raw.round)).success,
+  };
 }
 
 export function serializeAnalysisLabQuery(q: Partial<AnalysisLabQuery>): string {

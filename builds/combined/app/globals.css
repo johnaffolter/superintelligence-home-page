@@ -4956,7 +4956,11 @@ article.story h2 a:hover {
 .nav-explore { appearance: none; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; gap: 0.25rem; }
 .nav-link[aria-current="location"] { color: var(--text); border-bottom-color: var(--border-strong); }
 .nav-primary > .nav-link { min-height: 44px; }
-.analysis-nav { margin-block-end: 0.8rem; }
+.analysis-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.875rem; margin-block: 0.75rem 0.8rem; }
+.analysis-nav .analysis-views { margin: 0; gap: 0.25rem; }
+.analysis-views a { justify-content: center; padding-inline: 0.65rem; }
+.analysis-secondary { display: inline-flex; gap: 0.3rem; align-items: center; min-block-size: 44px; color: var(--text); font-size: 0.875rem; text-underline-offset: 0.18em; }
+.analysis-secondary[aria-current="page"] { font-weight: 700; }
 .explore-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: 1rem; margin-block: 1rem; }
 .explore-groups h3 { margin: 0; font-size: 0.9rem; }
 .explore-groups ul { list-style: none; margin: 0; padding: 0; }

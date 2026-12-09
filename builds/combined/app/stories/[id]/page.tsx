@@ -5,6 +5,7 @@ import { RelatedResearch } from "@/components/related-research";
 import { CompositePoints } from "@/components/score-explanation";
 import { StoryActionsBar } from "@/components/story-actions-bar";
 import { StoryTimeline } from "@/components/story-timeline";
+import { StreamedAnchorFocus } from "@/components/streamed-anchor-focus";
 import trace from "@/components/story-trace.module.css";
 import { getBestStoryScoreBreakdown } from "@/lib/analysis";
 import { getCurrentUser } from "@/lib/auth";
@@ -76,6 +77,7 @@ export default async function StoryProvenancePage({
       </p>
 
       <article className="panel-card elevated-plate slot-mb-lg">
+        <StreamedAnchorFocus targets={["assessment", "evidence-heading"]} />
         <div className="story-header-row slot-mb-sm">
           <div className="story-kicker">
             <span>{headlineOnlyReporting ? "Indexed news headline" : story.updateType}</span>
