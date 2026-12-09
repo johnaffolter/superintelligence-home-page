@@ -1,3 +1,23 @@
+import type { StoryView } from "./stories";
+import { feedExcerpt } from "./text";
+
+export function selectLiveScoreExamples<T extends Pick<StoryView, "id" | "summary" | "url" | "bestScore">>(stories: readonly T[]) {
+  const candidates = stories.map((story) => ({ story, excerpt: feedExcerpt(story.summary, 240) }));
+  const readable = candidates.filter(({ story, excerpt }) => {
+    const source = URL.parse(story.url);
+    return Boolean(excerpt.text && !excerpt.wasTocBoilerplate && source &&
+      (source.protocol === "https:" || source.protocol === "http:") && source.hostname !== "news.google.com");
+  });
+  const pool = readable.length >= 2 ? readable : candidates;
+  const [higher, ...rest] = pool.toSorted((a, b) => b.story.bestScore - a.story.bestScore);
+  if (!higher) return [];
+  const lower = rest.reduce<typeof higher | undefined>((lowest, candidate) => {
+    if (candidate.story.id === higher.story.id) return lowest;
+    return !lowest || candidate.story.bestScore < lowest.story.bestScore ? candidate : lowest;
+  }, undefined);
+  return lower ? [higher, lower] : [higher];
+}
+
 export const SCORE_GUIDE_HREF = "/analysis?tab=worked-examples#score-guide";
 export const SCORE_EXAMPLES_HREF = "/analysis?tab=worked-examples#examples-heading";
 export const SCORE_BENCHMARK_HREF = "/analysis?tab=sim-loop#scoring-benchmark";

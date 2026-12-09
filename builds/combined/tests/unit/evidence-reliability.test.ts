@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { analyzeStory, computeBestStoryScore, detectBenchmarks, getBestStoryScoreBreakdown } from "../../lib/analysis.ts";
+import { selectLiveScoreExamples } from "../../lib/score-reading.ts";
 import { FEED_SCORE_EXAMPLES, getCompositeBenchmark } from "../../lib/scoring-evaluation.ts";
 import { getCurationBenchmark } from "../../lib/sim-loop.ts";
 import { feedExcerpt } from "../../lib/text.ts";
@@ -44,6 +45,23 @@ describe("Evidence reliability safeguards", () => {
     assert.ok(results[2].falseShortlists < Math.max(results[0].falseShortlists, results[1].falseShortlists));
     assert.ok(FEED_SCORE_EXAMPLES[0].rulesScore > FEED_SCORE_EXAMPLES[1].rulesScore);
     assert.ok(FEED_SCORE_EXAMPLES[0].composite > FEED_SCORE_EXAMPLES[1].composite);
+  });
+
+  it("uses distinct live result rows with contrasting composite scores and readable source text when possible", () => {
+    const story = (id: string, bestScore: number, summary = "The authors describe a method.", url = `https://example.org/${id}`) => ({ id, bestScore, summary, url });
+    const low = story("low", 24);
+    const high = story("high", 68);
+    const tied = story("tied", 68);
+    const headline = story("headline", 80, "", "https://news.google.com/article");
+    const outline = story("outline", 10, "Contents 1 Overview 2 Methods 3 Results");
+    const results = [low, high, tied, headline, outline];
+    const selected = selectLiveScoreExamples(results);
+    assert.deepEqual(selected.map((example) => example.story), [high, low]);
+    assert.equal(selected[0].excerpt.text, high.summary);
+    assert.deepEqual(results, [low, high, tied, headline, outline]);
+    assert.deepEqual(selectLiveScoreExamples([headline, outline]).map(({ story }) => story.id), ["headline", "outline"]);
+    assert.deepEqual(selectLiveScoreExamples([low, low]).map(({ story }) => story.id), ["low"]);
+    assert.deepEqual(selectLiveScoreExamples([]), []);
   });
 
   it("preserves attribution and sentence boundaries in feed excerpts", () => {

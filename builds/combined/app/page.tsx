@@ -62,7 +62,7 @@ export default async function HomePage({
             : `No stories on this page · ${totalMatching} matching stories`}
         </p>
       </div>
-      {query.page === 1 ? <FeedScoreExamples /> : null}
+      {query.page === 1 ? <FeedScoreExamples stories={stories} returnTo={returnTo} /> : null}
       {stories.length === 0 ? (
         <div className="empty-state">
           {activeTopicLabel || query.q || query.page > 1 || query.sort !== "newest" || query.window !== "all" || query.evidence !== "all" || query.curation !== "all" || query.preset ? (
