@@ -1,12 +1,10 @@
-import { z } from "zod";
 import { workedExampleLinks } from "@/lib/evidence-replay";
+import type { DemoView } from "@/lib/presentation-query";
 import { getCurationBenchmark } from "@/lib/sim-loop";
+import { GUIDED_DEMO_STOPS, guidedDemoHref, guidedDemoStop } from "@/lib/route-experience";
 import styles from "./stage.module.css";
 
 const media = "/presentation-media";
-const CaptureViewSchema = z.enum(["recording", "live", "screenshots"]);
-const FeedbackViewSchema = z.enum(["live", "screenshots", "benchmark"]);
-export type DemoView = z.infer<typeof CaptureViewSchema> | z.infer<typeof FeedbackViewSchema>;
 const captureOptions = [
   { id: "recording", label: "Watch demo" },
   { id: "live", label: "Try live" },
@@ -18,34 +16,52 @@ const feedbackOptions = [
   { id: "benchmark", label: "Scoring replay" },
 ] as const satisfies readonly { id: DemoView; label: string }[];
 
-export const feedbackComparisonHref = "/presentation?slide=7&view=screenshots#feedback-view";
+export function GuidedStop({ slide, view }: { slide: number; view: DemoView }) {
+  const index = guidedDemoStop(slide, view);
+  const stop = GUIDED_DEMO_STOPS[index];
+  if (!stop) return slide === 7 ? <h2 id="feedback-view" tabIndex={-1} className={`research-anchor ${styles.comparisonHeading}`}>Classmate notes</h2> : null;
+  return <header className={styles.guidedStop}>
+    <p className={styles.stepLabel}>Guided demo · {index + 1} of {GUIDED_DEMO_STOPS.length} · {stop.evidence}</p>
+    <h2 id={stop.destination.anchor} tabIndex={-1} className="research-anchor">{stop.label}</h2>
+    <p>{stop.limit}</p>
+  </header>;
+}
 
-export function parseDemoView(value: unknown, slideId: number): DemoView {
-  if (slideId === 7) return FeedbackViewSchema.safeParse(value).data ?? "live";
-  return CaptureViewSchema.safeParse(value).data ?? "recording";
+export function GuidedContinuation({ slide, view }: { slide: number; view: DemoView }) {
+  const index = guidedDemoStop(slide, view);
+  if (index < 0) return null;
+  const next = GUIDED_DEMO_STOPS[index + 1];
+  const deckHref = `/presentation?slide=${slide}#slide-navigation`;
+  return <nav className={styles.guidedActions} aria-label="Guided demo continuation">
+    <a className={styles.guidedPrimary} href={next ? guidedDemoHref(next) : deckHref}>{next ? next.label : "Return to the slide deck"} <span aria-hidden="true">→</span></a>
+    {next ? <a className={styles.demoAction} href={deckHref}>Back to slide controls</a> : null}
+  </nav>;
 }
 
 export function FeedbackOptions({ view }: { view: DemoView }) {
-  return <nav id="feedback-view" tabIndex={-1} className={`research-anchor ${styles.options}`} aria-label="Classmate testing views">
-    {feedbackOptions.map(({ id, label }) => <a key={id} href={`/presentation?slide=7&view=${id}#feedback-view`} aria-current={id === view ? "page" : undefined}>{label}</a>)}
-  </nav>;
+  return <details className={styles.notes}>
+    <summary>Other feedback and evidence views</summary>
+    <nav className={styles.options} aria-label="Feedback and evidence views">
+      {feedbackOptions.map(({ id, label }) => <a key={id} href={`/presentation?slide=7&view=${id}#feedback-view`} aria-current={id === view ? "page" : undefined}>{label}</a>)}
+    </nav>
+  </details>;
 }
 
 export function DemoOptions({ view }: { view: DemoView }) {
-  return <nav id="demo-format" tabIndex={-1} className={`research-anchor ${styles.options}`} aria-label="Demo format">
-    {captureOptions.map(({ id, label }) => <a key={id} href={`/presentation?slide=4&view=${id}#demo-format`} aria-current={id === view ? "page" : undefined}>{label}</a>)}
-  </nav>;
+  return <details className={styles.notes}>
+    <summary>Story recording, screenshots, and text</summary>
+    <nav className={styles.options} aria-label="Demo format">
+      {captureOptions.map(({ id, label }) => <a key={id} href={`/presentation?slide=4&view=${id}#demo-format`} aria-current={id === view ? "page" : undefined}>{label}</a>)}
+    </nav>
+    <p>Text walkthrough: Open story 340’s assessment and find “AI Safety” in the indexed summary. The recorded significance is 19/100 (8 source type, 7 update type, 4 topic match). Use the evidence section to open LessWrong and read the discussion in context. The index does not verify the argument.</p>
+  </details>;
 }
 
 export function DemoExhibit({ view }: { view: DemoView }) {
   if (view === "live") return <div className={styles.liveSteps}>
-    <ol>
-      <li><a href="/stories/340#assessment">Find the match in story 340</a><span>Live record · Look for the words “AI safety”.</span></li>
-      <li><a href="/stories/340#evidence-heading">Find the original source</a><span>Live record · Read past the indexed summary.</span></li>
-      <li><a href={workedExampleLinks().example}>Replay a separate scoring example</a><span>Practice only · Compare the rules estimate with the evidence check.</span></li>
-    </ol>
-    <p className={styles.demoNote}><a href={feedbackComparisonHref}>Show what improved in Combined</a></p>
-    <p className={styles.demoNote}><a href="/automation#automation-capabilities">See what an agent can read</a> without triggering a job or changing a verdict.</p>
+    <a href="/stories/340#assessment">Find the phrase match in story 340</a>
+    <p>Look for “AI Safety”, then follow the LessWrong link in the story’s evidence section. Return here with Back to continue the demo.</p>
+    <a href="/stories/340#evidence-heading">Jump to the original-source section</a>
   </div>;
   if (view === "screenshots") return <figure className={styles.exhibit}>
     <a href={`${media}/story-assessment.jpg`}><img width={1280} height={720} src={`${media}/story-assessment.jpg`} alt="Story 340’s index decision shows that AI safety was the matched phrase and says the original claims were not verified" /></a>
@@ -79,7 +95,7 @@ export function InspectorComparison() {
   const after = 470;
   return <section className={styles.comparison} aria-labelledby="inspector-comparison-heading">
     <h2 id="inspector-comparison-heading" className={styles.comparisonHeading}>{before - after} px earlier to the next check</h2>
-    <p>Same Alignment Faking passage, same 390 px viewport. Measured in preview, not a classmate retest.</p>
+    <p>Same Alignment Faking passage, same 390 px viewport. Measured on these prior preview captures.</p>
     <div className={styles.comparisonPhotos}>{[
       { phase: "Before", position: before, file: "inspector-before", alt: "Five analysis navigation chips push most of the next-check card below the first screen" },
       { phase: "After", position: after, file: "inspector-after", alt: "Edit passage and Study examples sit above a complete Next check card, with explanation closed" },
@@ -88,6 +104,10 @@ export function InspectorComparison() {
       <a href={`${media}/${file}.png`} aria-label={`Open the ${phase.toLowerCase()} screenshot full size`}><img src={`${media}/${file}.png`} width={390} height={844} loading="lazy" alt={alt} /></a>
     </figure>)}</div>
     <a className={styles.demoAction} href={workedExampleLinks("alignment-faking").inspector}>Try the same passage live <span aria-hidden="true">→</span></a>
+    <details className={styles.notes}>
+      <summary>Earlier search-position measurement</summary>
+      <p>In a separate 390 px comparison, search moved from 1,366 to 1,000 px down the page. That is a prior team measurement, not a result for this revision or a classmate retest.</p>
+    </details>
   </section>;
 }
 

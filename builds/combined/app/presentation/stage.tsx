@@ -1,4 +1,5 @@
-import { DemoExhibit, DemoOptions, FeedbackOptions, InspectorComparison, ScoringReplayComparison, type DemoView } from './demo';
+import { DemoExhibit, DemoOptions, FeedbackOptions, GuidedContinuation, GuidedStop, InspectorComparison, ScoringReplayComparison } from './demo';
+import type { DemoView } from '@/lib/presentation-query';
 import { SlideAnnotations, type SlideCompanion } from './notes';
 import slides from './slides.json';
 import styles from './stage.module.css';
@@ -23,12 +24,11 @@ export function SlideStage({ slide, view }: { slide: SlideCompanion; view: DemoV
     <div className={styles.body}><div className={styles.heading}><p>{slide.section}</p><h1 id="slide-heading" className="research-anchor" tabIndex={-1}>{s.title}</h1>
       {n === 4 ? <p className={styles.dek}>Its summary matched <strong>AI safety</strong>. That explains why the index included it, not whether the claim is true.</p> : null}
     </div>
-    {n === 7 ? <FeedbackOptions view={view} /> : null}
+    <GuidedStop slide={n} view={view} />
     {n === 1 ? <div className={styles.split}><div><p className={styles.lead}>One headline. Two questions.</p><p>Why did the index select it?<br/>What does the original actually say?</p></div><Exhibit file="story" alt="Recorded story card: Counting Arguments for AI Doom, with assessment and original-source links" caption="Exhibit A · Recorded homepage card"/></div>
     : n === 4 ? <div className={styles.demoLayout}>
       <section className={styles.demoFrame} aria-labelledby="demo-heading">
         <h2 id="demo-heading" className={styles.visuallyHidden}>Story 340 walkthrough</h2>
-        <DemoOptions view={view} />
         <div id="demo-content" className={styles.demoContent} tabIndex={-1}>
           <DemoExhibit view={view} />
         </div>
@@ -42,8 +42,11 @@ export function SlideStage({ slide, view }: { slide: SlideCompanion; view: DemoV
     : n === 6 ? <div className={styles.split}><div><p className={styles.lead}>A phrase match is not a finding.</p><p>Off-topic mentions can get in. Relevant work using different words can be missed.</p><p><strong>Our safeguard:</strong> Show the match. Link the source. Both partners still need to check 20 stories.</p></div><Exhibit file="match" alt="Story 340 assessment: Safety and risk matched AI safety. These are phrase matches, not findings." caption="EXHIBIT B · Story 340 assessment"/></div>
     : n === 7 && view === "screenshots" ? <InspectorComparison />
     : n === 7 && view === "benchmark" ? <ScoringReplayComparison />
-    : n === 7 ? <div className={styles.split}><div><p className={styles.lead}>366 px less scrolling</p><p>One reader lost their place on mobile. Search moved from 1,366 to 1,000 px down the same 390 px screen, and choosing a topic now opens its results.</p><p>Two readers asked why discussions counted as analysis. The assessment now explains that category.</p></div><Exhibit file="results" alt="Mobile results headed Interpretability results above the first matching story" caption="Exhibit C · Working build, not a classmate retest"/></div>
+    : n === 7 ? <div className={styles.split}><div><p className={styles.lead}>Readers needed a clearer next step.</p><p>One reader lost their place on mobile. Two asked why discussions counted as research analysis.</p><p>The team added named topic results and an explanation of the story category. Classmates have not yet repeated those tasks.</p></div><Exhibit file="results" alt="Mobile results headed Interpretability results above the first matching story" caption="Team’s recorded response · Not a classmate retest"/></div>
     : <Blocks items={s.blocks}/>}
+    <GuidedContinuation slide={n} view={view} />
+    {n === 4 ? <DemoOptions view={view} /> : null}
+    {n === 7 ? <FeedbackOptions view={view} /> : null}
     </div>
     {n === 7 && view === "benchmark" ? null : <SlideAnnotations slide={slide} source={n === 7 && view === "screenshots" ? "Paired captures from the Combined preview" : s.source} />}
   </section>;

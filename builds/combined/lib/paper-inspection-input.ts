@@ -15,7 +15,7 @@ function normalizeText(text: string, limit: number) {
 export function normalizePaperInspection(input: PaperInspectionInput): PaperInspectionInput {
   return {
     title: normalizeText(input.title, PAPER_TEXT_LIMITS.title),
-    summary: normalizeText(input.summary, PAPER_TEXT_LIMITS.summary),
+    summary: input.summary.slice(0, PAPER_TEXT_LIMITS.summary).toWellFormed(),
     url: normalizeText(input.url, PAPER_TEXT_LIMITS.url),
     sourceKind: input.sourceKind,
     sourceCount: Number.isFinite(input.sourceCount) ? Math.min(10, Math.max(0, Math.trunc(input.sourceCount))) : 1,

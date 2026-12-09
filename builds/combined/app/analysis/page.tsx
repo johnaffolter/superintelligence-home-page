@@ -9,12 +9,12 @@ import { RouteHero } from "@/components/route-hero";
 import { ScoringBenchmark } from "@/components/scoring-benchmark";
 import { getCurrentUser } from "@/lib/auth";
 import { WORKED_EVALUATION_EXAMPLES } from "@/lib/canon-stories";
-import { EvidenceReplayCaseSchema, workedExampleInput, workedExampleLinks } from "@/lib/evidence-replay";
+import { harnessHref, resolveAnalysisView, workedExampleInput, workedExampleLinks } from "@/lib/evidence-replay";
 import { ExampleComparison } from "@/components/example-comparison";
 import { ScoringHandoff } from "@/components/scoring-handoff";
 import { paperInspectionLinks, resolvePaperInspection } from "@/lib/paper-inspection-input";
 import { RESEARCH_ACTIONS } from "@/lib/route-experience";
-import { parseAnalysisLabQuery, serializeAnalysisLabQuery, type AnalysisTab } from "@/lib/schemas";
+import type { UrlQuery } from "@/lib/schemas";
 import {
   getSimOuterLoopReport,
   runSiHarnessVariant,
@@ -28,44 +28,39 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-function AnalysisNavigation({ active, example, against, href }: { active: Exclude<AnalysisTab, "forensics">; example: string; against?: string; href: string }) {
-  const links = workedExampleLinks(example, against);
-  const views = [
-    { id: "guide", ...RESEARCH_ACTIONS.guide, href: links.guide },
-    { id: "worked-examples", ...RESEARCH_ACTIONS.scores, href: links.example.split("#")[0] },
-    { id: "live-inspector", ...RESEARCH_ACTIONS.inspector, href: active === "live-inspector" ? href : links.inspector.split("#")[0] },
-    { id: "sim-loop", ...RESEARCH_ACTIONS.benchmark, href: active === "sim-loop" ? href : links.benchmark },
+function AnalysisNavigation({ state }: { state: ReturnType<typeof resolveAnalysisView> }) {
+  const { view, links, inspectorHref, benchmarkHref } = state;
+  const primary = [
+    { id: "guide", label: "Guide", href: links.guide },
+    { id: "worked-examples", label: "Examples", href: links.example.split("#")[0] },
+    { id: "live-inspector", label: "Inspect", href: inspectorHref.split("#")[0] },
   ];
-  return (
-    <nav className="guide-nav analysis-nav" aria-label="Research analysis sections">
-      {views.map(({ id, label, href }) => <Link key={id} href={href} aria-current={active === id ? "page" : undefined}>{label}</Link>)}
+  return <div className="analysis-nav">
+    <nav className="guide-nav analysis-views" aria-label="Research analysis sections">
+      {primary.map(({ id, label, href }) => <a key={id} href={href} aria-current={view === id ? "page" : undefined}>{label}</a>)}
     </nav>
-  );
+    <nav aria-label="Scoring evidence">
+      <a className="analysis-secondary" href={benchmarkHref} aria-current={view === "sim-loop" ? "page" : undefined}>Scoring tests <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>;
 }
 
 export default async function AnalysisLabPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<UrlQuery>;
 }) {
-  const raw = await searchParams;
-  const q = parseAnalysisLabQuery(raw);
-  const selectedExample = WORKED_EVALUATION_EXAMPLES.find((e) => e.id === q.example) ?? WORKED_EVALUATION_EXAMPLES[0];
-  const requestedTab = Array.isArray(raw.tab) ? raw.tab[0] : raw.tab;
-  if (q.tab === "forensics") redirect(RESEARCH_ACTIONS.scoringComparison.href);
-  const peer = EvidenceReplayCaseSchema.safeParse(q.against);
-  const against = peer.success && peer.data !== selectedExample.id ? peer.data : undefined;
-  const caseContext = { example: selectedExample.id, against };
-  const links = workedExampleLinks(selectedExample.id, against);
-  const explicitRound = raw.round !== undefined || raw.track !== undefined;
-  const explicitTools = requestedTab === "sim-loop" || q.tab === "live-inspector" || explicitRound || Boolean(q.title);
-  const showExample = q.tab === "worked-examples" || (requestedTab !== "guide" && !explicitTools && raw.example !== undefined);
-  if (requestedTab === "guide" || !explicitTools || showExample) {
+  const state = resolveAnalysisView(await searchParams);
+  const { query: q, view, selected: selectedExample, context: caseContext, links, custom, inspectorHref, benchmarkHref, harness: explicitRound } = state;
+  const { against } = caseContext;
+  if (view === "forensics") redirect(RESEARCH_ACTIONS.scoringComparison.href);
+  const showExample = view === "worked-examples";
+  if (view === "guide" || showExample) {
     return <>
       <RouteHero route="analysis" title={showExample ? RESEARCH_ACTIONS.scores.label : undefined}
         description={showExample ? "Run the same scoring rules on fixed samples. These are not live ratings." : undefined}
         primary={false} related={showExample ? [] : undefined} />
-      <AnalysisNavigation active={showExample ? "worked-examples" : "guide"} {...caseContext} href={links.example} />
+      <AnalysisNavigation state={state} />
       {showExample ? <div className="guide-utilities" role="group" aria-label="Share the selected example">
         <CopyLinkButton relativeHref={links.example} />
         <a href={links.json} className="btn-secondary btn-small">Replay JSON</a>
@@ -75,13 +70,12 @@ export default async function AnalysisLabPage({
     </>;
   }
 
-  if (q.tab === "live-inspector") {
-    const currentHref = serializeAnalysisLabQuery({ ...q, ...caseContext, track: undefined, round: undefined });
+  if (view === "live-inspector") {
     const user = await getCurrentUser().catch(() => null);
-    const signinHref = user ? null : `/signin?${new URLSearchParams({ returnTo: `${currentHref}#evidence-decision` })}`;
+    const signinHref = user ? null : `/signin?${new URLSearchParams({ returnTo: `${inspectorHref.split("#")[0]}#evidence-decision` })}`;
     const sampleInput = workedExampleInput(selectedExample);
     const sampleRun = paperInspectionLinks(sampleInput, selectedExample.id, against);
-    const fixedShare = sampleRun ? { inputPage: sampleRun.page, page: links.inspector, json: links.json } : null;
+    const fixedShare = !custom && sampleRun ? { inputPage: sampleRun.page, page: links.inspector, json: links.json } : null;
     const secondaryExample = paperInspectionLinks({
       title: "A newsletter reports an AI alignment result",
       summary: "A report says a frontier AI study improved oversight accuracy by 18%. That may depend on the tasks. The report does not explain how the baseline was chosen.",
@@ -91,9 +85,10 @@ export default async function AnalysisLabPage({
       <header className="inspector-heading">
         <h1 className="feed-heading" id="inspector-heading">{RESEARCH_ACTIONS.inspector.label}</h1>
       </header>
-      <AnalysisNavigation active="live-inspector" {...caseContext} href={currentHref} />
+      <AnalysisNavigation state={state} />
+      {custom ? <div className="guide-utilities"><a className="btn-ghost btn-small" href={links.inspector}>Reset to the fixed example</a></div> : null}
       <section aria-labelledby="inspector-heading">
-        <InteractivePaperFigure key={currentHref} initialInput={resolvePaperInspection(q, sampleInput)} {...caseContext} signinHref={signinHref} fixedShare={fixedShare} />
+        <InteractivePaperFigure key={inspectorHref} initialInput={resolvePaperInspection(q, sampleInput)} {...caseContext} signinHref={signinHref} fixedShare={fixedShare} />
         <EvidenceCalibrationPanel />
         <details className="advanced-filters-disclosure evidence-example-more">
           <summary>Other practice examples</summary>
@@ -108,7 +103,6 @@ export default async function AnalysisLabPage({
     </>;
   }
 
-  const benchmarkHref = serializeAnalysisLabQuery({ tab: "sim-loop", ...caseContext, track: explicitRound ? q.track : undefined, round: explicitRound ? q.round : undefined });
   const simReport = getSimOuterLoopReport(q.track, q.round);
   const activeEntry =
     simReport.memoryLedger.find((m) => m.round === simReport.activeRound) ??
@@ -116,15 +110,15 @@ export default async function AnalysisLabPage({
 
   return (
     <>
-      <RouteHero route="analysis" title={RESEARCH_ACTIONS.benchmark.label} description="Index scores classify stories. They do not verify claims." primary={false} related={[]} />
-      <AnalysisNavigation active="sim-loop" {...caseContext} href={benchmarkHref} />
+      <RouteHero route="analysis" title="Scoring tests" description="Replay fixed cases to see how the rules behave. These tests do not verify claims or measure live ranking." primary={false} related={[]} />
+      <AnalysisNavigation state={state} />
       <div className="guide-utilities" role="group" aria-label="Share the scoring benchmark">
         <CopyLinkButton relativeHref={`${benchmarkHref}${explicitRound ? "#harness-round" : "#scoring-benchmark"}`} />
         <a href={`/api/analyze${benchmarkHref.slice("/analysis".length)}`} className="btn-secondary btn-small">Benchmark JSON</a>
         {explicitRound ? <Link href={links.benchmark} className="btn-ghost btn-small">Reset benchmark round</Link> : null}
       </div>
 
-      {q.tab === "sim-loop" && (
+      {view === "sim-loop" && (
         <section aria-labelledby="harness-intro-heading">
           <ScoringBenchmark />
           <ScoringHandoff />
@@ -136,20 +130,20 @@ export default async function AnalysisLabPage({
             <p className="section-lede">These {SI_BENCHMARK_CASES.length} fixed curation cases check scoring behavior. They are not live stories or independent assessments.</p>
             <Link className="research-text-link" href={RESEARCH_ACTIONS.scoringComparison.href}>{RESEARCH_ACTIONS.scoringComparison.label}</Link>
           </div>
-          <details id="harness-round" tabIndex={-1} className="advanced-filters-disclosure guide-harness-disclosure research-anchor" open={raw.track !== undefined || raw.round !== undefined}>
+          <details id="harness-round" tabIndex={-1} className="advanced-filters-disclosure guide-harness-disclosure research-anchor" open={explicitRound}>
             <summary><span>View harness rounds and decoder replay</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
           <div className="workspace-toolbar slot-mb-lg">
             <div className="toolbar-top-bar">
               <div className="view-lenses" role="group" aria-label="Select SIM outer-loop domain track">
                 <Link
-                  href={`${serializeAnalysisLabQuery({ tab: "sim-loop", ...caseContext, track: "si-curation", round: 3 })}#harness-round`}
+                  href={`${harnessHref(caseContext, "si-curation", 3)}#harness-round`}
                   className="lens-tab"
                   aria-current={q.track === "si-curation" ? "true" : undefined}
                 >
                   Track A · Curation Harness (H₀ → H₃)
                 </Link>
                 <Link
-                  href={`${serializeAnalysisLabQuery({ tab: "sim-loop", ...caseContext, track: "gemma-decoder", round: 1 })}#harness-round`}
+                  href={`${harnessHref(caseContext, "gemma-decoder", 1)}#harness-round`}
                   className="lens-tab"
                   aria-current={q.track === "gemma-decoder" ? "true" : undefined}
                 >
@@ -162,7 +156,7 @@ export default async function AnalysisLabPage({
                 {[0, 1, 2, 3].map((r) => (
                   <Link
                     key={r}
-                    href={`${serializeAnalysisLabQuery({ tab: "sim-loop", ...caseContext, track: q.track, round: r })}#harness-round`}
+                    href={`${harnessHref(caseContext, q.track, r)}#harness-round`}
                     className="taxonomy-chip"
                     aria-current={simReport.activeRound === r ? "true" : undefined}
                   >
@@ -366,7 +360,7 @@ export default async function AnalysisLabPage({
                     <li key={entry.round} className={`stack-row ledger-stack-row${isCurrent ? " highlighted" : ""}`}>
                       <div className="ledger-row-inner">
                         <Link
-                          href={`${serializeAnalysisLabQuery({ tab: "sim-loop", ...caseContext, track: q.track, round: entry.round })}#harness-round`}
+                          href={`${harnessHref(caseContext, q.track, entry.round)}#harness-round`}
                           className={`ledger-round-link${isCurrent ? " is-current" : ""}`}
                         >
                           Round {entry.round} · {entry.retainedHarnessId}

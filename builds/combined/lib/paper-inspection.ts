@@ -5,7 +5,8 @@ import { tagText } from "./ontology";
 import { evaluatePaperRigor } from "./paper-rigor";
 import type { PaperInspectionInput } from "./paper-inspection-input";
 
-export function evaluatePaperInspection(input: PaperInspectionInput) {
+export function evaluatePaperInspection(passage: PaperInspectionInput) {
+  const input = { ...passage, summary: passage.summary.trim() };
   const tagged = tagText(input.title, input.summary);
   const analysis = analyzeStory({ ...input, topics: tagged.topics, sourceKinds: [input.sourceKind] });
   const rules = evaluateAssessmentRules({

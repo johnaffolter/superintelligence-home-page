@@ -16,7 +16,7 @@ function replay(href: string) {
 
 test("page and JSON links replay the edited text and its actual source metadata", () => {
   const draft = {
-    ...example, title: "  Is a comparison enough?  ", summary: `  ${"x".repeat(1499)}😀 more  `,
+    ...example, title: "  Is a comparison enough?  ", summary: `${"x".repeat(1499)}😀 more  `,
     url: "", sourceKind: "forum" as const, sourceCount: 0,
   };
   const normalized = normalizePaperInspection(draft);
