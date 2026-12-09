@@ -3,7 +3,7 @@ import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
-import { PageGuide } from "@/components/page-guide";
+import { DIRECTORY_GROUPS, DIRECTORY_ROUTES, ROUTE_GROUPS } from "@/lib/route-experience";
 import { normalizeTheme, THEME_SPECS } from "@/lib/theme";
 import { getCurrentUser } from "@/lib/auth";
 import "./globals.css";
@@ -55,7 +55,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </a>
         <SiteHeader user={user} initialTheme={theme} />
         <main id="main-content" className="page-main" tabIndex={-1}>
-          <PageGuide />
           {children}
         </main>
         <footer className="site-footer">
@@ -65,32 +64,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <p>For research and education only. Nothing on this site is legal, medical, health, or investment advice.</p>
             </div>
             <nav className="footer-links" aria-label="Explore the Research Index">
-              <section aria-labelledby="footer-read">
-                <h2 id="footer-read">Read</h2>
-                <ul>
-                  <li><Link href="/brief">Daily brief</Link></li>
-                  <li><Link href="/pulse">Pulse deep dive</Link></li>
-                  <li><Link href="/sources">Source directory</Link></li>
-                </ul>
-              </section>
-              <section aria-labelledby="footer-inspect">
-                <h2 id="footer-inspect">Inspect</h2>
-                <ul>
-                  <li><Link href="/review">Indexing method</Link></li>
-                  <li><Link href="/analysis">Research reading guide</Link></li>
-                  <li><Link href="/reviewers">Reviewer guide</Link></li>
-                  <li><Link href="/queue">Review queue</Link></li>
-                </ul>
-              </section>
-              <section aria-labelledby="footer-tools">
-                <h2 id="footer-tools">Tools</h2>
-                <ul>
-                  <li><Link href="/publish">Publish &amp; share</Link></li>
-                  <li><Link href="/compare">Build comparison</Link></li>
-                  <li><Link href="/limits">Usage limits</Link></li>
-                  <li><a href="/api/feed.atom">Atom feed</a> <span aria-hidden="true">·</span> <a href="/api/sources.opml">OPML</a></li>
-                </ul>
-              </section>
+              {DIRECTORY_GROUPS.map((group) => (
+                <section key={group} aria-labelledby={`footer-${group}`}>
+                  <h2 id={`footer-${group}`}>{ROUTE_GROUPS[group]}</h2>
+                  <ul>
+                    {DIRECTORY_ROUTES.filter(([, route]) => route.group === group).map(([id, route]) => (
+                      <li key={id}><Link href={route.path} prefetch={false}>{route.label}</Link></li>
+                    ))}
+                    {group === "tools" ? <li><a href="/api/feed.atom">Atom feed</a> <span aria-hidden="true">·</span> <a href="/api/sources.opml">OPML</a></li> : null}
+                  </ul>
+                </section>
+              ))}
             </nav>
           </div>
         </footer>

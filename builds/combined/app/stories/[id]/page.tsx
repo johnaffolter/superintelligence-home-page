@@ -8,6 +8,7 @@ import trace from "@/components/story-trace.module.css";
 import { getCurrentUser } from "@/lib/auth";
 import { ALIGNMENT_FEED_HREF, DAILY_INTAKE_HREF, WEEKLY_DIGEST_HREF } from "@/lib/editorial";
 import { safeFeedReturn } from "@/lib/feed-return";
+import { EXPLANATION_LABEL, resolveReadingExplanation } from "@/lib/reading-explanation";
 import { getSourceReadingNote, readingTopics } from "@/lib/story-reading";
 import { SCORE_GUIDE_HREF, SCORE_LIMIT, STORY_SCORE_LABELS } from "@/lib/score-reading";
 import { getStoryById } from "@/lib/stories";
@@ -53,7 +54,8 @@ export default async function StoryProvenancePage({
   const recordedUrl = URL.parse(story.url);
   const sourceUrl = recordedUrl && ["http:", "https:"].includes(recordedUrl.protocol) ? recordedUrl : null;
   const isNewsIndex = sourceUrl?.hostname === "news.google.com";
-  const isRuleBased = story.aiModel === "tier0-ontology" || story.aiModel === "tier0-ontology-fallback";
+  const explanation = resolveReadingExplanation(story);
+  const assessmentNote = resolveReadingExplanation({ ...story, scopeReason: null });
   const topicMatches = readingTopics(story.topics);
   const readingNote = getSourceReadingNote(story.url);
   const headlineOnlyReporting = isNewsIndex && !indexedSummary.text;
@@ -106,7 +108,7 @@ export default async function StoryProvenancePage({
           )}
           <dl className="story-assessment-summary">
             <dt>Why it matched</dt>
-            <dd>{story.scopeReason || "No scope explanation was recorded."}</dd>
+            <dd>{explanation.origin === "unavailable" ? `${EXPLANATION_LABEL.unavailable}.` : <><strong>{EXPLANATION_LABEL[explanation.origin]}:</strong> {explanation.text}</>}</dd>
             {topicMatches.length ? <>
               <dt>How the index groups it</dt>
               <dd><ul className="reading-topic-list">{topicMatches.slice(0, 2).map(({ id, labels, phrase, meaning }) => (
@@ -175,7 +177,7 @@ export default async function StoryProvenancePage({
           <div><dt>{STORY_SCORE_LABELS.composite}</dt><dd>{story.bestScore}/100</dd></div>
           <div><dt>{STORY_SCORE_LABELS.assessment}</dt><dd>{story.aiScore === null ? "Not recorded" : `${story.aiScore.toFixed(1)}/10`}</dd></div>
         </dl>
-        {story.aiReason && <p><strong>{isRuleBased ? "Rule-based assessment note" : "Recorded assessment note"}:</strong> {story.aiReason} {story.aiModel ? `(${story.aiModel})` : ""}</p>}
+        {assessmentNote.origin !== "unavailable" && explanation.origin !== "unavailable" && assessmentNote.text !== explanation.text && <p><strong>{EXPLANATION_LABEL[assessmentNote.origin]}:</strong> {assessmentNote.text} {story.aiModel ? `(${story.aiModel})` : ""}</p>}
         {topicMatches.length > 0 && <details className="advanced-filters-disclosure">
           <summary>Show all matched topics</summary>
           <ul className="stack-list">{topicMatches.map(({ id, labels, phrases }) => (

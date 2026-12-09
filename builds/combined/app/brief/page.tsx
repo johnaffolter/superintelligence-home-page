@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DailyEdition } from "@/components/daily-edition";
+import { RouteHero } from "@/components/route-hero";
 import { WeeklyDigestSection } from "@/components/weekly-digest";
 import { ALIGNMENT_FEED_HREF } from "@/lib/editorial";
 import { describeResearchPool, getResearchBrief } from "@/lib/research-intake";
@@ -26,26 +27,18 @@ export default async function BriefPage() {
 
   return (
     <>
-      <div className="feed-banner">
-        <div>
-          <h1 className="feed-heading">The Daily Research Brief</h1>
-          <p className="feed-subtitle">A quick read on advanced AI research. Start with the latest publications, then follow the evidence back to the source.</p>
-        </div>
-        <div className="utility-group">
-          <a href="#weekly-digest" className="btn-primary">Weekly digest ↓</a>
-          <Link href="/pulse#alignment" className="btn-secondary">Pulse: Alignment &amp; Control →</Link>
-        </div>
-      </div>
-
-      <nav className="story-reading-links" aria-label="Research brief shortcuts">
-        <Link href={SCORE_GUIDE_HREF}>How to read index scores →</Link>
-        <Link href={ALIGNMENT_FEED_HREF}>Browse Alignment &amp; Control →</Link>
-        <Link href="/publish">Publish &amp; share →</Link>
-      </nav>
-
-      <p className="section-lede">{describeResearchPool(candidatePool)} <Link href="/review">How stories are chosen →</Link></p>
+      <RouteHero route="brief" />
       <DailyEdition edition={daily} />
       <WeeklyDigestSection digest={weekly} />
+      <details className="advanced-filters-disclosure">
+        <summary>Selection and scoring notes</summary>
+        <p className="section-lede">{describeResearchPool(candidatePool)}</p>
+        <nav className="story-reading-links" aria-label="Research brief resources">
+          <Link href="/review">How stories are chosen</Link>
+          <Link href={SCORE_GUIDE_HREF}>How to read index scores</Link>
+          <Link href={ALIGNMENT_FEED_HREF}>Browse Alignment &amp; Control</Link>
+        </nav>
+      </details>
 
       <section className="panel-card" aria-labelledby="brief-pulse-heading">
         <h2 id="brief-pulse-heading" className="panel-card-heading">Go deeper with Pulse</h2>

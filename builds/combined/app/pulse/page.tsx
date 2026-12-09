@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { localizeRouteHref, ROUTES } from "@/lib/route-experience";
 import { ResearchDeskSection } from "@/components/research-desk-section";
 import { ALIGNMENT_FEED_HREF, storyPath } from "@/lib/editorial";
 import { getPublicResearchDesk } from "@/lib/research-desk-read";
@@ -147,9 +148,8 @@ export default async function PulsePage() {
         <p className={styles.kicker}>The Research Index · Editorial</p>
         <h1>Superintelligence <em>Pulse</em></h1>
         <nav aria-label="Pulse sections" className={styles.links}>
-          <a href="#live-desk" className="btn-primary">Latest research <span aria-hidden="true">↓</span></a>
-          <a href="#sample" className="research-text-link">Featured explainer <span aria-hidden="true">↓</span></a>
-          <a href="#desk-run-log" className="research-text-link">Run log <span aria-hidden="true">↓</span></a>
+          <a href={localizeRouteHref("pulse", ROUTES.pulse.primary.href)} className="btn-primary">{ROUTES.pulse.primary.label} <span aria-hidden="true">↓</span></a>
+          {ROUTES.pulse.related.map(({ href, label }) => <a key={href} href={localizeRouteHref("pulse", href)} className="research-text-link">{label} <span aria-hidden="true">↓</span></a>)}
         </nav>
       </header>
 

@@ -3,6 +3,7 @@ import { FeedToolbar } from "@/components/feed-toolbar";
 import { InteractiveSiAtlas } from "@/components/interactive-si-atlas";
 import { ResearchFrontDoor } from "@/components/research-front-door";
 import { ResearchMethods } from "@/components/research-methods";
+import { RouteHero } from "@/components/route-hero";
 import { StoryCard } from "@/components/story-card";
 import { getCurrentUser } from "@/lib/auth";
 import { PublicFeedBusyError } from "@/lib/db";
@@ -42,30 +43,7 @@ export default async function HomePage({
   return (
     <>
       {returnTo === "/" ? <ResearchFrontDoor story={stories[0]} signedIn={Boolean(user)} /> : (
-      <div className="feed-banner">
-        <div className="feed-banner-copy">
-          <div className="banner-eyebrow-row">
-            <span className="editorial-section-tag">Open Research Observatory</span>
-            <span className="atlas-divider-dot" aria-hidden="true">/</span>
-            <span className="editorial-section-meta">Research index · Methods &amp; provenance</span>
-          </div>
-          <h1 className="feed-heading">
-            {activeTopicLabel
-              ? `${activeTopicLabel}`
-              : "Research on advanced AI and its risks"}
-          </h1>
-          <p className="feed-subtitle">
-            {activeTopicLabel
-              ? `Explore indexed research and reporting on ${activeTopicLabel}. Inspect the original source and the signals behind each assessment.`
-              : "An index of research and reporting on AI capabilities, alignment, interpretability, evaluations, and governance. Explore the evidence, inspect the methods, and follow each result to its source."}
-          </p>
-          <div className="utility-group">
-            <Link href="/brief" className="btn-primary">Read the daily brief →</Link>
-            <a href="#results" className="feed-jump-link">Jump to results ↓</a>
-          </div>
-        </div>
-
-      </div>
+        <RouteHero route="home" title={activeTopicLabel ?? "Filtered research"} status={`${totalMatching} matching ${totalMatching === 1 ? "story" : "stories"}`} primary={{ label: "Jump to results", href: "#results" }} />
       )}
 
       <div id="research-controls" className="research-anchor" tabIndex={-1}>

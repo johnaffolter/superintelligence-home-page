@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
+import { test } from "node:test";
+import { join } from "node:path";
+import { DIRECTORY_ROUTES, localizeRouteHref, primaryRouteForPath, ROUTES, RouteExperienceSchema, routeForPath } from "../../lib/route-experience";
+import { resolveReadingExplanation } from "../../lib/reading-explanation";
+
+function pagePaths(dir = "app", path = ""): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.isDirectory()) return pagePaths(join(dir, entry.name), `${path}/${entry.name}`);
+    return entry.name === "page.tsx" ? [path || "/"] : [];
+  });
+}
+
+test("every Combined page has a distinct, validated experience with a reachable local action", () => {
+  const expected = pagePaths().map((path) => path === "/stories/[id]" ? "/stories" : path).sort();
+  assert.deepEqual(Object.values(ROUTES).map(({ path }) => path).sort(), expected);
+  for (const route of Object.values(ROUTES)) {
+    const parsed = RouteExperienceSchema.parse(route);
+    for (const { href } of [parsed.primary, ...(parsed.related ?? [])]) {
+      const path = new URL(href, `https://example.test${parsed.path}`).pathname;
+      if (!href.startsWith("#") && !path.startsWith("/api/")) assert.ok(expected.includes(path), href);
+    }
+    const actionHrefs = [parsed.primary, ...(parsed.related ?? [])].map(({ href }) => href);
+    assert.equal(new Set(actionHrefs).size, actionHrefs.length);
+  }
+  assert.equal(RouteExperienceSchema.safeParse({ ...ROUTES.brief, primary: { label: "Leave", href: "//other.example" } }).success, false);
+});
+
+test("section navigation distinguishes nested pages from exact routes", () => {
+  assert.equal(routeForPath("/stories/340"), "story");
+  assert.equal(routeForPath("/stories"), undefined);
+  assert.equal(primaryRouteForPath("/stories/340"), "home");
+  assert.equal(primaryRouteForPath("/analysis"), "method");
+  assert.equal(primaryRouteForPath("/reviewers"), "method");
+  assert.equal(routeForPath("/reviewers/unexpected"), undefined);
+  assert.equal(localizeRouteHref("home", "/#results"), "#results");
+  assert.equal(localizeRouteHref("brief", ROUTES.brief.primary.href), "#daily-heading");
+  assert.equal(localizeRouteHref("analysis", ROUTES.analysis.primary.href), ROUTES.analysis.primary.href);
+  assert.ok(DIRECTORY_ROUTES.some(([id]) => id === "presentation"));
+  assert.ok(DIRECTORY_ROUTES.every(([, route]) => route.group !== "account"));
+});
+
+test("reading explanations prefer usable rules, then attested model or recorded notes, then absence", () => {
+  const model = { aiReason: " Recorded note. ", aiModel: "provider/model", aiTrail: [{ tier: 1, model: "provider/model" }] };
+  assert.deepEqual(resolveReadingExplanation({ ...model, scopeReason: " Matched AI Safety. " }), { origin: "rules", text: "Matched AI Safety." });
+  assert.deepEqual(resolveReadingExplanation({ ...model, scopeReason: " " }), { origin: "model", text: "Recorded note." });
+  assert.equal(resolveReadingExplanation({ ...model, aiTrail: [] }).origin, "recorded");
+  assert.equal(resolveReadingExplanation({ ...model, aiTrail: [...model.aiTrail, { tier: 3, model: null }] }).origin, "recorded");
+  assert.equal(resolveReadingExplanation({ aiReason: "Rule note.", aiModel: "tier0-goodhart-guard" }).origin, "rules");
+  assert.deepEqual(resolveReadingExplanation({ ...model, aiReason: " ".repeat(3) }), { origin: "unavailable" });
+  assert.deepEqual(resolveReadingExplanation({ aiReason: "x".repeat(1001) }), { origin: "unavailable" });
+});

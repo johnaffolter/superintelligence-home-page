@@ -1,18 +1,12 @@
 import Link from "next/link";
 import { BrandEmblem } from "@/components/brand-emblem";
 import { CommandTriggerButton, CommandWayfinding } from "@/components/command-wayfinding";
-import { NavLinks, type NavItem } from "@/components/nav-links";
+import { NavLinks } from "@/components/nav-links";
+import { PageGuide } from "@/components/page-guide";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { SessionUser } from "@/lib/auth";
+import { PRIMARY_ROUTES, ROUTES, type RouteId } from "@/lib/route-experience";
 import type { ThemeMode } from "@/lib/theme";
-
-const BASE_NAV_ITEMS: NavItem[] = [
-  { href: "/", label: "Research" },
-  { href: "/brief", label: "Brief" },
-  { href: "/pulse", label: "Pulse" },
-  { href: "/sources", label: "Sources" },
-  { href: "/review", label: "Method" },
-];
 
 export function SiteHeader({
   user,
@@ -21,9 +15,7 @@ export function SiteHeader({
   user: SessionUser | null;
   initialTheme: ThemeMode;
 }) {
-  const items = user
-    ? [...BASE_NAV_ITEMS, { href: "/saved", label: "Saved" }]
-    : BASE_NAV_ITEMS;
+  const items: readonly RouteId[] = user ? [...PRIMARY_ROUTES, "saved"] : PRIMARY_ROUTES;
 
   return (
     <header className="site-header">
@@ -38,6 +30,7 @@ export function SiteHeader({
 
         <nav className="nav-primary" aria-label="Primary sections">
           <NavLinks items={items} />
+          <PageGuide />
         </nav>
 
         <div className="nav-actions">
@@ -57,11 +50,11 @@ export function SiteHeader({
             </>
           ) : (
             <>
-              <Link href="/signin" className="btn-ghost btn-small">
-                Sign in
+              <Link href={ROUTES.signin.path} className="btn-ghost btn-small">
+                {ROUTES.signin.label}
               </Link>
-              <Link href="/signup" className="btn-primary btn-small">
-                Join
+              <Link href={ROUTES.signup.path} className="btn-primary btn-small">
+                {ROUTES.signup.label}
               </Link>
             </>
           )}

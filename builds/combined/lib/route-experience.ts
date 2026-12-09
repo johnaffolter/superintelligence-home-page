@@ -1,0 +1,65 @@
+import { z } from "zod";
+
+export const ROUTE_GROUPS = { read: "Read", inspect: "Inspect", tools: "Tools", account: "Account" } as const;
+
+const text = z.string().trim().min(1);
+const LocalHref = z.string().regex(/^(?:\/(?!\/)|#(?!#))[^\\\s]*$/);
+const ActionSchema = z.strictObject({ label: text, href: LocalHref });
+export type RouteAction = z.infer<typeof ActionSchema>;
+
+export const RouteExperienceSchema = z.strictObject({
+  path: z.string().regex(/^\/(?:[a-z-]+)?$/),
+  group: z.enum(["read", "inspect", "tools", "account"]),
+  label: text,
+  title: text,
+  description: text,
+  variant: z.enum(["reading", "reference", "workspace", "custom"]),
+  primary: ActionSchema,
+  related: z.array(ActionSchema).max(2).optional(),
+  demo: z.enum(["publishing", "reviewing"]).optional(),
+});
+
+type RouteExperience = z.infer<typeof RouteExperienceSchema>;
+const action = (label: string, href: string) => ({ label, href });
+
+export const ROUTES = {
+  home: { path: "/", label: "Research", group: "read", variant: "custom", title: "Research on advanced AI and its risks", description: "Search by topic or keyword, then follow each story back to its source.", primary: action("Search or pick a topic", "/#research-controls") },
+  brief: { path: "/brief", label: "Brief", group: "read", variant: "reading", title: "Daily Research Brief", description: "Recent publications to read, with links to their original sources.", primary: action("Read the latest picks", "/brief#daily-heading"), related: [action("Weekly digest", "/brief#weekly-digest"), action("Publishing tools", "/publish")] },
+  pulse: { path: "/pulse", label: "Pulse", group: "read", variant: "custom", title: "Superintelligence Pulse", description: "Read evidence notes, editorial analysis, and recorded research runs.", primary: action("Latest research", "/pulse#live-desk"), related: [action("Featured explainer", "/pulse#sample"), action("Run log", "/pulse#desk-run-log")] },
+  story: { path: "/stories", label: "Story evidence", group: "read", variant: "custom", title: "Story evidence", description: "Read the source and see why the index classified it this way.", primary: action("Why the index classified it this way", "#assessment"), related: [action("How to read index scores", "/analysis#score-guide")] },
+  sources: { path: "/sources", label: "Sources", group: "inspect", variant: "reference", title: "Sources we index", description: "Check feed coverage and status. Multiple listings aren’t independent corroboration.", primary: action("Download source list (OPML)", "/api/sources.opml"), related: [action("How stories are chosen", "/review")] },
+  method: { path: "/review", label: "Method", group: "inspect", variant: "reference", title: "How stories are chosen", description: "See why the index includes or filters stories. Its assessments don’t verify claims.", primary: action("Open the audit ledger", "/review#audit-ledger"), related: [action("How to read index scores", "/analysis#score-guide"), action("Review queue", "/queue")] },
+  analysis: { path: "/analysis", label: "Research reading guide", group: "inspect", variant: "reference", title: "How to read the research", description: "Check the publication, the index score, and what each can tell you.", primary: action("Read a worked example", "/analysis?tab=worked-examples#examples-heading"), related: [action("Score glossary", "/analysis#score-guide"), action("Audit ledger", "/review#audit-ledger")] },
+  queue: { path: "/queue", label: "Review queue", group: "inspect", variant: "workspace", title: "Review queue", description: "Browse flagged stories and settled decisions. Only approved reviewers can submit live verdicts.", primary: action("Try a practice verdict", "/reviewers?track=curator#practice"), related: [action("Audit ledger", "/review#audit-ledger")], demo: "reviewing" },
+  reviewers: { path: "/reviewers", label: "Reviewer guide", group: "inspect", variant: "workspace", title: "Review the Research Index", description: "Try two tasks from a reader, evidence, curator, or moderation checklist.", primary: action("Choose a review track", "/reviewers#review-tracks"), related: [action("Demos", "/reviewers#demos")], demo: "reviewing" },
+  publish: { path: "/publish", label: "Publish & share", group: "tools", variant: "workspace", title: "Publish & share", description: "Prepare a sourced post or newsletter. Nothing is published automatically.", primary: action("Draft a story post", "/publish#story-post"), related: [action("Weekly newsletter", "/publish#newsletter"), action("Feeds & data", "/publish#syndication")], demo: "publishing" },
+  compare: { path: "/compare", label: "Build comparison", group: "tools", variant: "reference", title: "What each build taught us", description: "Compare two builds and see which design decisions the combined index kept or changed.", primary: action("Compare design decisions", "/compare#areas-heading"), related: [action("Project presentation", "/presentation")] },
+  limits: { path: "/limits", label: "Usage limits", group: "tools", variant: "reference", title: "Usage limits", description: "Find account limits for each action. The site-wide AI budget is separate.", primary: action("View limits by tier", "/limits#quota-heading"), related: [action("Research run log", "/pulse#desk-run-log")] },
+  presentation: { path: "/presentation", label: "Project presentation", group: "tools", variant: "custom", title: "Project presentation", description: "Eight slides on the index, evidence, and usability testing.", primary: action("Jump to the live demo", "/presentation?slide=4") },
+  saved: { path: "/saved", label: "Saved", group: "account", variant: "workspace", title: "Saved stories", description: "Your private reading list.", primary: action("Find more stories", "/#research-controls"), related: [action("Export JSON", "/api/export?format=json"), action("Export CSV", "/api/export?format=csv")] },
+  signin: { path: "/signin", label: "Sign in", group: "account", variant: "custom", title: "Sign in", description: "Save or vote on stories with a free index account.", primary: action("Open the moderation sandbox", "/reviewers?track=operator#reviewer-access") },
+  signup: { path: "/signup", label: "Join", group: "account", variant: "custom", title: "Create a free account", description: "Save research and vote on stories. No email or payment required.", primary: action("Browse without an account", "/#research-controls") },
+} as const satisfies Record<string, RouteExperience>;
+
+export type RouteId = keyof typeof ROUTES;
+export const PRIMARY_ROUTES = ["home", "brief", "pulse", "sources", "method"] as const satisfies readonly RouteId[];
+export const DIRECTORY_GROUPS = ["read", "inspect", "tools"] as const;
+export const DIRECTORY_ROUTES = (Object.entries(ROUTES) as [RouteId, RouteExperience][])
+  .filter(([id, route]) => id !== "story" && route.group !== "account");
+
+export function routeForPath(pathname: string): RouteId | undefined {
+  if (/^\/stories\/[^/]+\/?$/.test(pathname)) return "story";
+  return (Object.keys(ROUTES) as RouteId[]).find((id) => id !== "story" && ROUTES[id].path === pathname);
+}
+
+export function primaryRouteForPath(pathname: string): RouteId | undefined {
+  const route = routeForPath(pathname);
+  if (route === "story") return "home";
+  if (route === "analysis" || route === "queue" || route === "reviewers") return "method";
+  return route;
+}
+
+export function localizeRouteHref(route: RouteId, href: string) {
+  const base = ROUTES[route].path;
+  return href.startsWith(`${base}#`) ? href.slice(base.length) : href;
+}

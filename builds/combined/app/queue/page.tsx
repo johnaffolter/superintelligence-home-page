@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RouteHero } from "@/components/route-hero";
 import { getCurrentUser } from "@/lib/auth";
 import {
   CONSENSUS_QUORUM,
@@ -32,17 +33,9 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <div className="feed-banner">
-        <div>
-          <p className="eyebrow-label">Human review</p>
-          <h1 className="feed-heading">Review queue</h1>
-          <p className="feed-subtitle">
-            See stories flagged by the scoring system or by readers. To settle a story and update its rating, a verdict needs at least {CONSENSUS_QUORUM} votes from approved reviewers and more than half of all votes.
-          </p>
-        </div>
-      </div>
+      <RouteHero route="queue" primary={canVote ? { label: "See waiting stories", href: "#queue-status" } : undefined} />
 
-      <nav className="status-tabs" aria-label="Queue status">
+      <nav id="queue-status" tabIndex={-1} className="status-tabs research-anchor" aria-label="Queue status">
         <Link href="/queue" aria-current={status === "open" ? "page" : undefined}>
           Waiting <span className="pill-count">{counts.open}</span>
         </Link>
@@ -51,12 +44,11 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
         </Link>
       </nav>
 
-      {!canVote && status === "open" ? (
-        <p className="form-note">
-          {user ? "Only approved reviewers can submit live verdicts. " : <><Link href="/signin?returnTo=%2Fqueue">Sign in</Link> with an approved reviewer account to submit live verdicts. </>}
-          Anyone can <Link href="/reviewers?track=curator#practice">try a practice verdict</Link> without an account.
-        </p>
-      ) : null}
+      {!user && status === "open" ? <p className="form-note"><Link href="/signin?returnTo=%2Fqueue">Sign in with an approved reviewer account</Link> to submit a verdict.</p> : null}
+      <details className="advanced-filters-disclosure">
+        <summary>How verdicts are settled</summary>
+        <p>A verdict needs at least {CONSENSUS_QUORUM} matching votes from approved reviewers and more than half of all votes.</p>
+      </details>
 
       {items.length === 0 ? (
         <div className="empty-state">

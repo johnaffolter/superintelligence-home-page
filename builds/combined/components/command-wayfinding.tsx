@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { PERSONA_GUIDES } from "@/lib/page-guides";
+import { DIRECTORY_ROUTES, ROUTES, ROUTE_GROUPS } from "@/lib/route-experience";
 import {
   applyDocumentTheme,
   nextThemeMode,
@@ -14,9 +14,10 @@ import {
 
 interface CommandAction {
   id: string;
-  group: "Navigate" | "Ontology Pillars" | "Theme Slots";
+  group: (typeof ROUTE_GROUPS)[keyof typeof ROUTE_GROUPS] | "Topics" | "Themes";
   label: string;
   subtitle: string;
+  keywords?: string;
   href?: string;
   theme?: ThemeMode;
 }
@@ -84,25 +85,19 @@ export function CommandWayfinding({ isSignedIn }: { isSignedIn: boolean }) {
   const openerRef = useRef<HTMLElement | null>(null);
 
   const actions = useMemo<CommandAction[]>(() => {
-    const nav: CommandAction[] = [
-      { id: "nav-feed", group: "Navigate", label: "Research Feed", subtitle: "Ranked open-source superintelligence & alignment index", href: "/" },
-      { id: "nav-lab", group: "Navigate", label: "Research reading guide", subtitle: "Read original sources and understand topic matches and index scores", href: "/analysis" },
-      { id: "nav-brief", group: "Navigate", label: "Daily & Weekly Research Brief", subtitle: "Quick reading lists and index trends", href: "/brief" },
-      { id: "nav-publish", group: "Navigate", label: "Publish & Share", subtitle: "Prepare a social post, export a newsletter, or subscribe to feeds", href: "/publish" },
-      { id: "nav-sources", group: "Navigate", label: "Public Sources & OPML", subtitle: "30+ open feeds, zero Twitter/X dependencies", href: "/sources" },
-      { id: "nav-method", group: "Navigate", label: "Method & Audit Ledger", subtitle: "Every evaluated item, score band & 2015+ backfill status", href: "/review" },
-    { id: "nav-review-guide", group: "Navigate", label: "Review Guide", subtitle: "Guided tasks for readers, researchers, curators and moderation reviewers", href: "/reviewers" },
-      { id: "nav-queue", group: "Navigate", label: "Human Review Queue", subtitle: "3-verdict quorum consensus on uncertain items", href: "/queue" },
-      { id: "nav-compare", group: "Navigate", label: "Build Comparison", subtitle: "Provenance synthesis across Build A and Build B", href: "/compare" },
-      { id: "nav-limits", group: "Navigate", label: "Spend & Quota Governance", subtitle: "Per-tier rate limits and daily AI unit caps", href: "/limits" },
-      ...(isSignedIn
-        ? [{ id: "nav-saved", group: "Navigate" as const, label: "Saved Stories", subtitle: "Your private persistent reading list & JSON/CSV export", href: "/saved" }]
-        : [{ id: "nav-signin", group: "Navigate" as const, label: "Sign In / Join Free", subtitle: "Save stories and vote on the feed", href: "/signin" }]),
-    ];
+    const accountRoutes = isSignedIn ? ["saved"] as const : ["signin", "signup"] as const;
+    const nav: CommandAction[] = [...DIRECTORY_ROUTES, ...accountRoutes.map((id) => [id, ROUTES[id]] as const)].map(([id, route]) => ({
+      id: `nav-${id}`,
+      group: ROUTE_GROUPS[route.group],
+      label: route.label,
+      subtitle: route.description,
+      href: route.path,
+      keywords: [route.title, route.primary.label, ...("related" in route ? (route.related ?? []).map(({ label }) => label) : [])].join(" "),
+    }));
 
     const pillars: CommandAction[] = PILLAR_ITEMS.map((p) => ({
       id: `topic-${p.id}`,
-      group: "Ontology Pillars",
+      group: "Topics",
       label: p.label,
       subtitle: p.sub,
       href: `/?topic=${encodeURIComponent(p.id)}`,
@@ -110,21 +105,13 @@ export function CommandWayfinding({ isSignedIn }: { isSignedIn: boolean }) {
 
     const themes: CommandAction[] = THEME_MODES.map((m) => ({
       id: `theme-${m}`,
-      group: "Theme Slots",
+      group: "Themes",
       label: `Switch Theme: ${THEME_SPECS[m].label}`,
       subtitle: THEME_SPECS[m].description,
       theme: m,
     }));
 
-    const goals: CommandAction[] = PERSONA_GUIDES.map((goal) => ({
-      id: `goal-${goal.id}`,
-      group: "Navigate",
-      label: goal.title,
-      subtitle: goal.description,
-      href: goal.href,
-    }));
-
-    return [...nav, ...goals, ...pillars, ...themes];
+    return [...nav, ...pillars, ...themes];
   }, [isSignedIn]);
 
   const filtered = useMemo(() => {
@@ -134,7 +121,8 @@ export function CommandWayfinding({ isSignedIn }: { isSignedIn: boolean }) {
       (a) =>
         a.label.toLowerCase().includes(q) ||
         a.subtitle.toLowerCase().includes(q) ||
-        a.group.toLowerCase().includes(q),
+        a.group.toLowerCase().includes(q) ||
+        a.keywords?.toLowerCase().includes(q),
     );
   }, [actions, query]);
 

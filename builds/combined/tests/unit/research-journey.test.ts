@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { FIRST_VISIT_GUIDES, getPageGuide, MORE_RESEARCH_GUIDES, PERSONA_GUIDES } from "../../lib/page-guides";
 import { SCORE_GUIDE, SCORE_GUIDE_HREF, SCORE_LIMIT, STORY_SCORE_LABELS } from "../../lib/score-reading";
+import { ROUTES } from "../../lib/route-experience";
 
 test("first-visit paths prioritize reader, skeptic, coverage and account needs without losing specialist tools", () => {
   assert.deepEqual(FIRST_VISIT_GUIDES.map(({ id }) => id), ["brief", "evidence", "coverage", "reading-list"]);
@@ -66,7 +67,7 @@ test("the supplied survey links to a dated primary paper without treating the su
   const pulse = source("app/pulse/page.tsx");
   assert.match(pulse, /href="#weak-to-strong"/);
   assert.match(pulse, /id="weak-to-strong" tabIndex=\{-1\}/);
-  assert.match(pulse, /href="#desk-run-log"/);
+  assert.ok(ROUTES.pulse.related.some(({ href }) => href === "/pulse#desk-run-log"));
 });
 
 test("related reading distinguishes directed citations and compares index dates by UTC day", async () => {
@@ -145,7 +146,8 @@ test("the Saved list refreshes only after a confirmed change and offers a focus 
   assert.match(bar, /name="intent" value=\{saveIntent\}/);
   assert.match(bar, /typeof data\?\.saved !== "boolean"[\s\S]+setSaved\(data.saved\)[\s\S]+router\.refresh\(\)/);
   assert.match(bar, /getElementById\("saved-heading"\)\?\.focus\(\)/);
-  assert.match(savedPage, /id="saved-heading"[^>]*tabIndex=\{-1\}/);
+  assert.match(savedPage, /headingId="saved-heading"/);
+  assert.match(source("components/route-hero.tsx"), /id=\{headingId\} tabIndex=\{headingId \? -1/);
 });
 
 test("each public page has contextual help and persona routes stay distinct", () => {

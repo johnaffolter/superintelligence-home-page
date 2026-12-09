@@ -15,12 +15,6 @@ export async function ResearchReadingGuide({ example, showExample }: { example: 
 
   return (
     <>
-      <header className="guide-intro slot-mb-lg">
-        <p className="guide-kicker">Research guide</p>
-        <h1 className="guide-title">How to read the research</h1>
-        <p className="guide-lede">Start with the publication. Then check what the index matched, what the evidence can support, and how the story connects to other work.</p>
-      </header>
-
       <section className="panel-card reading-section slot-mb-lg" aria-labelledby="reading-case">
         <h2 id="reading-case" className="slot-subcard-title">{context.title}</h2>
         <p>{context.explanation}</p>

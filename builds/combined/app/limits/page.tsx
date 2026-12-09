@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RouteHero } from "@/components/route-hero";
 import { getCurrentUser } from "@/lib/auth";
 import { listHarvestRuns } from "@/lib/harvest-runs";
 import {
@@ -58,14 +59,7 @@ export default async function LimitsPage() {
 
   return (
     <>
-      <div className="feed-banner">
-        <div>
-          <h1 className="feed-heading">Usage limits</h1>
-          <p className="feed-subtitle">
-            Find out how often you can analyze, vote on, save, or export stories. Account limits are separate from the site-wide AI budget.
-          </p>
-        </div>
-      </div>
+      <RouteHero route="limits" />
 
       <section className="panel-grid" aria-label="Today">
         <div className="stat-card">
@@ -89,7 +83,7 @@ export default async function LimitsPage() {
       </section>
 
       <section aria-labelledby="quota-heading">
-        <h2 id="quota-heading" className="section-heading">Limits by tier</h2>
+        <h2 id="quota-heading" tabIndex={-1} className="section-heading research-anchor">Limits by tier</h2>
         <p className="section-lede">
           The first number is the daily limit; the second is the per-minute limit. A dash means the action is not available at that access level.
           {user ? " Check “Used today” to see what you have used." : <> <Link href="/signin?returnTo=%2Flimits">Sign in to see your usage</Link>.</>}

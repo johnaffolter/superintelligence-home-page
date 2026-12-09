@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RouteHero } from "@/components/route-hero";
 import { BUILDS, COMPARISON, tallyProvenance, type ComparisonRow } from "@/lib/build-comparison";
 
 export const metadata: Metadata = {
@@ -18,16 +19,10 @@ export default function ComparePage() {
 
   return (
     <>
-      <div className="feed-banner">
-        <div>
-          <p className="eyebrow-label">Learning report</p>
-          <h1 className="feed-heading">What each build taught us</h1>
-          <p className="feed-subtitle">
-            Two teams built the same research index. See what each tried, what the shared version kept, and why. These notes describe the design choices, not a ranking of the teams.
-          </p>
-        </div>
-      </div>
+      <RouteHero route="compare" status={`${COMPARISON.length} design areas compared`} />
 
+      <details className="advanced-filters-disclosure">
+        <summary>Build credits and comparison totals</summary>
       <section className="panel-grid" aria-label="Where the combined build came from">
         <div className="stat-card">
           <div className="stat-value">{tally.matt}</div>
@@ -61,11 +56,11 @@ export default function ComparePage() {
         </div>
       </section>
 
+      </details>
+
       <section aria-labelledby="areas-heading">
         <h2 id="areas-heading" tabIndex={-1} className="section-heading research-anchor">Area by area</h2>
-        <p className="section-lede">
-          The highlighted line in each row is the addition: something the combined build does that neither original did.
-        </p>
+        <p className="section-lede">Each row records a design decision, not a ranking of the builds.</p>
         <ol className="compare-list">
           {COMPARISON.map((row) => (
             <li key={row.id} id={row.id} className="compare-row">
@@ -84,7 +79,7 @@ export default function ComparePage() {
                 </div>
               </dl>
               <p className="compare-addition">
-                <span className="label">Added</span>
+                <span className="label">Combined</span>
                 {row.combinedAddition}
               </p>
               <p className="compare-lesson">

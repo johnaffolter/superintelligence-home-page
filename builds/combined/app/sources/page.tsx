@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RouteHero } from "@/components/route-hero";
 import { getSourcesDirectory } from "@/lib/stories";
 
 export const metadata: Metadata = {
@@ -30,20 +31,7 @@ export default async function SourcesPage() {
 
   return (
     <>
-      <div className="feed-banner">
-        <div>
-          <h1 className="feed-heading">Sources we index</h1>
-          <p className="feed-subtitle">
-            Explore {sources.length} public feeds across {kinds.length} categories. {healthyCount} were healthy on their last check. Feed listings do not establish independent corroboration.
-          </p>
-        </div>
-        <div className="utility-group">
-          <a href="/api/sources.opml" className="btn-primary">
-            Download OPML 2.0
-          </a>
-          <a href="/pulse#live-desk" className="btn-secondary">See the live research desk →</a>
-        </div>
-      </div>
+      <RouteHero route="sources" status={`${sources.length} configured feeds · ${healthyCount} with a successful check and no recorded error`} />
 
       {kinds.map((kind) => {
         const group = sources.filter((s) => s.kind === kind);

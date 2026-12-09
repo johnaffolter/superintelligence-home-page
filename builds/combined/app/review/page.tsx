@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SCORE_GUIDE_HREF, STORY_SCORE_LABELS } from "@/lib/score-reading";
+import { RouteHero } from "@/components/route-hero";
+import { STORY_SCORE_LABELS } from "@/lib/score-reading";
 import { AUDIT_STATUS_LABEL, getReviewLedger, type AuditStatus } from "@/lib/stories";
 
 export const metadata: Metadata = {
@@ -28,18 +29,10 @@ export default async function ReviewPage({
 
   return (
     <>
-      <div className="feed-banner">
-        <div>
-          <h1 className="feed-heading">How Stories Are Chosen</h1>
-          <p className="feed-subtitle">
-            Search the audit ledger to see which stories were included or filtered. Scores and topic matches are heuristics, not independent verification; older assessments may use earlier rules.
-          </p>
-        </div>
-        <a href={SCORE_GUIDE_HREF} className="btn-secondary">
-          How to read index scores →
-        </a>
-      </div>
+      <RouteHero route="method" />
 
+      <details className="advanced-filters-disclosure">
+        <summary>Selection rules and index totals</summary>
       <section className="panel-card slot-mb-lg" aria-labelledby="method-intro">
         <h2 id="method-intro" className="slot-subcard-title">From feed to research index</h2>
         <p>We collect entries from configured public feeds and group duplicates into one story using arXiv IDs, DOIs, normalized URLs, and titles. We match the title and summary to research topics and record a rules-based or model-assisted assessment.</p>
@@ -79,6 +72,8 @@ export default async function ReviewPage({
           </span>
         ))}
       </div>
+
+      </details>
 
       <form id="audit-ledger" tabIndex={-1} method="get" action="/review" className="toolbar-shell research-anchor" aria-label="Filter audit ledger">
         <div className="controls-form">

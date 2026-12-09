@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ROUTES } from "@/lib/route-experience";
 import slides from "./slides.json";
 import { SlideStage } from "./stage";
 
@@ -14,6 +15,7 @@ export default async function Presentation({ searchParams }: { searchParams: Pro
     <nav aria-label="Slide navigation" className="utility-group">
       {n > 1 && <Link className="btn-secondary" href={`/presentation?slide=${n - 1}`}>Previous slide</Link>}
       {n < slides.length ? <Link className="btn-primary" href={`/presentation?slide=${n + 1}`}>Next slide →</Link> : <Link href="/presentation" className="btn-secondary">Back to the start</Link>}
+      {n === 1 ? <Link href={ROUTES.presentation.primary.href} className="research-text-link">{ROUTES.presentation.primary.label}</Link> : null}
     </nav>
     {(n === 4 || n === slides.length) && <details className="panel-card">
       <summary>Presenter Q&amp;A: Who selects the articles, and where do the scores come from?</summary>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { InteractivePaperFigure } from "@/components/interactive-paper-figure";
 import { ResearchReadingGuide } from "@/components/research-reading-guide";
+import { RouteHero } from "@/components/route-hero";
 import { WORKED_EVALUATION_EXAMPLES } from "@/lib/canon-stories";
 import {
   parseAnalysisLabQuery,
@@ -37,6 +38,22 @@ const ANALYSIS_SECTIONS = {
   forensics: "Compare builds",
 } satisfies Record<AnalysisTab, string>;
 
+function AnalysisNavigation({ active, query, href }: { active: AnalysisTab | "guide"; query: AnalysisLabQuery; href: string }) {
+  return <>
+    <nav className="guide-nav analysis-nav" aria-label="Research analysis sections">
+      <Link href="/analysis" aria-current={active === "guide" ? "page" : undefined}>Reading guide</Link>
+      {(Object.entries(ANALYSIS_SECTIONS) as [AnalysisTab, string][]).map(([tab, label]) => (
+        <Link key={tab} href={serializeAnalysisLabQuery({ ...query, tab })} aria-current={active === tab ? "page" : undefined}>{label}</Link>
+      ))}
+    </nav>
+    {active !== "guide" ? <div className="guide-utilities" role="group" aria-label="Analysis sharing and reset">
+      <CopyLinkButton relativeHref={href} />
+      <a href={`/api/analyze${href.slice("/analysis".length)}`} className="btn-secondary btn-small">JSON Twin</a>
+      <Link href="/analysis" className="btn-ghost btn-small">Reset</Link>
+    </div> : null}
+  </>;
+}
+
 export default async function AnalysisLabPage({
   searchParams,
 }: {
@@ -47,13 +64,19 @@ export default async function AnalysisLabPage({
   const selectedExample = WORKED_EVALUATION_EXAMPLES.find((e) => e.id === q.example) ?? WORKED_EVALUATION_EXAMPLES[0];
   const requestedTab = Array.isArray(raw.tab) ? raw.tab[0] : raw.tab;
   const explicitTools = requestedTab === "sim-loop" || q.tab === "live-inspector" || q.tab === "forensics" || raw.track !== undefined || raw.round !== undefined || Boolean(q.title);
-  if (!explicitTools || q.tab === "worked-examples") {
-    return <ResearchReadingGuide example={selectedExample} showExample={q.tab === "worked-examples" || raw.example !== undefined} />;
+  const showGuide = !explicitTools || q.tab === "worked-examples";
+  const showExample = q.tab === "worked-examples" || raw.example !== undefined;
+  const active = showGuide ? (showExample ? "worked-examples" : "guide") : q.tab;
+  const currentHref = active === "guide" ? "/analysis" : showGuide
+    ? serializeAnalysisLabQuery({ tab: "worked-examples", example: selectedExample.id })
+    : serializeAnalysisLabQuery(q);
+  if (showGuide) {
+    return <>
+      <RouteHero route="analysis" primary={showExample ? { label: "Jump to the selected example", href: "#examples-heading" } : undefined} />
+      <AnalysisNavigation active={active} query={q} href={currentHref} />
+      <ResearchReadingGuide example={selectedExample} showExample={showExample} />
+    </>;
   }
-
-  const currentHref = serializeAnalysisLabQuery(q);
-  const jsonTwinHref = `/api/analyze${currentHref.slice("/analysis".length)}`;
-  const hasCustomState = serializeQuery(q) !== "/analysis";
 
   const inspectorInput = q.title
     ? {
@@ -78,37 +101,14 @@ export default async function AnalysisLabPage({
 
   return (
     <>
-      <header className="guide-intro">
-        <p className="guide-kicker">Methodology</p>
-        <h1 className="guide-title">How scoring works</h1>
-        <p className="form-note">Scores describe how the index classifies research. They are not legal, medical, health, or investment advice.</p>
-        <p className="guide-lede">See why the index keeps or filters a story and which signals shape its score.</p>
-        <p className="guide-note"><strong>Scores are not fact checks.</strong> Scoring tests use fixed cases, not the live story corpus: {SI_BENCHMARK_CASES.length} curation regression cases and {WORKED_EVALUATION_EXAMPLES.length} worked examples, maintained as separate sets that may overlap. These are not counts of indexed or independently reviewed stories. <Link href="/review">See live intake totals and selection rules →</Link></p>
-      </header>
-
-      {/* Architectural 4-Column Lab Navigation */}
-      <nav className="guide-nav" aria-label="Analysis lab sections">
-        {(Object.keys(ANALYSIS_SECTIONS) as AnalysisTab[]).map((tab) => (
-          <Link
-            key={tab}
-            href={serializeAnalysisLabQuery({ ...q, tab })}
-            aria-current={q.tab === tab ? "page" : undefined}
-          >
-            {ANALYSIS_SECTIONS[tab]}
-          </Link>
-        ))}
-      </nav>
-      <div className="guide-utilities" role="group" aria-label="Analysis sharing and reset">
-        <CopyLinkButton relativeHref={currentHref} />
-        <a href={jsonTwinHref} className="btn-secondary btn-small" title="Machine-readable JSON for the current analysis view">JSON Twin</a>
-        {hasCustomState && <Link href="/analysis" className="btn-ghost btn-small">Reset</Link>}
-      </div>
+      <RouteHero route="analysis" title={ANALYSIS_SECTIONS[q.tab]} description="Index scores classify stories. They do not verify claims." primary={false} related={[]} />
+      <AnalysisNavigation active={active} query={q} href={currentHref} />
 
       {q.tab === "sim-loop" && (
         <section aria-labelledby="harness-intro-heading">
           <div className="guide-section-intro">
             <h2 id="harness-intro-heading" className="section-heading">What the tests check</h2>
-            <p className="section-lede">The tests check whether scoring changes still keep relevant research and filter out unrelated stories. Start with a worked example or open the test history below.</p>
+            <p className="section-lede">These {SI_BENCHMARK_CASES.length} fixed curation cases check scoring behavior. They are not live stories or independent assessments.</p>
             <Link className="btn-primary btn-small" href={serializeAnalysisLabQuery({ ...q, tab: "worked-examples" })}>Compare worked examples</Link>
           </div>
           <details className="advanced-filters-disclosure guide-harness-disclosure" open={raw.track !== undefined || raw.round !== undefined || raw.tab !== undefined}>
