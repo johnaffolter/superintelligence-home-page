@@ -22,6 +22,35 @@ export const RouteExperienceSchema = z.strictObject({
 type RouteExperience = z.infer<typeof RouteExperienceSchema>;
 const action = (label: string, href: string) => ({ label, href });
 
+const GuidedStopSchema = z.object({
+  id: z.enum(["story", "phone", "scoring", "tests"]),
+  label: z.string().min(1),
+  evidence: z.string().min(1),
+  limit: z.string().min(1),
+  destination: z.discriminatedUnion("slide", [
+    z.object({ slide: z.literal(4), view: z.literal("live"), anchor: z.literal("demo-format") }),
+    z.object({ slide: z.literal(7), view: z.enum(["screenshots", "benchmark"]), anchor: z.literal("feedback-view") }),
+    z.object({ slide: z.literal(8), view: z.literal("next-tests"), anchor: z.literal("guided-tests") }),
+  ]),
+});
+
+export const GUIDED_DEMO_STOPS = z.array(GuidedStopSchema).length(4).parse([
+  { id: "story", label: "Trace story 340", evidence: "Indexed story and original source", limit: "The words that matched explain inclusion, not whether the argument is right.", destination: { slide: 4, view: "live", anchor: "demo-format" } },
+  { id: "phone", label: "Compare the phone captures", evidence: "Paired team captures", limit: "These are prior preview measurements, not measurements of this revision or a classmate retest.", destination: { slide: 7, view: "screenshots", anchor: "feedback-view" } },
+  { id: "scoring", label: "Replay the scoring tests", evidence: "Fixed public cases", limit: "Preset expectations are not a blind test or a measure of live ranking.", destination: { slide: 7, view: "benchmark", anchor: "feedback-view" } },
+  { id: "tests", label: "Close on proposed tests", evidence: "Proposed checks", limit: "The classmate retest and the 20-story review by both partners are still outstanding.", destination: { slide: 8, view: "next-tests", anchor: "guided-tests" } },
+]);
+
+export function guidedDemoHref({ destination: { slide, view, anchor } }: z.infer<typeof GuidedStopSchema>) {
+  return `/presentation?slide=${slide}&view=${view}#${anchor}`;
+}
+
+export const GUIDED_DEMO_ENTRY = action("Start the guided demo", guidedDemoHref(GUIDED_DEMO_STOPS[0]));
+
+export function guidedDemoStop(slide: number, view: string) {
+  return GUIDED_DEMO_STOPS.findIndex(({ destination }) => destination.slide === slide && destination.view === (slide === 4 ? "live" : view));
+}
+
 export const RESEARCH_ACTIONS = {
   guide: action("Reading guide", "/analysis"),
   scores: action("Compare scores", "/analysis?tab=worked-examples#examples-heading"),
@@ -46,7 +75,7 @@ export const ROUTES = {
   publish: { path: "/publish", label: "Publish & share", group: "tools", variant: "workspace", title: "Publish & share", description: "Prepare a sourced post or newsletter. Nothing is published automatically.", primary: action("Draft a story post", "/publish#story-post"), related: [action("Weekly newsletter", "/publish#newsletter"), action("Feeds & data", "/publish#syndication")], demo: "publishing" },
   compare: { path: "/compare", label: "Build comparison", group: "tools", variant: "reference", title: "What each build taught us", description: "Compare two builds and see which design decisions the combined index kept or changed.", primary: RESEARCH_ACTIONS.compare, related: [RESEARCH_ACTIONS.scoringComparison, action("Project presentation", "/presentation")] },
   limits: { path: "/limits", label: "Usage limits", group: "tools", variant: "reference", title: "Usage limits", description: "Find account limits for each action. The site-wide AI budget is separate.", primary: action("View limits by tier", "/limits#quota-heading"), related: [action("Research run log", "/pulse#desk-run-log")] },
-  presentation: { path: "/presentation", label: "Project presentation", group: "tools", variant: "custom", title: "Project presentation", description: "Eight slides on the index, evidence, and usability testing.", primary: action("Jump to the live demo", "/presentation?slide=4") },
+  presentation: { path: "/presentation", label: "Project presentation", group: "tools", variant: "custom", title: "Project presentation", description: "Eight slides on the index, evidence, and usability testing.", primary: GUIDED_DEMO_ENTRY },
   saved: { path: "/saved", label: "Saved", group: "account", variant: "workspace", title: "Saved stories", description: "Your private reading list.", primary: action("Find more stories", "/#research-controls"), related: [action("Export JSON", "/api/export?format=json"), action("Export CSV", "/api/export?format=csv")] },
   signin: { path: "/signin", label: "Sign in", group: "account", variant: "custom", title: "Sign in", description: "Save or vote on stories with a free index account.", primary: action("Open the moderation sandbox", "/reviewers?track=operator#reviewer-access") },
   signup: { path: "/signup", label: "Join", group: "account", variant: "custom", title: "Create a free account", description: "Save research and vote on stories. No email or payment required.", primary: action("Browse without an account", "/#research-controls") },

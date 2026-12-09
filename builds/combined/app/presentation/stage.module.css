@@ -12,6 +12,18 @@
   font-family: var(--font-sans), system-ui, sans-serif;
 }
 
+.guidedEntry, .guidedStop { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; min-width: 0; }
+.guidedEntry { padding: 0.875rem 1rem; border: 1px solid var(--deck-line); border-radius: 0.75rem; background: var(--deck-paper); }
+.guidedEntry p, .guidedStop p { margin: 0; color: var(--deck-muted); font-size: 0.9375rem; line-height: 1.5; }
+.guidedStop h2 { margin: 0; font-size: clamp(1.35rem, 3vw, 2rem); line-height: 1.2; text-wrap: balance; }
+.guidedStop .stepLabel { color: var(--deck-muted); font-size: 0.875rem; font-weight: 650; }
+.guidedActions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; }
+.guidedPrimary { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0.5rem 0.9rem; background: var(--deck-ink); color: var(--deck-paper); border-radius: 0.5rem; font-weight: 650; text-decoration: none; }
+.guidedPrimary:hover { color: var(--deck-paper); text-decoration: underline; }
+.guidedPrimary:focus-visible, .guidedStop h2:focus-visible { outline: 2px solid var(--deck-ink); outline-offset: 3px; }
+.notes summary { min-height: 44px; }
+@media (min-width: 46rem) { .guidedEntry { flex-direction: row; justify-content: space-between; align-items: center; } }
+
 .stage { background: var(--deck-paper); border: 1px solid var(--deck-line); border-radius: 1rem; }
 .body { display: flex; flex-direction: column; gap: clamp(1.25rem, 3vw, 2rem); padding: clamp(1.5rem, 3vw, 2.5rem) var(--deck-gutter); }
 .body p, .body figure { margin: 0; }
@@ -108,6 +120,7 @@
 .notes summary { padding: 0.75rem 1rem; color: var(--deck-ink); cursor: pointer; font-weight: 650; }
 .notes summary span { display: inline-block; margin-inline-start: 0.5rem; color: var(--deck-muted); font-size: 0.875rem; font-weight: 400; }
 .notes p { max-width: 75ch; margin: 0; padding: 0 1rem 1rem; color: var(--deck-muted); line-height: 1.55; }
+.writtenGuide { display: grid; gap: 0.65rem; margin: 0; padding: 0 1rem 1rem 2.5rem; color: var(--deck-muted); line-height: 1.55; }
 .deckFiles { display: flex; flex-direction: column; align-items: flex-start; list-style: none; margin: 0; padding: 0 1rem 0.75rem; font-size: 0.875rem; }
 .deckFiles a { display: inline-flex; align-items: center; min-height: 44px; color: var(--deck-ink); }
 

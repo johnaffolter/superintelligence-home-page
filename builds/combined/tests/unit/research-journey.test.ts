@@ -31,13 +31,17 @@ test("story details introduce scope and feed provenance before scoring", () => {
   assert.match(story, /href="#evidence-heading"[\s\S]+href="#assessment"[\s\S]+href="#coverage-heading"[\s\S]+href="#related-research"/);
   assert.match(timeline, /id="coverage-heading" tabIndex=\{-1\}/);
   assert.match(timeline, /id="feed-receipts" tabIndex=\{-1\}/);
-  assert.match(story, /Why it matched[\s\S]+Why this category\?[\s\S]+What wasn&apos;t verified[\s\S]+STORY_SCORE_LABELS\.significance/);
+  const scores = source("components/story-score-facts.tsx");
+  const verdicts = source("components/recorded-assessment.tsx");
+  assert.match(story, /Why it matched[\s\S]+Why this category\?[\s\S]+What wasn&apos;t verified[\s\S]+<StoryScoreFacts story=\{story\} layout="grid"/);
   assert.match(story, /id="decision-heading" tabIndex=\{-1\}/);
-  assert.match(story, /story\.aiScore === null \? "Not recorded"/);
+  assert.match(scores, /formatRecordedAssessment\(story\.aiScore\)/);
+  assert.match(scores, /STORY_SCORE_LABELS\.significance/);
   assert.match(timeline, /does not establish independent reporting/);
   assert.match(story, /No direct publisher URL is recorded/);
-  assert.match(story, /id="cascade-heading" tabIndex=\{-1\}/);
-  assert.match(story, /<details[^>]*>\s*<summary>Technical details/);
+  assert.match(story, /<RecordedAssessment story=\{story\}/);
+  assert.match(verdicts, /id="cascade-heading" tabIndex=\{-1\}/);
+  assert.match(verdicts, /<details[^>]*>\s*<summary>Technical details/);
 });
 
 test("story timelines use only recorded times in order and do not fabricate review timestamps", async () => {

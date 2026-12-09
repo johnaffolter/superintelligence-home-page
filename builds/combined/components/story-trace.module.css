@@ -12,3 +12,5 @@
 .verdicts { display: flex; flex-direction: column; gap: .5rem; margin-block: .75rem; padding-inline-start: 1.5rem; }
 .verdicts li { padding-inline-start: .25rem; }
 .verdicts p { margin: .2rem 0 .4rem; }
+.verdicts li + li { border-block-start: 1px solid var(--border); padding-block-start: .75rem; }
+.model { overflow-wrap: anywhere; }

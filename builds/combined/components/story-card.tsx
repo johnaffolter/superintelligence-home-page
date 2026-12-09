@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { StoryActionsBar } from "@/components/story-actions-bar";
-import { SCORE_LIMIT, STORY_SCORE_LABELS } from "@/lib/score-reading";
+import { StoryScoreFacts } from "@/components/story-score-facts";
+import { assessmentOrigin, SCORE_LIMIT, STORY_SCORE_LABELS } from "@/lib/score-reading";
 import type { StoryView } from "@/lib/stories";
 import { domainOf, feedExcerpt, formatRelativeTime } from "@/lib/text";
 
@@ -39,12 +40,12 @@ export function StoryCard({ story, returnTo = "/", signedIn }: { story: StoryVie
       <details className="advanced-filters-disclosure">
         <summary>{STORY_SCORE_LABELS.composite}: {story.bestScore}/100 · Score details</summary>
         <p className="field-hint">{SCORE_LIMIT}</p>
-        <dl className="scoring-facts">
-          <div><dt>{STORY_SCORE_LABELS.significance}</dt><dd>{story.significanceScore}/100</dd></div>
-          <div><dt>{STORY_SCORE_LABELS.rigor}</dt><dd>{story.rigorScore}/100</dd></div>
-          <div><dt>{STORY_SCORE_LABELS.assessment}</dt><dd>{story.aiScore === null ? "Not recorded" : `${story.aiScore.toFixed(1)}/10`}</dd></div>
-        </dl>
-        <a href={`${storyHref}#decision-heading`}>See score breakdown</a>
+        <StoryScoreFacts story={story} />
+        <p className="field-hint">Assessment method: {assessmentOrigin(story)}.</p>
+        <nav className="story-reading-links" aria-label={`Score evidence for ${story.title}`}>
+          <a href={`${storyHref}#decision-heading`}>See score breakdown</a>
+          <a href={`${storyHref}#cascade-heading`}>See recorded verdicts</a>
+        </nav>
         {story.formalRung !== "none" && <p>Proof signal: {story.paperRigor.formalProof.label} (a detected claim, not verification).</p>}
         {story.orgs.length > 0 && <p>Organizations mentioned: {story.orgs.map((o) => o.label).join(", ")}</p>}
         {story.benchmarks.length > 0 && <p>Benchmark mentions in the indexed text (not verified results): {story.benchmarks.map((b) => `${b.label}${b.score ? ` · ${b.score.raw}` : ""}`).join(", ")}</p>}

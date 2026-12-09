@@ -7,6 +7,7 @@ import { getOrComputeJit, scopedJitKey } from "./jit";
 import { expandSearchToTopicIds, ROOT_TOPICS, TOPIC_LABEL_BY_ID } from "./ontology";
 import { evaluatePaperRigor } from "./paper-rigor";
 import {
+  AssessmentTrailStepSchema,
   BriefSpecSchema,
   FeedPageSchema,
   MAX_FEED_PAGE,
@@ -156,6 +157,19 @@ function parseJsonColumn<T>(val: T | string | null | undefined, fallback: T): T 
   return val as T;
 }
 
+export function parsePublicAssessmentTrail(raw: unknown): AssessmentTrailStep[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((value: unknown) => {
+    const result = AssessmentTrailStepSchema.safeParse(value);
+    if (!result.success) return [];
+    const step = result.data;
+    if ((step.tier === 1 || step.tier === 2) && !step.status && step.confidence === 0 && step.verdict === "unsure") {
+      return [{ ...step, note: "This legacy model step did not settle the assessment. No Gateway receipt was recorded." }];
+    }
+    return [step];
+  });
+}
+
 function hydrateStory(r: RawStoryRow): StoryView {
   const rawSources = parseJsonColumn<
     {
@@ -264,7 +278,7 @@ function hydrateStory(r: RawStoryRow): StoryView {
     aiTier: r.ai_tier === null || r.ai_tier === undefined ? null : Number(r.ai_tier),
     aiVerdict: r.ai_verdict,
     aiConfidence: r.ai_confidence === null || r.ai_confidence === undefined ? null : Number(r.ai_confidence),
-    aiTrail: parseJsonColumn<AssessmentTrailStep[]>(r.ai_trail, []),
+    aiTrail: parsePublicAssessmentTrail(parseJsonColumn(r.ai_trail, [])),
     sources,
     topics,
     rootTopics: topics.filter((t) => t.isRoot),

@@ -39,3 +39,17 @@ export const SCORE_GUIDE = [
 ] as const;
 
 export const SCORE_LIMIT = "Scores help sort stories. They do not verify claims or measure AI capabilities.";
+
+export function formatRecordedAssessment(score: number | null) {
+  return score === null ? "Not recorded" : `${score.toFixed(1)}/10`;
+}
+
+export function assessmentOrigin(story: Pick<StoryView, "aiTrail" | "aiTier" | "aiScore" | "aiModel">) {
+  if (story.aiTrail.at(-1)?.tier === 3 || story.aiTier === 3) return "Human consensus";
+  if (story.aiScore === null) return "Not recorded";
+  if (story.aiTier === 1 || story.aiTier === 2) return "Model assessment";
+  if (story.aiModel === "fixture-judge") return "Sample assessment";
+  if (story.aiModel === "tier0-ontology-fallback") return "Rules fallback · model review unresolved";
+  if (story.aiTier === 0 || story.aiModel?.startsWith("tier0-")) return "Rules-based assessment";
+  return "Method not recorded";
+}

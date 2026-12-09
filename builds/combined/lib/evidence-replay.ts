@@ -6,7 +6,7 @@ import { REVIEW_ACTIONS } from "./evidence-decision";
 import { EvaluationTraceSchema, traceEvaluation } from "./evaluation-trace";
 import { evaluatePaperInspection } from "./paper-inspection";
 import { normalizePaperInspection } from "./paper-inspection-input";
-import { PAPER_TEXT_LIMITS, serializeAnalysisLabQuery, SourceKindSchema } from "./schemas";
+import { PAPER_TEXT_LIMITS, parseAnalysisViewQuery, serializeAnalysisLabQuery, SourceKindSchema, type AnalysisLabQuery, type UrlQuery } from "./schemas";
 
 export const ANALYSIS_DATA_PATH = "/api/analyze";
 export const EVIDENCE_REPLAY_VIEW = "evidence-replay";
@@ -26,6 +26,24 @@ export function workedExampleInput(example: WorkedEvaluationExample) {
 export function comparisonExampleId(example: string, requested?: string) {
   const candidate = EvidenceReplayCaseSchema.safeParse(requested);
   return candidate.success && candidate.data !== example ? candidate.data : example === "cv-visual-alignment-fp" ? sampleKey : "cv-visual-alignment-fp";
+}
+
+export function resolveAnalysisView(raw: UrlQuery) {
+  const { query, tab, example, harness } = parseAnalysisViewQuery(raw);
+  const view = tab ?? (query.title ? "live-inspector" : harness ? "sim-loop" : EvidenceReplayCaseSchema.safeParse(example).success ? "worked-examples" : "guide");
+  const selected = WORKED_EVALUATION_EXAMPLES.find(({ id }) => id === query.example) ?? WORKED_EVALUATION_EXAMPLES[0];
+  const peer = EvidenceReplayCaseSchema.safeParse(query.against).data;
+  const context = { example: selected.id, against: peer === selected.id ? undefined : peer };
+  const links = workedExampleLinks(context.example, context.against);
+  const custom = view === "live-inspector" && Boolean(query.title);
+  const inspectorHref = custom ? serializeAnalysisLabQuery({ ...query, ...context, tab: "live-inspector", track: undefined, round: undefined }) : links.inspector;
+  const showHarness = view === "sim-loop" && harness;
+  const benchmarkHref = showHarness ? harnessHref(context, query.track, query.round) : links.benchmark;
+  return { view, query, selected, context, links, custom, inspectorHref, benchmarkHref, harness: showHarness };
+}
+
+export function harnessHref(context: Pick<Partial<AnalysisLabQuery>, "example" | "against">, track: AnalysisLabQuery["track"], round: number) {
+  return serializeAnalysisLabQuery({ tab: "sim-loop", ...context, track, round });
 }
 
 export function workedExampleLinks(example = sampleKey, against?: string) {
