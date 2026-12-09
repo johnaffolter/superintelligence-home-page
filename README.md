@@ -10,6 +10,9 @@ The plan we build against (working agreement, spec, versioned contract) is in ou
 - [Contract](CONTRACT.md): what we're building against
 - [Changelog](CHANGELOG.md): project-wide changes and the commits that made them
 - [Agent Log](AGENT_LOG.md): human-written entries and separately labeled transcript evidence
+- [Test Log](TEST_LOG.md): what we tested, what happened, and the CI evidence
+- [Response to classmate testing](CLASSMATE_TESTING.md): each finding and what we decided
+- [Combined spec](specs/002-combined-superintelligence-homepage/spec.md): the final version's spec
 - [Initial spec](specs/001-superintelligence-homepage/spec.md): written with Spec Kit, under the [constitution](.specify/memory/constitution.md) (prompts used: [docs/speckit-prompts.md](docs/speckit-prompts.md))
 - [Risks & Governance](specs/001-superintelligence-homepage/spec.md#risks--governance): shared risk register, owners, and mitigations; see [how it applies to Combined](specs/002-combined-superintelligence-homepage/spec.md#6-risks--governance).
 
@@ -21,15 +24,11 @@ The plan we build against (working agreement, spec, versioned contract) is in ou
 | Build A | Matt (Claude Code) | [builds/matt/](builds/matt/) | https://superintelligence-home-page.vercel.app |
 | Build B | John (v0) | [builds/john/](builds/john/) | https://si-homepage-build-b.vercel.app |
 
-### Project 2 submission update (draft)
+### Project 2 submission
 
-**Proposed submission:** the Combined build. It brings the research feed, topic filters, and explainable story scores together. The revised candidate removes email from new signup (REQ-012), adds the investment notice across the site (AT-16), and provides an operator sandbox for class review. The sandbox does not grant production administration. The feed is configured for a daily refresh at 12:00 UTC.
+[Contract §6](CONTRACT.md#6-choosing-the-final-version) records Combined as the final build: it pairs Build A's key phrases with Build B's topic filters and explainable scores. Combined uses username-only signup (REQ-012), includes an investment-advice notice (AT-16), and offers a classroom moderation sandbox that does not grant production administration.
 
-The live link above is the existing Combined deployment, not proof that it runs this revision. Before submission, both partners should approve the final bake-off decision and changelog entry in [the contract](CONTRACT.md), confirm the shared Git branch and `builds/combined` Vercel root, and verify the deployed commit. Rerun the acceptance checks on that URL, review a 20-story relevance sample, and record the partner and class exercises separately. Earlier scorecard estimates are provisional, not final results.
-
-**Evidence for this revision:** the Combined suite passed on an isolated Neon schema, including registration with no email or email-domain writes and concurrent signup limits. The working preview showed the notice on the feed and signup page, and keyboard focus reached the signup controls without an email field. Legacy email data was not migrated or deleted.
-
-**Proposed changelog entry (pending both partners’ approval):** Select the Combined build for the class submission after rerunning the bake-off checks against the same deployed revision. Retain the published criteria and weights and record the final scores and rationale when both partners sign off.
+The production branch is `main`, and the Combined feed is scheduled to refresh daily at 12:00 UTC. The live URL alone does not identify the revision it serves. Before submission, confirm the deployed SHA, update the test log with results for that revision, and record the two-partner 20-story relevance check (SC-004). Preliminary bake-off scores are not final results.
 
 Build B's stack, deploy settings and status are in [builds/john/README.md](builds/john/README.md#build-information).
 

@@ -137,16 +137,16 @@ own saves, vote totals count both, and a hand-crafted request can't change the o
 
 ### Tests for User Story 3 (write first; they must fail)
 
-- [ ] T039 [US3] Create `builds/matt/tests/acceptance/us3-votes-saves.spec.ts` with blocks: `REQ-013` voting raises the count by one and shows "voted"; voting again removes it; `REQ-013 / REQ-015 (AT-10)` user A's vote survives sign-out and sign-in; `REQ-014 / REQ-015 (AT-11)` users A and B each see only their own saved stories on `/saved`; `REQ-016 (AT-12)` signed in as A, a direct `POST` to B's voted story with an added `userId` field for B leaves B's vote unchanged; signed-out vote or save redirects to `/signin` and records nothing (US3 scenario 5); `REQ-015` votes and saves remain after the app restarts
+- [X] T039 [US3] Create `builds/matt/tests/acceptance/us3-votes-saves.spec.ts` with blocks: `REQ-013` voting raises the count by one and shows "voted"; voting again removes it; `REQ-013 / REQ-015 (AT-10)` user A's vote survives sign-out and sign-in; `REQ-014 / REQ-015 (AT-11)` users A and B each see only their own saved stories on `/saved`; `REQ-016 (AT-12)` signed in as A, a direct `POST` to B's voted story with an added `userId` field for B leaves B's vote unchanged; signed-out vote or save redirects to `/signin` and records nothing (US3 scenario 5); `REQ-015` votes and saves remain after signing out and back in (restart persistence is covered by the database; redeploy persistence is checked on the live site at M3)
 
 ### Implementation for User Story 3
 
-- [ ] T040 [US3] Create `builds/matt/app/api/stories/[id]/vote/route.ts`: `POST`; if not signed in, 303 to `/signin`; if the story doesn't exist, 404; otherwise toggle the row in `votes` for `(currentUser.id, storyId)` only, ignoring any other form fields; 303 to `returnTo` if it is a path on this site (starts with `/` and not `//`), else `/` (REQ-013, REQ-015, REQ-016)
-- [ ] T041 [P] [US3] Create `builds/matt/app/api/stories/[id]/save/route.ts` with the same rules for `saves` (REQ-014, REQ-015, REQ-016)
-- [ ] T042 [US3] Extend `listStories` in `builds/matt/lib/stories.ts` to return each story's vote count and, for a signed-in user, `voted` and `saved` flags; add `listSavedStories(userId)` (REQ-013, REQ-014)
-- [ ] T043 [US3] Update `builds/matt/app/page.tsx`: each story gets a "Vote" / "Remove vote" form button with the count, and a "Save" / "Unsave" form button, each posting with `returnTo` set to the current page (REQ-013, REQ-014)
-- [ ] T044 [US3] Create `builds/matt/app/saved/page.tsx`: signed-out visitors are redirected to `/signin`; otherwise list the user's saved stories with the same story layout, or "You haven't saved any stories yet." (REQ-014)
-- [ ] T045 [US3] Run `npm run test:acceptance -- us3-votes-saves` and fix until every US3 test passes
+- [X] T040 [US3] Create `builds/matt/app/api/stories/[id]/vote/route.ts`: `POST`; if not signed in, 303 to `/signin`; if the story doesn't exist, 404; otherwise toggle the row in `votes` for `(currentUser.id, storyId)` only, ignoring any other form fields; 303 to `returnTo` if it is a path on this site (starts with `/` and not `//`), else `/` (REQ-013, REQ-015, REQ-016)
+- [X] T041 [P] [US3] Create `builds/matt/app/api/stories/[id]/save/route.ts` with the same rules for `saves` (REQ-014, REQ-015, REQ-016)
+- [X] T042 [US3] Extend `listStories` in `builds/matt/lib/stories.ts` to return each story's vote count and, for a signed-in user, `voted` and `saved` flags; add `listSavedStories(userId)` (REQ-013, REQ-014)
+- [X] T043 [US3] Update `builds/matt/app/page.tsx`: each story gets a "Vote" / "Remove vote" form button with the count, and a "Save" / "Unsave" form button, each posting with `returnTo` set to the current page (REQ-013, REQ-014)
+- [X] T044 [US3] Create `builds/matt/app/saved/page.tsx`: signed-out visitors are redirected to `/signin`; otherwise list the user's saved stories with the same story layout, or "You haven't saved any stories yet." (REQ-014)
+- [X] T045 [US3] Run `npm run test:acceptance -- us3-votes-saves` and fix until every US3 test passes
 
 **Checkpoint**: User Stories 1–3 work (AT-01 to AT-12, AT-15).
 
@@ -230,3 +230,44 @@ Setup → Foundational → US1 ─┬─→ US3 ─┐
 3. **M3 (Nov 22)** = add User Story 3, User Story 4, the notice and keyboard work, and polish.
 4. Stop after each phase, run that phase's tests, and review before moving on (Matt's direction:
    one reviewable step at a time).
+
+---
+
+## Phase 9: Build A additions (2026-11-21, after the first live feed)
+
+Requested by Matt after reviewing the live feed: too many minor keyword matches, too much from
+LessWrong and arXiv, and a preference for a dark background. Build A only; the shared spec is
+unchanged (research §14–15).
+
+- [X] T061 Add `zod` and `@anthropic-ai/sdk`; create `builds/matt/lib/judge.ts` with the scoring guide, `judgeMode()` (anthropic / fixtures / off; off without `ANTHROPIC_API_KEY`), `JUDGE_MODEL` (default `claude-haiku-5-5`) and `judgePending()` (research §14)
+- [X] T062 Extend `builds/matt/db/schema.sql` with `stories.ai_score`, `ai_reason`, `ai_model`, `judged_at`, `story_sources.outlet` and the `news` source kind, as ALTERs so existing databases update
+- [X] T063 Run the judge after each fetch in `builds/matt/app/api/cron/fetch/route.ts` (max duration 300 s); show only 8+ stories when judging is on (`lib/stories.ts`); show the score, reason and AI-assessment label (`app/StoryCard.tsx`)
+- [X] T064 Add five Google News search feeds to `builds/matt/lib/sources.json`; read the outlet and remove the " - Outlet" suffix in `lib/feeds.ts`; store and show the outlet; skip items whose outlet is X/Twitter (REQ-006) (research §15)
+- [X] T065 Tests: sample news feed `tests/fixtures/feeds/news.xml`; fake judge for tests (`JUDGE=fixtures`); `tests/acceptance/build-a-judge.spec.ts` (4 tests); a unit test for news feed parsing; AT-06's expected count now follows the sample source list
+- [X] T066 Dark theme in `builds/matt/app/globals.css`; every color pair meets WCAG AA contrast (REQ-023, R6)
+- [X] T069 Daily cap: with judging on, at most `DAILY_CAP` (default 5) stories per day appear, chosen by score, then number of sources, then newest (`lib/stories.ts`); acceptance test in `build-a-judge.spec.ts`
+- [X] T070 Decimal scores (one decimal place, e.g. 8.2): scoring guide, `ai_score` as `numeric(3,1)` (ALTER for existing databases), display "8.2/10"; tests updated
+- [ ] T067 **MANUAL (Matt)**: create an Anthropic API key at console.anthropic.com, set a monthly spending limit there, and add it in Vercel as `ANTHROPIC_API_KEY` (all environments); then redeploy
+- [ ] T068 After the first judged run, review the kept and dropped stories; tune `SCORING_GUIDE` or switch `JUDGE_MODEL` to `claude-sonnet-5-5` if Haiku's calls are poor
+
+### History fill (2026-11-22)
+
+Requested by Matt after the first judged run kept only stories from November 2026 (research §16).
+
+- [X] T071 `history_progress` table in `builds/matt/db/schema.sql`; `fetchText()` and an unlimited `parseFeed()` in `lib/feeds.ts`; a deadline for `judgePending()` in `lib/judge.ts`
+- [X] T072 `builds/matt/lib/history.ts` and `lib/history-helpers.ts`: history tasks for Google News month searches, OpenAI's full feed, arXiv by month, Alignment Forum and LessWrong top posts by month, Substack archives and MIRI's paged feed; resumable runner
+- [X] T073 `GET /api/cron/history` (secret required; fetch then judge within 5 minutes) and a second daily cron job in `builds/matt/vercel.json`
+- [X] T074 Tests: sample archives in `tests/fixtures/history/`; unit tests `tests/unit/history.test.ts`; `tests/acceptance/build-a-history.spec.ts` (3 tests: every archive kind, nothing added twice, secret required)
+- [X] T075 Fixed a flaky account test: Next.js's page-change announcer also has `role="alert"`, so the tests now look for the form's own error message
+- [ ] T076 **MANUAL (Matt)**: after the deploy, call `/api/cron/history` until it returns `"finished": true` (or let the nightly job finish it over a few days), then review the score distribution with T068
+
+### More labs and the judge review page (2026-11-22)
+
+Requested by Matt: include DeepMind, Anthropic, Meta and other labs, and find out why OpenAI's superintelligence posts weren't showing (research §17).
+
+- [X] T077 Add Anthropic News, Anthropic Research, Meta AI, xAI and Microsoft AI to `builds/matt/lib/sources.json`; DeepMind history through a site search (`historySearch`); `history: "full-feed"` for OpenAI and Anthropic
+- [X] T078 History fill reads month by month for any Google News address or `historySearch`; fix test-run detection (`SOURCES=fixtures`)
+- [X] T079 Judge review page `builds/matt/app/review/page.tsx` and `lib/review.ts` (totals, score breakdown, history progress, every story's score, reason and status; search by title, source, status); footer link; shared ranking `rankedInDay()` in `lib/stories.ts`
+- [X] T080 Acceptance test for the review page in `tests/acceptance/build-a-judge.spec.ts`
+- [ ] T081 **MANUAL (Matt)**: after the deploy, run the history loop again (the new sources add new steps), then open `/review`, search "superintelligence" with status "scored below 8", and decide with Claude whether to adjust the scoring guide (T068)
+
