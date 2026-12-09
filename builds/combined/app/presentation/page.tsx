@@ -14,7 +14,7 @@ export default async function Presentation({ searchParams }: { searchParams: Pro
   const slide = companion[position];
   const previous = companion[position - 1];
   const next = companion[position + 1];
-  const view = parseDemoView(rawView, slide.id === 7 ? "live" : "recording");
+  const view = parseDemoView(rawView, slide.id);
 
   return <article aria-labelledby="slide-heading" className={styles.deck}>
     <nav id="slide-navigation" tabIndex={-1} aria-label="Slide navigation" className={`research-anchor ${styles.pagination}`}>

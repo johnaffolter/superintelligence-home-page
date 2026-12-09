@@ -1,19 +1,34 @@
 import { z } from "zod";
 import { workedExampleLinks } from "@/lib/evidence-replay";
+import { getCurationBenchmark } from "@/lib/sim-loop";
 import styles from "./stage.module.css";
 
 const media = "/presentation-media";
-const ViewSchema = z.enum(["recording", "live", "screenshots"]);
-export type DemoView = z.infer<typeof ViewSchema>;
-export const captureOptions = [
+const CaptureViewSchema = z.enum(["recording", "live", "screenshots"]);
+const FeedbackViewSchema = z.enum(["live", "screenshots", "benchmark"]);
+export type DemoView = z.infer<typeof CaptureViewSchema> | z.infer<typeof FeedbackViewSchema>;
+const captureOptions = [
   { id: "recording", label: "Watch demo" },
   { id: "live", label: "Try live" },
   { id: "screenshots", label: "View screenshots" },
 ] as const satisfies readonly { id: DemoView; label: string }[];
+const feedbackOptions = [
+  { id: "live", label: "Reader feedback" },
+  { id: "screenshots", label: "Before and after" },
+  { id: "benchmark", label: "Scoring replay" },
+] as const satisfies readonly { id: DemoView; label: string }[];
 
-export function parseDemoView(value: unknown, fallback: DemoView = "recording"): DemoView {
-  const parsed = ViewSchema.safeParse(value);
-  return parsed.success ? parsed.data : fallback;
+export const feedbackComparisonHref = "/presentation?slide=7&view=screenshots#feedback-view";
+
+export function parseDemoView(value: unknown, slideId: number): DemoView {
+  if (slideId === 7) return FeedbackViewSchema.safeParse(value).data ?? "live";
+  return CaptureViewSchema.safeParse(value).data ?? "recording";
+}
+
+export function FeedbackOptions({ view }: { view: DemoView }) {
+  return <nav id="feedback-view" tabIndex={-1} className={`research-anchor ${styles.options}`} aria-label="Classmate testing views">
+    {feedbackOptions.map(({ id, label }) => <a key={id} href={`/presentation?slide=7&view=${id}#feedback-view`} aria-current={id === view ? "page" : undefined}>{label}</a>)}
+  </nav>;
 }
 
 export function DemoOptions({ view }: { view: DemoView }) {
@@ -29,6 +44,7 @@ export function DemoExhibit({ view }: { view: DemoView }) {
       <li><a href="/stories/340#evidence-heading">Find the original source</a><span>Live record · Read past the indexed summary.</span></li>
       <li><a href={workedExampleLinks().example}>Replay a separate scoring example</a><span>Practice only · Compare the rules estimate with the evidence check.</span></li>
     </ol>
+    <p className={styles.demoNote}><a href={feedbackComparisonHref}>Show what improved in Combined</a></p>
     <p className={styles.demoNote}><a href="/automation#automation-capabilities">See what an agent can read</a> without triggering a job or changing a verdict.</p>
   </div>;
   if (view === "screenshots") return <figure className={styles.exhibit}>
@@ -59,14 +75,48 @@ export function FullWalkthrough() {
 }
 
 export function InspectorComparison() {
-  return <div className={styles.comparison}>
+  const before = 750;
+  const after = 470;
+  return <section className={styles.comparison} aria-labelledby="inspector-comparison-heading">
+    <h2 id="inspector-comparison-heading" className={styles.comparisonHeading}>{before - after} px earlier to the next check</h2>
+    <p>Same Alignment Faking passage, same 390 px viewport. Measured in preview, not a classmate retest.</p>
     <div className={styles.comparisonPhotos}>{[
-      { phase: "Before", file: "inspector-before", alt: "Five analysis navigation chips push most of the next-check card below the first screen" },
-      { phase: "After", file: "inspector-after", alt: "Edit passage and Study examples sit above a complete Next check card, with explanation closed" },
-    ].map(({ phase, file, alt }) => <figure key={phase} className={styles.exhibit}>
-      <figcaption>{phase}</figcaption>
+      { phase: "Before", position: before, file: "inspector-before", alt: "Five analysis navigation chips push most of the next-check card below the first screen" },
+      { phase: "After", position: after, file: "inspector-after", alt: "Edit passage and Study examples sit above a complete Next check card, with explanation closed" },
+    ].map(({ phase, position, file, alt }) => <figure key={phase} className={styles.exhibit}>
+      <figcaption>{phase} <span>· {position} px</span></figcaption>
       <a href={`${media}/${file}.png`} aria-label={`Open the ${phase.toLowerCase()} screenshot full size`}><img src={`${media}/${file}.png`} width={390} height={844} loading="lazy" alt={alt} /></a>
     </figure>)}</div>
-    <p>Same passage and 390 px viewport. The recommendation moved from 750 px to 470 px from the top. Preview measurements, not a classmate retest.</p>
-  </div>;
+    <a className={styles.demoAction} href={workedExampleLinks("alignment-faking").inspector}>Try the same passage live <span aria-hidden="true">→</span></a>
+  </section>;
+}
+
+export function ScoringReplayComparison() {
+  const { cases, results, expectedShortlists } = getCurationBenchmark();
+  const [flat, broad, combined] = results;
+  const headings = ["A", "B", "Combined"];
+  const rows = [
+    { label: "Correct picks", values: results.map(({ trueShortlists }) => `${trueShortlists}/${expectedShortlists}`) },
+    { label: "False picks", values: results.map(({ falseShortlists }) => falseShortlists) },
+    { label: "Missed picks", values: results.map(({ missedShortlists }) => missedShortlists) },
+  ];
+  const missed = cases.filter(({ expected, decisions }) => expected && !decisions[results.length - 1]);
+  const benchmark = workedExampleLinks().benchmark;
+  return <section className={styles.replay} aria-labelledby="scoring-replay-heading">
+    <h2 id="scoring-replay-heading" className={styles.comparisonHeading}>{combined.trueShortlists}/{expectedShortlists} correct picks in Combined</h2>
+    <p>Up from {flat.trueShortlists}/{expectedShortlists} with flat keywords (A) and {broad.trueShortlists}/{expectedShortlists} with broad topic matching (B). All three rules replays use the same {cases.length} public test cases.</p>
+    <table className={styles.replayTable}>
+      <caption className={styles.visuallyHidden}>Shortlist outcomes by scoring rules replay</caption>
+      <thead><tr><th scope="col">Outcome</th>{headings.map((heading) => <th key={heading} scope="col">{heading}</th>)}</tr></thead>
+      <tbody>{rows.map(({ label, values }) => <tr key={label}><th scope="row">{label}</th>
+        {values.map((value, index) => <td key={headings[index]}>{value}</td>)}
+      </tr>)}</tbody>
+    </table>
+    {missed.length ? <p><strong>Still missed:</strong> {missed.map(({ title }) => title).join("; ")}.</p> : null}
+    <p>These are preset expectations for known cases. This is not a blind test, a live ranking uplift, or evidence that a research claim is true.</p>
+    <div className={styles.replayActions}>
+      <a className={styles.demoAction} href={`${benchmark}#scoring-benchmark`}>Inspect all {cases.length} decisions <span aria-hidden="true">→</span></a>
+      <a className={styles.demoAction} href={`/api/analyze${benchmark.slice("/analysis".length)}`}>Benchmark JSON</a>
+    </div>
+  </section>;
 }

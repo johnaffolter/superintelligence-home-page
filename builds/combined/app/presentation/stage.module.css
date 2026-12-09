@@ -73,9 +73,19 @@
 .fullWalkthrough video { display: block; width: min(100%, 60rem); height: auto; border-radius: 0.75rem; }
 .comparison { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
 .comparisonPhotos { display: grid; width: min(100%, 31rem); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(0.5rem, 3vw, 1.5rem); }
-.comparisonPhotos figcaption { margin: 0 0 0.35rem; font-weight: 650; }
+.comparisonPhotos figcaption { margin: 0 0 0.35rem; color: var(--deck-ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+.comparisonPhotos figcaption span { color: var(--deck-muted); font-weight: 500; }
 .comparisonPhotos img { width: 100%; max-height: none; }
-.comparison > p { max-width: 55ch; color: var(--deck-muted); line-height: 1.55; text-align: center; }
+.comparisonHeading { margin: 0; color: var(--deck-ink); font: 400 clamp(1.6rem, 3.2vw, 2.45rem)/1.14 var(--font-display), Georgia, serif; text-wrap: balance; }
+.comparison > .comparisonHeading, .comparison > p { text-align: center; }
+.comparison > p, .replay > p { max-width: 60ch; color: var(--deck-muted); line-height: 1.55; }
+.replay { display: flex; flex-direction: column; gap: 0.875rem; }
+.replayTable { width: min(100%, 42rem); border-collapse: collapse; color: var(--deck-ink); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.replayTable th, .replayTable td { padding: 0.625rem 0.375rem; border-block-end: 1px solid var(--deck-line); text-align: center; }
+.replayTable th:first-child { text-align: start; }
+.replayTable tr > :last-child { background: var(--deck-panel); font-weight: 650; }
+.replayActions { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.demoAction { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; color: var(--deck-ink); font-weight: 650; text-decoration: underline; text-underline-offset: 0.2em; }
 .visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .annotations { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1.5rem; padding: 0.875rem var(--deck-gutter); border-block-start: 1px solid var(--deck-line); }
 .footnote { display: flex; flex: 1 1 25rem; flex-direction: column; gap: 0.25rem; min-width: 0; color: var(--deck-muted); font-size: 0.875rem; line-height: 1.5; }

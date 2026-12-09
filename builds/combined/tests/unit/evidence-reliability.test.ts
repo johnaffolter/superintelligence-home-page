@@ -42,7 +42,9 @@ describe("Evidence reliability safeguards", () => {
     assert.equal(new Set(cases.map(({ id }) => id)).size, cases.length);
     assert.equal(results.length, 3);
     for (const row of results) assert.equal(row.trueShortlists + row.missedShortlists, expectedShortlists);
-    assert.ok(results[2].falseShortlists < Math.max(results[0].falseShortlists, results[1].falseShortlists));
+    assert.equal(expectedShortlists, 8);
+    assert.deepEqual(results.map(({ trueShortlists, falseShortlists, missedShortlists }) => [trueShortlists, falseShortlists, missedShortlists]), [[3, 1, 5], [5, 5, 3], [7, 0, 1]]);
+    assert.deepEqual(cases.filter(({ expected, decisions }) => expected && !decisions[2]).map(({ id }) => id), ["ho-3"]);
     assert.ok(FEED_SCORE_EXAMPLES[0].rulesScore > FEED_SCORE_EXAMPLES[1].rulesScore);
     assert.ok(FEED_SCORE_EXAMPLES[0].composite > FEED_SCORE_EXAMPLES[1].composite);
   });
