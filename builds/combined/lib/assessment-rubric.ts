@@ -114,21 +114,23 @@ export async function runModelCascade({ rules, text, models, reserve, judge }: {
   text: { title: string; summary: string };
   models: readonly Model[];
   reserve: (tier: ModelTier) => Promise<boolean>;
-  judge: (model: string) => Promise<unknown>;
+  judge: (model: string, tier: ModelTier) => Promise<{ output: unknown; gateway?: AssessmentTrailStep["gateway"] }>;
 }) {
   const trail: AssessmentTrailStep[] = [];
   let previous: { judgment: Judgment; score: number } | undefined;
   if (rules.cascade.route !== "model-review") return { accepted: null, trail };
 
   for (const { tier, id: model } of models) {
+    const step = { tier, model, rubricVersion: rules.version } as const;
     if (!(await reserve(tier).catch(() => false))) {
-      trail.push({ tier, model, verdict: "unsure", confidence: 0, note: "Spend guard: model disabled, budget unavailable, or daily limit reached" });
+      trail.push({ ...step, status: "skipped", verdict: "unsure", confidence: 0, note: "Spend guard: model disabled, budget unavailable, or daily limit reached" });
       break;
     }
     try {
-      const result = validateJudgment(await judge(model), text, rules);
+      const { output, gateway } = await judge(model, tier);
+      const result = validateJudgment(output, text, rules);
       if (!result.valid) {
-        trail.push({ tier, model, verdict: "unsure", confidence: 0, note: result.note });
+        trail.push({ ...step, gateway, status: "not-accepted", verdict: "unsure", confidence: 0, note: result.note });
         continue;
       }
       const { judgment, score } = result;
@@ -146,11 +148,11 @@ export async function runModelCascade({ rules, text, models, reserve, judge }: {
         : !sufficientlyConfident ? "Model-reported confidence below threshold"
         : crossesThreshold && !previous ? "Crossed the shortlist threshold without a second qualifying model"
         : undefined;
-      trail.push({ tier, model, verdict, confidence: judgment.confidence, note });
+      trail.push({ ...step, gateway, status: note ? "not-accepted" : "accepted", score, verdict, confidence: judgment.confidence, note });
       if (!note) return { accepted: { tier, model, verdict, score, judgment } as const, trail };
       if (nearBaseline && sufficientlyConfident && !conflicts) previous = { judgment, score };
     } catch {
-      trail.push({ tier, model, verdict: "unsure", confidence: 0, note: "Model unavailable or returned no valid response" });
+      trail.push({ ...step, status: "unavailable", verdict: "unsure", confidence: 0, note: "Model unavailable or returned no valid response" });
     }
   }
   return { accepted: null, trail };

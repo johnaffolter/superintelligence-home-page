@@ -1,0 +1,46 @@
+import type { StoryView } from "@/lib/stories";
+import { assessmentOrigin, formatRecordedAssessment } from "@/lib/score-reading";
+import type { AssessmentTrailStep } from "@/lib/schemas";
+import trace from "./story-trace.module.css";
+
+const statusLabels = {
+  settled: "Rules decided",
+  escalated: "Referred for model review",
+  skipped: "Not called",
+  accepted: "Model result accepted",
+  "not-accepted": "Model result not accepted",
+  unavailable: "No usable model response",
+} satisfies Record<NonNullable<AssessmentTrailStep["status"]>, string>;
+
+export function RecordedAssessment({ story }: { story: StoryView }) {
+  return <section className="panel-card slot-mb-lg" aria-labelledby="cascade-heading">
+    <h2 id="cascade-heading" tabIndex={-1} className="slot-subcard-title research-anchor">Recorded verdicts</h2>
+    <p><strong>{assessmentOrigin(story)}</strong> · {formatRecordedAssessment(story.aiScore)}. This is the stored assessment, not a fresh model call or a fact check.</p>
+    {story.aiTrail.length ? <ol className={trace.verdicts}>
+      {story.aiTrail.map((step, index) => {
+        const modelTier = step.tier === 1 || step.tier === 2;
+        const stage = step.tier === 3 ? "Human review" : modelTier ? `Model pass ${step.tier}` : "Rules and topic matches";
+        return <li key={`${step.tier}-${index}`}>
+          <strong>{stage}</strong> — {step.status ? statusLabels[step.status] : `Stored verdict: ${step.verdict}`}
+          {step.score !== undefined ? <p>Step score: {formatRecordedAssessment(step.score)} · Verdict: {step.verdict}</p> : null}
+          {step.note ? <p>{step.note}</p> : null}
+          {modelTier && !step.gateway && step.status !== "skipped" ? <p>No Gateway usage receipt is stored for this step.</p> : null}
+          {step.model || step.rubricVersion || step.gateway ? <details className="advanced-filters-disclosure">
+            <summary>Technical details<span className="sr-only"> for {stage}</span></summary>
+            <dl className="scoring-facts">
+              {step.model ? <div><dt>{modelTier ? "Requested model" : "Method"}</dt><dd className={trace.model}>{step.model}</dd></div> : null}
+              {step.rubricVersion ? <div><dt>Rubric version</dt><dd>{step.rubricVersion}</dd></div> : null}
+              {step.confidence > 0 && step.tier !== 3 ? <div><dt>{modelTier ? "Model-reported confidence" : "Recorded rule confidence"}</dt><dd>{Math.round(step.confidence * 100)}%</dd></div> : null}
+              {step.gateway ? <>
+                <div><dt>Vercel AI Gateway duration</dt><dd>{step.gateway.durationMs.toLocaleString("en-US")} ms</dd></div>
+                {step.gateway.inputTokens !== undefined ? <div><dt>Input tokens</dt><dd>{step.gateway.inputTokens.toLocaleString("en-US")}</dd></div> : null}
+                {step.gateway.outputTokens !== undefined ? <div><dt>Output tokens</dt><dd>{step.gateway.outputTokens.toLocaleString("en-US")}</dd></div> : null}
+              </> : null}
+            </dl>
+          </details> : null}
+        </li>;
+      })}
+    </ol> : <p>No step-by-step trail was recorded. The index does not infer which checks ran.</p>}
+    <p className="field-hint">Verdict confidence describes the recorded assessment; it is not a calibrated probability. Older records may not include today’s rubric version or Gateway usage.</p>
+  </section>;
+}

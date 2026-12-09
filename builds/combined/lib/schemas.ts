@@ -369,6 +369,14 @@ export const AssessmentTrailStepSchema = z.object({
   verdict: z.enum(["relevant", "irrelevant", "unsure", "reject"]),
   confidence: z.number().min(0).max(1),
   note: z.string().optional(),
+  status: z.enum(["settled", "escalated", "skipped", "accepted", "not-accepted", "unavailable"]).optional(),
+  score: z.number().min(1).max(10).optional(),
+  rubricVersion: z.string().max(64).optional(),
+  gateway: z.object({
+    durationMs: z.number().int().nonnegative(),
+    inputTokens: z.number().int().nonnegative().optional(),
+    outputTokens: z.number().int().nonnegative().optional(),
+  }).optional(),
 });
 
 export type AssessmentTrailStep = z.infer<typeof AssessmentTrailStepSchema>;

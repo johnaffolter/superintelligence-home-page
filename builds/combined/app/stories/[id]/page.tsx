@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { RecordedAssessment } from "@/components/recorded-assessment";
 import { RelatedResearch } from "@/components/related-research";
+import { StoryScoreFacts } from "@/components/story-score-facts";
 import { CompositePoints } from "@/components/score-explanation";
 import { StoryActionsBar } from "@/components/story-actions-bar";
 import { StoryTimeline } from "@/components/story-timeline";
@@ -14,7 +16,7 @@ import { safeFeedReturn } from "@/lib/feed-return";
 import { EXPLANATION_LABEL, resolveReadingExplanation } from "@/lib/reading-explanation";
 import { paperInspectionLinks } from "@/lib/paper-inspection-input";
 import { getSourceReadingNote, readingTopics } from "@/lib/story-reading";
-import { SCORE_GUIDE_HREF, SCORE_LIMIT, STORY_SCORE_LABELS } from "@/lib/score-reading";
+import { SCORE_GUIDE_HREF, SCORE_LIMIT } from "@/lib/score-reading";
 import { getStoryById } from "@/lib/stories";
 import { cleanDisplaySummary } from "@/lib/text";
 
@@ -77,7 +79,7 @@ export default async function StoryProvenancePage({
       </p>
 
       <article className="panel-card elevated-plate slot-mb-lg">
-        <StreamedAnchorFocus targets={["assessment", "evidence-heading"]} />
+        <StreamedAnchorFocus targets={["assessment", "evidence-heading", "decision-heading", "cascade-heading"]} />
         <div className="story-header-row slot-mb-sm">
           <div className="story-kicker">
             <span>{headlineOnlyReporting ? "Indexed news headline" : story.updateType}</span>
@@ -92,6 +94,7 @@ export default async function StoryProvenancePage({
         <nav aria-label="In this story" className={trace.nav}>
           <a href="#evidence-heading">Source</a>
           <a href="#assessment">Index decision</a>
+          <a href="#decision-heading">Scores</a>
           <a href="#coverage-heading">Timeline</a>
           <a href="#related-research">Related reading</a>
         </nav>
@@ -180,12 +183,9 @@ export default async function StoryProvenancePage({
       <section className="panel-card slot-mb-lg" aria-labelledby="decision-heading">
         <h2 id="decision-heading" tabIndex={-1} className="slot-subcard-title research-anchor">Score breakdown</h2>
         <p>{SCORE_LIMIT} <a href={SCORE_GUIDE_HREF}>How to read index scores</a>.</p>
-        <dl className="story-score-grid">
-          <div><dt>{STORY_SCORE_LABELS.significance}</dt><dd>{story.significanceScore}/100</dd></div>
-          <div><dt>{STORY_SCORE_LABELS.rigor}</dt><dd>{story.rigorScore}/100</dd></div>
-          <div><dt>{STORY_SCORE_LABELS.composite}</dt><dd>{story.bestScore}/100</dd></div>
-          <div><dt>{STORY_SCORE_LABELS.assessment}</dt><dd>{story.aiScore === null ? "Not recorded" : `${story.aiScore.toFixed(1)}/10`}</dd></div>
-        </dl>
+        <StoryScoreFacts story={story} layout="grid" />
+        <p className="field-hint">The shortlist uses the recorded assessment and scope, not the Best composite.</p>
+        <nav className="story-reading-links" aria-label="Assessment trace"><a href="#cascade-heading">Read the verdict trail <span aria-hidden="true">↓</span></a></nav>
         <h3>How the composite adds up</h3>
         <CompositePoints score={getBestStoryScoreBreakdown(story)} />
         <p>Feed counts do not add points. Missing assessments contribute no assessment points.</p>
@@ -219,30 +219,7 @@ export default async function StoryProvenancePage({
         </nav>
       </section>
 
-      {story.aiTrail.length > 0 && (
-        <section className="panel-card slot-mb-lg" aria-labelledby="cascade-heading">
-          <h2 id="cascade-heading" tabIndex={-1} className="slot-subcard-title research-anchor">Recorded verdicts</h2>
-          <ol className={trace.verdicts}>
-            {story.aiTrail.map((step, idx) => (
-              <li key={`${step.tier}-${idx}`}>
-                <strong>{step.tier === 3 ? "Human review" : step.tier === 0 ? "Topic rules" : "Model assessment"}:</strong> {step.verdict}
-                {step.note ? <p>{step.note}</p> : null}
-              </li>
-            ))}
-          </ol>
-          <details className="advanced-filters-disclosure">
-            <summary>Technical details</summary>
-            <p>Verdict confidence is not a calibrated probability or a fact check.</p>
-            <ul className="stack-list">
-              {story.aiTrail.map((step, idx) => (
-                <li key={`${step.tier}-${idx}`} className="stack-row slot-text-sm">
-                  <strong>Tier {step.tier}</strong>{step.model ? ` · ${step.model}` : ""} · {step.verdict} · {Math.round(step.confidence * 100)}%
-                </li>
-              ))}
-            </ul>
-          </details>
-        </section>
-      )}
+      <RecordedAssessment story={story} />
 
     </>
   );

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RouteHero } from "@/components/route-hero";
-import { STORY_SCORE_LABELS } from "@/lib/score-reading";
+import { formatRecordedAssessment, STORY_SCORE_LABELS } from "@/lib/score-reading";
 import { AUDIT_STATUS_LABEL, getReviewLedger, type AuditStatus } from "@/lib/stories";
 
 export const metadata: Metadata = {
@@ -114,7 +114,7 @@ export default async function ReviewPage({
         </div>
       </form>
 
-      <p className="section-lede">Showing {ledger.stories.length} of {ledger.matching} matching records, ordered by stored heuristic significance.</p>
+      <p className="section-lede">Showing {ledger.stories.length} of {ledger.matching} matching records in historical significance order. This audit can include excluded records and does not use the feed’s Best composite ranking.</p>
       {ledger.stories.length === 0 ? (
         <p className="empty-state">No stored stories match those filters.</p>
       ) : (
@@ -126,7 +126,7 @@ export default async function ReviewPage({
             >
               <div className="stack-row-head">
                 <div className="stack-row-badges">
-                  {s.aiScore !== null && <span className="sig-badge">{STORY_SCORE_LABELS.assessment} {s.aiScore.toFixed(1)}/10</span>}
+                  <span className="sig-badge">{STORY_SCORE_LABELS.assessment}: {formatRecordedAssessment(s.aiScore)}</span>
                   <span className="stack-row-meta">
                     {AUDIT_STATUS_LABEL[s.status]}
                   </span>
@@ -141,7 +141,7 @@ export default async function ReviewPage({
                 </a>
               </h3>
               <p className="stack-row-note tight">
-                {(s.status === "out-of-scope" ? s.scopeReason : s.aiReason || s.scopeReason) || "No assessment explanation is recorded."} · <a href={`/stories/${s.id}#assessment`}>Open story assessment →</a>
+                {(s.status === "out-of-scope" ? s.scopeReason : s.aiReason || s.scopeReason) || "No assessment explanation is recorded."} · <a href={`/stories/${s.id}#assessment`}>Open story assessment →</a> · <a href={`/stories/${s.id}#cascade-heading`}>Recorded verdicts</a>
               </p>
             </li>
           ))}

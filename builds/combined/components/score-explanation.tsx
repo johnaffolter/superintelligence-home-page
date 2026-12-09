@@ -1,6 +1,7 @@
 import { BEST_SCORE_POLICY, BEST_SCORE_WEIGHTS, getBestStoryScoreBreakdown } from "@/lib/analysis";
 import { storyPath } from "@/lib/editorial";
-import { SCORE_BENCHMARK_HREF, SCORE_GUIDE_HREF, SCORE_LIMIT, selectLiveScoreExamples, STORY_SCORE_LABELS } from "@/lib/score-reading";
+import { SCORE_BENCHMARK_HREF, SCORE_GUIDE_HREF, SCORE_LIMIT, selectLiveScoreExamples } from "@/lib/score-reading";
+import { StoryScoreFacts } from "./story-score-facts";
 import { FEED_SCORE_EXAMPLES } from "@/lib/scoring-evaluation";
 import { serializeAnalysisLabQuery } from "@/lib/schemas";
 import type { StoryView } from "@/lib/stories";
@@ -37,12 +38,7 @@ export function FeedScoreExamples({ stories, returnTo }: { stories: readonly Sto
           return <li key={story.id}>
             <h3>{story.title}</h3>
             {excerpt.text ? <p><strong>{excerpt.wasTocBoilerplate ? "Indexed section outline" : excerpt.shortened ? "Indexed excerpt" : "Indexed summary"}:</strong> {excerpt.text}</p> : <p>Headline only. No indexed summary was recorded.</p>}
-            <dl className="scoring-facts">
-              <div><dt>{STORY_SCORE_LABELS.composite}</dt><dd>{story.bestScore}/100</dd></div>
-              <div><dt>{STORY_SCORE_LABELS.assessment}</dt><dd>{story.aiScore === null ? "Not recorded" : `${story.aiScore.toFixed(1)}/10`}</dd></div>
-              <div><dt>{STORY_SCORE_LABELS.significance}</dt><dd>{story.significanceScore}/100</dd></div>
-              <div><dt>{STORY_SCORE_LABELS.rigor}</dt><dd>{story.rigorScore}/100</dd></div>
-            </dl>
+            <StoryScoreFacts story={story} />
             <p>{story.aiScore === null ? "No recorded assessment means no assessment points." : `The assessment adds ${points.assessment.toFixed(1)} raw points.`}{points.hypePenalty > 0 ? ` The hype penalty subtracts ${points.hypePenalty.toFixed(1)}.` : ""}</p>
             <div className="story-reading-links">
               <a href={`${href}#decision-heading`}>See score breakdown<span className="sr-only"> for {story.title}</span></a>
