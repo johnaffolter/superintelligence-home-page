@@ -172,6 +172,11 @@ export async function assessStory(input: {
     promptInjection: analysis.paperRigor.promptInjection.fired,
   });
   const { baseline, cascade, version } = rules;
+  const ruleInputs = {
+    ...rules.signals, topicIds: ROOT_TOPIC_IDS.filter((id) => rules.signals.topicIds.includes(id)),
+    artifactKind: analysis.paperRigor.paperKind.label,
+    markerIds: analysis.paperRigor.presentMarkers.map(({ id }) => id),
+  };
   const model = baseline.verdict === "reject" ? "tier0-goodhart-guard" : "tier0-ontology";
   const confidence = baseline.verdict === "reject" ? 0.99 : tagged.inScope ? 0.9 : 0.92;
   if (cascade.route === "rules" || mode === "deterministic") {
@@ -181,12 +186,12 @@ export async function assessStory(input: {
       : explanation;
     return {
       score: baseline.score, reason, model, tier: 0, verdict: baseline.verdict, confidence,
-      trail: [{ tier: 0, model, verdict: baseline.verdict, confidence, status: "settled", score: baseline.score, rubricVersion: version, note: explanation }],
+      trail: [{ tier: 0, model, verdict: baseline.verdict, confidence, status: "settled", score: baseline.score, rubricVersion: version, ruleInputs, note: explanation }],
     };
   }
 
   const text = { title: input.title.slice(0, 300), summary: input.summary.slice(0, 800) };
-  const tierZero: AssessmentTrailStep = { tier: 0, model, verdict: "unsure", confidence: 0.58, status: "escalated", score: baseline.score, rubricVersion: version, note: cascade.explanation };
+  const tierZero: AssessmentTrailStep = { tier: 0, model, verdict: "unsure", confidence: 0.58, status: "escalated", score: baseline.score, rubricVersion: version, ruleInputs, note: cascade.explanation };
   const result = await runModelCascade({
     rules,
     text,

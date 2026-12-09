@@ -1,6 +1,7 @@
 import { analyzeStory } from "./analysis";
 import { assessStory } from "./assess";
 import { assessmentDisposition, type AssessmentReceipt, type HarvestCheckpoint, type SourceReceipt } from "./automation-receipt";
+import { assessmentInputFingerprint } from "./assessment-evidence";
 import { readSpendSettings } from "./limits";
 import { ensureSchema, S, sql } from "./db";
 import { fetchFeed, type ParsedFeedItem } from "./feeds";
@@ -210,6 +211,7 @@ export async function ingestFeedItem(
 // papers are never starved behind low-signal daily chatter during historical archive backfill.
 export async function judgePendingStories(
   limit = 60,
+  scheduledRunId?: string,
 ): Promise<AssessmentReceipt & { queued: number }> {
   await ensureSchema();
   const rows = await sql<
@@ -263,13 +265,18 @@ export async function judgePendingStories(
     await Promise.all(rows.slice(i, i + concurrency).map(async (row) => {
       try {
         const res = await assessStory({ title: row.title, summary: row.summary, url: row.url, sources: row.sources, sourceKinds: row.source_kinds });
+        const trail = res.trail.map((step) => step.tier !== 0 ? step : {
+          ...step, scheduledRunId, inputFingerprint: assessmentInputFingerprint(row),
+          inputSourceKind: row.source_kinds[0], inputFeedCount: row.sources.length,
+          machineResult: { score: res.score, verdict: res.verdict },
+        });
         const result = await sql.begin(async (tx) => {
           const [recorded] = await tx`
             UPDATE ${S()}.stories
             SET ai_score = ${res.score}, ai_reason = ${res.reason}, ai_model = ${res.model}, ai_tier = ${res.tier},
-                ai_verdict = ${res.verdict}, ai_confidence = ${res.confidence}, ai_trail = ${tx.json(res.trail)}, judged_at = now()
+                ai_verdict = ${res.verdict}, ai_confidence = ${res.confidence}, ai_trail = ${tx.json(trail)}, judged_at = now()
             WHERE id = ${row.id} AND judged_at IS NULL AND title = ${row.title} AND summary = ${row.summary}
-              AND significance_score = ${row.significance_score}
+              AND url = ${row.url} AND significance_score = ${row.significance_score}
             RETURNING id
           `;
           if (!recorded) return { recorded: false, queued: false };
@@ -308,7 +315,7 @@ export function needsHumanReview(
   significance: number,
 ): string | null {
   if (res.verdict === "unsure") return "Machine verdict was unsure";
-  if (res.trail.some((t) => t.note?.startsWith("Disagreed"))) return "Tier 1 and Tier 0 disagreed on topics";
+  if (res.trail.some((t) => t.note?.startsWith("Disagreed"))) return "A model disagreed with the rules or a prior model";
   if (res.trail.some((t) => t.note?.startsWith("Spend guard")) && significance >= 60) {
     return "Significant story scored without AI (spend guard)";
   }
@@ -370,7 +377,8 @@ export async function fetchAllSources(opts?: {
   const spend = readSpendSettings();
   await ensureSchema();
   const checkpoint: HarvestCheckpoint = { version: 1, phase: "intake", sources: [], assessment: null };
-  const runId = await claimHarvest(opts?.trigger ?? "cron", checkpoint);
+  const trigger = opts?.trigger ?? "cron";
+  const runId = await claimHarvest(trigger, checkpoint);
   if (!runId) return { runId: null, state: "already-running", fetched: 0, failed: 0, created: 0, grouped: 0, judged: 0, queued: 0 };
 
   try {
@@ -421,7 +429,10 @@ export async function fetchAllSources(opts?: {
 
     checkpoint.phase = "assessment";
     await saveHarvest(runId, checkpoint);
-    const { queued, ...assessment } = await judgePendingStories(Math.min(opts?.judgeLimit ?? 80, spend.maxJudgePerHarvest));
+    const { queued, ...assessment } = await judgePendingStories(
+      Math.min(opts?.judgeLimit ?? 80, spend.maxJudgePerHarvest),
+      trigger === "cron" ? runId : undefined,
+    );
     checkpoint.assessment = assessment;
     checkpoint.phase = "complete";
     return { runId, state: "completed", ...await saveHarvest(runId, checkpoint, queued) };

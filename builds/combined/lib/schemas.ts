@@ -362,6 +362,14 @@ export const PaperRigorSummarySchema = z.object({
 
 export type PaperRigorSummary = z.infer<typeof PaperRigorSummarySchema>;
 
+export const IndexedTextSpanSchema = z.object({
+  field: z.enum(["title", "summary"]),
+  start: z.number().int().nonnegative(),
+  end: z.number().int().positive(),
+}).refine(({ start, end }) => end > start);
+
+export const ScheduledRunIdSchema = z.string().refine((id) => /^[1-9]\d{0,18}$/.test(id) && BigInt(id) <= 9223372036854775807n);
+
 export const AssessmentTrailStepSchema = z.object({
   // 0 = rules, 1–2 = AI models, 3 = human reviewer consensus.
   tier: z.number().int().min(0).max(3),
@@ -372,6 +380,18 @@ export const AssessmentTrailStepSchema = z.object({
   status: z.enum(["settled", "escalated", "skipped", "accepted", "not-accepted", "unavailable"]).optional(),
   score: z.number().min(1).max(10).optional(),
   rubricVersion: z.string().max(64).optional(),
+  ruleInputs: z.object({
+    topicIds: z.array(RootTopicIdSchema).max(ROOT_TOPIC_IDS.length),
+    significanceScore: z.number().min(0).max(100), rigorScore: z.number().min(0).max(100), hypeScore: z.number().min(0).max(100),
+    artifactKind: z.string().max(120), markerIds: z.array(z.string().max(64)).max(30),
+  }).optional().catch(undefined),
+  machineResult: z.object({ score: z.number().min(1).max(10), verdict: z.enum(["relevant", "irrelevant", "unsure", "reject"]) }).optional().catch(undefined),
+  evidenceSpan: IndexedTextSpanSchema.optional().catch(undefined),
+  agreedTopicIds: z.array(RootTopicIdSchema).max(ROOT_TOPIC_IDS.length).optional().catch(undefined),
+  inputFingerprint: z.string().regex(/^[a-f0-9]{64}$/).optional().catch(undefined),
+  inputSourceKind: SourceKindSchema.optional().catch(undefined),
+  inputFeedCount: z.number().int().nonnegative().optional().catch(undefined),
+  scheduledRunId: ScheduledRunIdSchema.optional().catch(undefined),
   gateway: z.object({
     durationMs: z.number().int().nonnegative(),
     inputTokens: z.number().int().nonnegative().optional(),

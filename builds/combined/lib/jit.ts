@@ -150,7 +150,7 @@ export function synthesizeStoryAuditPayload(story: StoryView): StoryAuditPayload
       : "";
 
   const technical = `${markerSummary}${benchSummary} ${
-    story.aiReason ? `Judge synthesis: ${story.aiReason}` : ""
+    story.aiReason ? `Stored assessment note: ${story.aiReason}` : ""
   }`.trim();
 
   const hypeAudit =

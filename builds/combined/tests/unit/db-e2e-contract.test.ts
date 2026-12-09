@@ -469,7 +469,8 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
   });
 
   it("projects fixture job outcomes from stored receipts without returning raw feed errors", async () => {
-    const { getAutomationSnapshot } = await import("../../lib/automation-read.ts");
+    const { getAutomationSnapshot, getScheduledAssessmentRun } = await import("../../lib/automation-read.ts");
+    const { GET: getAudit } = await import("../../app/api/stories/[id]/audit/route.ts");
     const { GET } = await import("../../app/api/automation/route.ts");
     const { runs, graph } = await getAutomationSnapshot();
     const receipt = runs.find((run) => run.id === fetchSummary.runId);
@@ -480,6 +481,19 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
     assert.equal(receipt.assessment.fixture, fetchSummary.judged);
     assert.equal(receipt.assessment.attempted, receipt.assessment.judged + receipt.assessment.failed + receipt.assessment.changedBeforeWrite);
     assert.ok(graph.edges.some(({ to, from }) => to === `run:${receipt.id}` && from === "assessment"));
+    assert.deepEqual(await getScheduledAssessmentRun(receipt.id), receipt);
+    assert.equal(await getScheduledAssessmentRun("9223372036854775808"), null);
+    const [notScheduled] = await sql<{ id: string }[]>`INSERT INTO ${S()}.harvest_runs (trigger, finished_at) VALUES ('manual', now()) RETURNING id`;
+    assert.equal(await getScheduledAssessmentRun(String(notScheduled.id)), null);
+    const [linked] = await sql<{ id: string }[]>`SELECT id FROM ${S()}.stories WHERE ai_trail->0->>'scheduledRunId' = ${receipt.id} LIMIT 1`;
+    assert.ok(linked);
+    const audit = await getAudit(new Request(`https://index.test/api/stories/${linked.id}/audit`), { params: Promise.resolve({ id: String(linked.id) }) });
+    assert.equal(audit.status, 200);
+    const { assessment } = await audit.json();
+    assert.deepEqual(assessment.job, { id: receipt.id, href: `/automation?run=${receipt.id}#run-${receipt.id}` });
+    assert.equal(assessment.recordedInput, "matches-current");
+    assert.equal(assessment.score, assessment.machineResult.score);
+    assert.doesNotMatch(JSON.stringify(assessment), /inputFingerprint/);
     const res = await GET();
     assert.equal(res.status, 200);
     assert.doesNotMatch(await res.text(), /ECONNREFUSED/);
