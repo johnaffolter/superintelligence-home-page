@@ -1,6 +1,6 @@
 import type { SourceKind } from "./schemas";
 
-// Unified 24-source catalog across 7 kinds (REQ-001, REQ-006, REQ-C07).
+// Unified source catalog across 7 kinds (REQ-001, REQ-006, REQ-C07).
 // Synthesizes the best of Matt's Build A (full Anthropic/OpenAI archives, DeepMind/xAI/Microsoft/Meta coverage,
 // Substack & Forum GraphQL history, arXiv monthly queries) and John's Build B (METR, Apollo, Hugging Face,
 // BAIR, static provenance & independence labels), while pruning noisy generic press queries.
@@ -36,7 +36,35 @@ export type SourceCatalogEntry = {
   history: ArchiveStrategy;
 };
 
+export const ADDITIONAL_PUBLISHER_FEEDS: SourceCatalogEntry[] = [
+  {
+    id: "uk-ai-security-institute",
+    name: "UK AI Security Institute · GOV.UK",
+    kind: "safety-group",
+    feedUrl: "https://www.gov.uk/government/organisations/ai-security-institute.atom",
+    homeUrl: "https://www.gov.uk/government/organisations/ai-security-institute",
+    roleLabel: "primary",
+    reviewLabel: "safety-eval",
+    independence: "independent",
+    provenanceNote: "Official GOV.UK organization feed. Agency announcements and publications; a listing does not establish independent replication.",
+    history: "none",
+  },
+  {
+    id: "nist-news",
+    name: "NIST News & Research",
+    kind: "research-org",
+    feedUrl: "https://www.nist.gov/news-events/news/rss.xml",
+    homeUrl: "https://www.nist.gov/ai",
+    roleLabel: "primary",
+    reviewLabel: "lab-research",
+    independence: "independent",
+    provenanceNote: "Official NIST news feed. Broad coverage is filtered by the frontier AI topic gate; not every feed entry will be indexed.",
+    history: "none",
+  },
+];
+
 export const DEFAULT_SOURCES: SourceCatalogEntry[] = [
+  ...ADDITIONAL_PUBLISHER_FEEDS,
   {
     id: "arxiv-si",
     name: "arXiv (Superintelligence & AI Safety)",

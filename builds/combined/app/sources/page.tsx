@@ -42,7 +42,7 @@ export default async function SourcesPage() {
             </h2>
             <ul className="stack-list">
               {group.map((s) => (
-                <li key={s.id} className="stack-row">
+                <li key={s.id} id={`source-${s.id}`} tabIndex={-1} className="stack-row">
                   <div className="stack-row-head">
                     <div>
                       <a href={s.homeUrl || s.feedUrl} target="_blank" rel="noopener noreferrer" className="source-link-title">

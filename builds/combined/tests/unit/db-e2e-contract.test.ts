@@ -380,7 +380,24 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
     const [downRow] = await sql<{ last_error: string | null }[]>`
       SELECT last_error FROM ${S()}.sources WHERE id = 'sample-down'
     `;
-    assert.ok(downRow.last_error?.includes("Simulated ECONNREFUSED"));
+    assert.equal(downRow.last_error, "Feed fetch or parse failed");
+  });
+
+  it("projects fixture job outcomes from stored receipts without returning raw feed errors", async () => {
+    const { getAutomationSnapshot } = await import("../../lib/automation-read.ts");
+    const { GET } = await import("../../app/api/automation/route.ts");
+    const { runs, graph } = await getAutomationSnapshot();
+    const receipt = runs.find((run) => run.id === fetchSummary.runId);
+    assert.ok(receipt?.assessment);
+    assert.equal(receipt.status, "partial");
+    assert.equal(receipt.sources.find(({ sourceId }) => sourceId === "sample-down")?.ok, false);
+    assert.equal(receipt.sources.find(({ sourceId }) => sourceId === "sample-arxiv")?.skipped, 1);
+    assert.equal(receipt.assessment.fixture, fetchSummary.judged);
+    assert.equal(receipt.assessment.attempted, receipt.assessment.judged + receipt.assessment.failed + receipt.assessment.changedBeforeWrite);
+    assert.ok(graph.edges.some(({ to, from }) => to === `run:${receipt.id}` && from === "assessment"));
+    const res = await GET();
+    assert.equal(res.status, 200);
+    assert.doesNotMatch(await res.text(), /ECONNREFUSED/);
   });
 
   it("AT-02, AT-05 & AT-15: excludes AI photo-editing app, blocks Twitter/X links, and strips <script> tags", async () => {
@@ -576,5 +593,49 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
 
     const opml = await buildSourcesOpmlXml();
     assert.ok(opml.includes('<opml version="2.0">'));
+  });
+
+  it("blocks overlapping harvests and rejects unauthorized or preview cron calls", async () => {
+    const { GET } = await import("../../app/api/cron/fetch/route.ts");
+    const { getAutomationSnapshot } = await import("../../lib/automation-read.ts");
+    const oldSecret = process.env.CRON_SECRET;
+    const oldEnv = process.env.VERCEL_ENV;
+    const credential = "isolated-harvest-test";
+    const request = (secret?: string) => new Request("https://sample.test/api/cron/fetch", { headers: secret ? { authorization: `Bearer ${secret}` } : {} });
+    try {
+      delete process.env.CRON_SECRET;
+      assert.equal((await GET(request(credential))).status, 401);
+      process.env.CRON_SECRET = credential;
+      assert.equal((await GET(request())).status, 401);
+      process.env.VERCEL_ENV = "preview";
+      assert.equal((await (await GET(request(credential))).json()).state, "disabled-outside-production");
+      assert.equal((await getAutomationSnapshot()).runs.length, 1);
+
+      const started = Promise.withResolvers<void>();
+      const resume = Promise.withResolvers<void>();
+      const active = fetchAllSources({ trigger: "script", judgeLimit: 0, fetcher: async () => { started.resolve(); await resume.promise; return []; } });
+      try {
+        await Promise.race([started.promise, active.then(() => { throw new Error("Harvest did not reach sources"); })]);
+        process.env.VERCEL_ENV = "production";
+        assert.equal((await (await GET(request(credential))).json()).state, "already-running");
+      } finally {
+        resume.resolve();
+        assert.equal((await active).state, "completed");
+      }
+      assert.equal((await getAutomationSnapshot()).runs.length, 1);
+    } finally {
+      if (oldSecret === undefined) delete process.env.CRON_SECRET;
+      else process.env.CRON_SECRET = oldSecret;
+      if (oldEnv === undefined) delete process.env.VERCEL_ENV;
+      else process.env.VERCEL_ENV = oldEnv;
+    }
+  });
+
+  it("groups concurrent inserts of the same paper under a single story", async () => {
+    const { ingestFeedItem } = await import("../../lib/ingest.ts");
+    const item = { ...FEED_DATA["https://sample.test/arxiv.xml"][0], link: "https://arxiv.org/abs/2611.99999v1", title: "Concurrent fixture: mechanistic interpretability and scalable oversight" };
+    const outcomes = await Promise.all([ingestFeedItem(item, "sample-arxiv"), ingestFeedItem(item, "sample-lab")]);
+    assert.deepEqual(outcomes.map(({ outcome }) => outcome).sort(), ["created", "grouped"]);
+    assert.equal(outcomes[0].storyId, outcomes[1].storyId);
   });
 });

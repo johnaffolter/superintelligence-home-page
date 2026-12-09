@@ -1,17 +1,20 @@
 import { NextResponse } from "next/server";
 import { fetchAllSources } from "@/lib/ingest";
 
-function authorizedCron(request: Request): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return process.env.NODE_ENV !== "production";
-  const auth = request.headers.get("authorization") ?? "";
-  return auth === `Bearer ${secret}`;
-}
+export const maxDuration = 300;
 
 export async function GET(request: Request): Promise<Response> {
-  if (!authorizedCron(request)) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
-  const summary = await fetchAllSources();
-  return NextResponse.json(summary);
+  if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production") {
+    return NextResponse.json({ state: "disabled-outside-production" });
+  }
+  try {
+    return NextResponse.json(await fetchAllSources());
+  } catch (error) {
+    console.error("Scheduled intake did not complete", error instanceof Error ? error.name : "UnknownError");
+    return NextResponse.json({ error: "Scheduled intake did not complete." }, { status: 500 });
+  }
 }

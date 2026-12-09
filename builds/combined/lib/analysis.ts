@@ -298,6 +298,8 @@ export function deterministicScoreFromSignals(opts: {
   return Math.min(9.9, Math.max(4.5, Math.round(raw * 10) / 10));
 }
 
+export const BEST_SCORE_WEIGHTS = { assessment: 44, significance: 32, rigor: 14, hype: 18 } as const;
+
 // Heuristic composite; feed counts do not establish independent corroboration.
 export function computeBestStoryScore(opts: {
   aiScore: number | null;
@@ -306,9 +308,10 @@ export function computeBestStoryScore(opts: {
   hypeScore: number;
   sourceCount: number;
 }): number {
-  const judgePts = opts.aiScore === null ? 0 : Math.max(0, Math.min(44, ((opts.aiScore - 4.0) / 6.0) * 44));
-  const sigPts = (opts.significanceScore / 100) * 32;
-  const rigorPts = (opts.rigorScore / 100) * 14;
-  const hypePen = opts.hypeScore >= 30 ? ((opts.hypeScore - 25) / 75) * 18 : 0;
+  const { assessment, significance, rigor, hype } = BEST_SCORE_WEIGHTS;
+  const judgePts = opts.aiScore === null ? 0 : Math.max(0, Math.min(assessment, ((opts.aiScore - 4.0) / 6.0) * assessment));
+  const sigPts = (opts.significanceScore / 100) * significance;
+  const rigorPts = (opts.rigorScore / 100) * rigor;
+  const hypePen = opts.hypeScore >= 30 ? ((opts.hypeScore - 25) / 75) * hype : 0;
   return Math.max(0, Math.min(100, Math.round(judgePts + sigPts + rigorPts - hypePen)));
 }

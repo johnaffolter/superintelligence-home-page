@@ -1,12 +1,13 @@
 import { analyzeStory } from "./analysis";
 import { assessStory } from "./assess";
+import { assessmentDisposition, type AssessmentReceipt, type HarvestCheckpoint, type SourceReceipt } from "./automation-receipt";
 import { readSpendSettings } from "./limits";
 import { ensureSchema, S, sql } from "./db";
 import { fetchFeed, type ParsedFeedItem } from "./feeds";
 import { invalidateJitSchema } from "./jit";
 import { tagText } from "./ontology";
 import type { SourceKind } from "./schemas";
-import { DEFAULT_SOURCES, type SourceCatalogEntry } from "./sources-data";
+import { ADDITIONAL_PUBLISHER_FEEDS, DEFAULT_SOURCES, type SourceCatalogEntry } from "./sources-data";
 import { extractCodeUrls, htmlToText, isTwitterUrl, storyKeysFor, truncate } from "./text";
 
 // Transactional Multi-Source Ingest, Cross-Source Deduplication & Assessment Pipeline
@@ -75,7 +76,14 @@ export async function ingestFeedItem(
   if (keys.length === 0) return { outcome: "skipped" };
 
   const txResult = await sql.begin(async (tx) => {
-    const schema = sql(process.env.DB_SCHEMA || "si_combined");
+    const schema = S();
+    // A unique key alone can leave a duplicate story behind when two workers create it concurrently.
+    const lockKeys = keys.map((key) => `${process.env.DB_SCHEMA || "si_combined"}:story:${key}`);
+    await tx`
+      SELECT pg_advisory_xact_lock(hashtextextended(lock_key, 0))
+      FROM unnest(${lockKeys}::text[]) AS locks(lock_key)
+      ORDER BY lock_key COLLATE "C"
+    `;
 
     // REQ-004 / AT-03: Priority lookup arxiv:<id> > doi:<id> > url:<norm> > title:<norm>
     const existing = await tx<{ story_id: string }[]>`
@@ -202,7 +210,7 @@ export async function ingestFeedItem(
 // papers are never starved behind low-signal daily chatter during historical archive backfill.
 export async function judgePendingStories(
   limit = 60,
-): Promise<{ judged: number; failed: number; queued: number }> {
+): Promise<AssessmentReceipt & { queued: number }> {
   await ensureSchema();
   const rows = await sql<
     {
@@ -244,59 +252,53 @@ export async function judgePendingStories(
       ) AS source_kinds
     FROM ${S()}.stories s
     WHERE s.judged_at IS NULL
-    ORDER BY s.in_scope DESC, s.significance_score DESC, s.rigor_score DESC, s.published_at DESC
+    ORDER BY s.in_scope DESC, s.significance_score DESC, s.rigor_score DESC, s.published_at DESC, s.id ASC
     LIMIT ${limit}
   `;
 
-  let judged = 0;
-  let failed = 0;
-  let queued = 0;
+  const receipt = { attempted: rows.length, judged: 0, failed: 0, queued: 0, changedBeforeWrite: 0, rules: 0, model: 0, abstained: 0, fixture: 0 };
   const concurrency = 5;
 
   for (let i = 0; i < rows.length; i += concurrency) {
-    const batch = rows.slice(i, i + concurrency);
-    await Promise.all(
-      batch.map(async (row) => {
-        try {
-          const res = await assessStory({
-            title: row.title,
-            summary: row.summary,
-            url: row.url,
-            sources: row.sources,
-            sourceKinds: row.source_kinds,
-          });
-          await sql`
+    await Promise.all(rows.slice(i, i + concurrency).map(async (row) => {
+      try {
+        const res = await assessStory({ title: row.title, summary: row.summary, url: row.url, sources: row.sources, sourceKinds: row.source_kinds });
+        const result = await sql.begin(async (tx) => {
+          const [recorded] = await tx`
             UPDATE ${S()}.stories
-            SET
-              ai_score = ${res.score},
-              ai_reason = ${res.reason},
-              ai_model = ${res.model},
-              ai_tier = ${res.tier},
-              ai_verdict = ${res.verdict},
-              ai_confidence = ${res.confidence},
-              ai_trail = ${sql.json(res.trail)},
-              judged_at = now()
-            WHERE id = ${row.id}
+            SET ai_score = ${res.score}, ai_reason = ${res.reason}, ai_model = ${res.model}, ai_tier = ${res.tier},
+                ai_verdict = ${res.verdict}, ai_confidence = ${res.confidence}, ai_trail = ${tx.json(res.trail)}, judged_at = now()
+            WHERE id = ${row.id} AND judged_at IS NULL AND title = ${row.title} AND summary = ${row.summary}
+              AND significance_score = ${row.significance_score}
+            RETURNING id
           `;
-          judged++;
+          if (!recorded) return { recorded: false, queued: false };
+
           const reason = needsHumanReview(res, Number(row.significance_score));
-          if (reason) {
-            const inserted = await sql`
-              INSERT INTO ${S()}.review_queue (story_id, origin, reason)
-              VALUES (${row.id}, 'machine', ${reason})
-              ON CONFLICT DO NOTHING
-              RETURNING id
-            `;
-            if (inserted.length > 0) queued++;
-          }
-        } catch {
-          failed++;
+          if (!reason) return { recorded: true, queued: false };
+          const inserted = await tx`
+            INSERT INTO ${S()}.review_queue (story_id, origin, reason)
+            VALUES (${row.id}, 'machine', ${reason})
+            ON CONFLICT DO NOTHING
+            RETURNING id
+          `;
+          return { recorded: true, queued: inserted.length > 0 };
+        });
+        if (!result.recorded) {
+          receipt.changedBeforeWrite++;
+          return;
         }
-      }),
-    );
+        receipt.judged++;
+        receipt[assessmentDisposition(res)]++;
+        if (result.queued) receipt.queued++;
+      } catch (error) {
+        receipt.failed++;
+        console.error("Assessment write failed", row.id, error instanceof Error ? error.name : "UnknownError");
+      }
+    }));
   }
 
-  return { judged, failed, queued };
+  return receipt;
 }
 
 // Human-in-the-loop routing: the machine sends a story to people when it is unsure, when tiers
@@ -316,6 +318,7 @@ export function needsHumanReview(
 
 export type FetchAllSummary = {
   runId: string | null;
+  state: "completed" | "already-running";
   fetched: number;
   failed: number;
   created: number;
@@ -324,103 +327,107 @@ export type FetchAllSummary = {
   queued: number;
 };
 
-export type SourceRunOutcome = {
-  sourceId: string;
-  ok: boolean;
-  items: number;
-  created: number;
-  grouped: number;
-  error?: string;
-};
+async function claimHarvest(trigger: string, checkpoint: HarvestCheckpoint): Promise<string | null> {
+  return sql.begin(async (tx) => {
+    const scope = `${process.env.DB_SCHEMA || "si_combined"}:harvest`;
+    await tx`SELECT pg_advisory_xact_lock(hashtextextended(${scope}, 0))`;
+    const [run] = await tx<{ id: string }[]>`
+      INSERT INTO ${S()}.harvest_runs (trigger, per_source)
+      SELECT ${trigger}, ${tx.json(checkpoint)}
+      WHERE NOT EXISTS (
+        SELECT 1 FROM ${S()}.harvest_runs
+        WHERE finished_at IS NULL AND started_at >= now() - interval '10 minutes'
+          AND per_source->>'phase' IS DISTINCT FROM 'failed'
+      )
+      RETURNING id
+    `;
+    return run ? String(run.id) : null;
+  });
+}
 
-// Fetches every configured source in parallel; one failing source never stops the others (REQ-008 / AT-06).
-// Each run is recorded in harvest_runs with per-source outcomes, and both item and judge volume are capped by spend settings.
+async function saveHarvest(runId: string, checkpoint: HarvestCheckpoint, queued = 0) {
+  const totals = checkpoint.sources.reduce((sum, source) => ({
+    fetched: sum.fetched + Number(source.ok), failed: sum.failed + Number(!source.ok),
+    items: sum.items + source.items, created: sum.created + source.created, grouped: sum.grouped + source.grouped,
+  }), { fetched: 0, failed: 0, items: 0, created: 0, grouped: 0 });
+  const judged = checkpoint.assessment?.judged ?? 0;
+  await sql`
+    UPDATE ${S()}.harvest_runs
+    SET finished_at = CASE WHEN ${checkpoint.phase === "complete"} THEN now() ELSE NULL END,
+        sources_ok = ${totals.fetched}, sources_failed = ${totals.failed}, items_seen = ${totals.items},
+        created = ${totals.created}, grouped = ${totals.grouped}, judged = ${judged},
+        queued_for_review = ${queued}, per_source = ${sql.json(checkpoint)}
+    WHERE id = ${runId}
+  `;
+  return { fetched: totals.fetched, failed: totals.failed, created: totals.created, grouped: totals.grouped, judged, queued };
+}
+
 export async function fetchAllSources(opts?: {
   fetcher?: (url: string) => Promise<ParsedFeedItem[]>;
   judgeLimit?: number;
   trigger?: "cron" | "manual" | "script";
 }): Promise<FetchAllSummary> {
-  await ensureSchema();
-  const sourceRows = await sql<{ id: string; feed_url: string }[]>`
-    SELECT id, feed_url FROM ${S()}.sources ORDER BY id
-  `;
-  if (sourceRows.length === 0) {
-    await seedDefaultSources();
-    return fetchAllSources(opts);
-  }
-
   const spend = readSpendSettings();
-  const [run] = await sql<{ id: string }[]>`
-    INSERT INTO ${S()}.harvest_runs (trigger) VALUES (${opts?.trigger ?? "cron"}) RETURNING id
-  `;
+  await ensureSchema();
+  const checkpoint: HarvestCheckpoint = { version: 1, phase: "intake", sources: [], assessment: null };
+  const runId = await claimHarvest(opts?.trigger ?? "cron", checkpoint);
+  if (!runId) return { runId: null, state: "already-running", fetched: 0, failed: 0, created: 0, grouped: 0, judged: 0, queued: 0 };
 
-  const runFetch = opts?.fetcher ?? ((u: string) => fetchFeed(u, spend.maxItemsPerSource));
-  const settled = await Promise.allSettled(sourceRows.map((s) => runFetch(s.feed_url)));
-
-  let fetched = 0;
-  let failed = 0;
-  let created = 0;
-  let grouped = 0;
-  let itemsSeen = 0;
-  const perSource: SourceRunOutcome[] = [];
-
-  for (let i = 0; i < sourceRows.length; i++) {
-    const source = sourceRows[i];
-    const result = settled[i];
-
-    if (result.status === "rejected") {
-      failed++;
-      const errMsg = result.reason instanceof Error ? result.reason.message : "Source unreachable";
-      perSource.push({ sourceId: source.id, ok: false, items: 0, created: 0, grouped: 0, error: errMsg.slice(0, 160) });
-      await sql`
-        UPDATE ${S()}.sources
-        SET last_error = ${errMsg.slice(0, 200)}
-        WHERE id = ${source.id}
-      `;
-      continue;
-    }
-
-    fetched++;
-    const items = result.value.slice(0, spend.maxItemsPerSource);
-    itemsSeen += items.length;
-    let sCreated = 0;
-    let sGrouped = 0;
-    for (const item of items) {
-      try {
-        const res = await ingestFeedItem(item, source.id);
-        if (res.outcome === "created") sCreated++;
-        else if (res.outcome === "grouped") sGrouped++;
-      } catch (err) {
-        console.error(`Ingest item error (${source.id}):`, err);
+  try {
+    const listSources = () => sql<{ id: string; feed_url: string }[]>`SELECT id, feed_url FROM ${S()}.sources ORDER BY id`;
+    let sourceRows = await listSources();
+    if (sourceRows.length === 0 && !opts?.fetcher) {
+      await seedDefaultSources();
+      sourceRows = await listSources();
+    } else if (!opts?.fetcher) {
+      const existing = new Set(sourceRows.map((source) => source.id));
+      const missing = ADDITIONAL_PUBLISHER_FEEDS.filter((source) => !existing.has(source.id));
+      if (missing.length) {
+        await seedDefaultSources(missing);
+        sourceRows = await listSources();
       }
     }
-    created += sCreated;
-    grouped += sGrouped;
-    perSource.push({ sourceId: source.id, ok: true, items: items.length, created: sCreated, grouped: sGrouped });
 
-    await sql`
-      UPDATE ${S()}.sources
-      SET last_ok_at = now(), last_error = NULL
-      WHERE id = ${source.id}
-    `;
+    const runFetch = opts?.fetcher ?? ((url: string) => fetchFeed(url, spend.maxItemsPerSource));
+    const parallelFeeds = 8;
+    for (let start = 0; start < sourceRows.length; start += parallelFeeds) {
+      const batch = sourceRows.slice(start, start + parallelFeeds);
+      const fetched = await Promise.allSettled(batch.map((source) => Promise.resolve().then(() => runFetch(source.feed_url))));
+      for (const [index, source] of batch.entries()) {
+        const result = fetched[index];
+        const receipt: SourceReceipt = { sourceId: source.id, ok: result.status === "fulfilled", items: 0, created: 0, grouped: 0, skipped: 0, ingestFailed: 0 };
+        if (result.status === "rejected") {
+          console.warn("Feed fetch or parse failed", source.id, result.reason instanceof Error ? result.reason.name : "UnknownError");
+          await sql`UPDATE ${S()}.sources SET last_error = 'Feed fetch or parse failed' WHERE id = ${source.id}`;
+        } else {
+          const items = result.value.slice(0, spend.maxItemsPerSource);
+          receipt.items = items.length;
+          for (const item of items) {
+            try {
+              const { outcome } = await ingestFeedItem(item, source.id);
+              if (receipt[outcome] !== null) receipt[outcome]++;
+            } catch (error) {
+              receipt.ingestFailed = (receipt.ingestFailed ?? 0) + 1;
+              console.error("Ingest item error", source.id, error instanceof Error ? error.name : "UnknownError");
+            }
+          }
+          const warning = receipt.ingestFailed ? "Feed fetched; some entries could not be indexed" : null;
+          await sql`UPDATE ${S()}.sources SET last_ok_at = now(), last_error = ${warning} WHERE id = ${source.id}`;
+        }
+        checkpoint.sources.push(receipt);
+      }
+      await saveHarvest(runId, checkpoint);
+    }
+
+    checkpoint.phase = "assessment";
+    await saveHarvest(runId, checkpoint);
+    const { queued, ...assessment } = await judgePendingStories(Math.min(opts?.judgeLimit ?? 80, spend.maxJudgePerHarvest));
+    checkpoint.assessment = assessment;
+    checkpoint.phase = "complete";
+    return { runId, state: "completed", ...await saveHarvest(runId, checkpoint, queued) };
+  } catch (error) {
+    checkpoint.phase = "failed";
+    await saveHarvest(runId, checkpoint).catch(() => {});
+    throw error;
   }
-
-  const judgeLimit = Math.min(opts?.judgeLimit ?? 80, spend.maxJudgePerHarvest);
-  const { judged, queued } = await judgePendingStories(judgeLimit);
-
-  await sql`
-    UPDATE ${S()}.harvest_runs
-    SET finished_at = now(),
-        sources_ok = ${fetched},
-        sources_failed = ${failed},
-        items_seen = ${itemsSeen},
-        created = ${created},
-        grouped = ${grouped},
-        judged = ${judged},
-        queued_for_review = ${queued},
-        per_source = ${sql.json(perSource)}
-    WHERE id = ${run.id}
-  `;
-
-  return { runId: String(run.id), fetched, failed, created, grouped, judged, queued };
 }

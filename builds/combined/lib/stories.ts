@@ -1,4 +1,4 @@
-import { computeBestStoryScore, detectBenchmarks } from "./analysis";
+import { BEST_SCORE_WEIGHTS, computeBestStoryScore, detectBenchmarks } from "./analysis";
 import { dailyCap, FEED_TIME_ZONE, JUDGE_MIN_SCORE } from "./assess";
 export { computeBestStoryScore };
 import { ensureSchema, resolveSchemaName, S, sql, withPublicFeedRead, type QuerySql } from "./db";
@@ -466,14 +466,13 @@ async function queryStories(query: FeedQuery, userId: string | null, sql: QueryS
         )`
     : sql``;
 
-  const compositeBestExpr = sql`(
-    CASE WHEN s.ai_score IS NULL THEN 0 ELSE GREATEST(0, LEAST(44, ((s.ai_score - 4.0) / 6.0) * 44.0)) END
-    + (GREATEST(0, s.significance_score - COALESCE((SELECT sum((f->>'points')::numeric) FROM jsonb_array_elements(s.why_breakdown) f WHERE f->>'factor' = 'Cross-source coverage'), 0)) * 0.32)
-    + (s.rigor_score::numeric * 0.14)
-    - CASE WHEN s.hype_score >= 30 THEN ((s.hype_score - 25)::numeric / 75.0) * 18.0 ELSE 0 END
-  )`;
-
   const adjustedSignificance = sql`GREATEST(0, s.significance_score - COALESCE((SELECT sum((f->>'points')::numeric) FROM jsonb_array_elements(s.why_breakdown) f WHERE f->>'factor' = 'Cross-source coverage'), 0))`;
+  const compositeBestExpr = sql`(
+    CASE WHEN s.ai_score IS NULL THEN 0 ELSE GREATEST(0, LEAST(${BEST_SCORE_WEIGHTS.assessment}::numeric, ((s.ai_score - 4.0) / 6.0) * ${BEST_SCORE_WEIGHTS.assessment}::numeric)) END
+    + ((${adjustedSignificance} / 100.0) * ${BEST_SCORE_WEIGHTS.significance}::numeric)
+    + ((s.rigor_score / 100.0) * ${BEST_SCORE_WEIGHTS.rigor}::numeric)
+    - CASE WHEN s.hype_score >= 30 THEN ((s.hype_score - 25)::numeric / 75.0) * ${BEST_SCORE_WEIGHTS.hype}::numeric ELSE 0 END
+  )`;
   const orderBy =
     query.sort === "best"
       ? sql`${compositeBestExpr} DESC, ${adjustedSignificance} DESC, s.published_at DESC, s.id DESC`

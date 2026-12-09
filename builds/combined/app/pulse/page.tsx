@@ -150,6 +150,7 @@ export default async function PulsePage() {
         <nav aria-label="Pulse sections" className={styles.links}>
           <a href={localizeRouteHref("pulse", ROUTES.pulse.primary.href)} className="btn-primary">{ROUTES.pulse.primary.label} <span aria-hidden="true">↓</span></a>
           {ROUTES.pulse.related.map(({ href, label }) => <a key={href} href={localizeRouteHref("pulse", href)} className="research-text-link">{label} <span aria-hidden="true">↓</span></a>)}
+          <a href="/automation#automation-runs" className="research-text-link">Automated intake jobs <span aria-hidden="true">→</span></a>
         </nav>
       </header>
 
