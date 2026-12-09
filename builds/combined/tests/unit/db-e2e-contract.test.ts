@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -201,6 +201,45 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
   after(async () => {
     await sql`DROP SCHEMA IF EXISTS ${S()} CASCADE`;
     await sql.end();
+  });
+
+  it("guards the editorial cron, records one scheduled job and keeps drafts reviewer-only", async () => {
+    const { GET } = await import("../../app/api/cron/research-desk/route.ts");
+    const { claimDeskDay, finishDeskDay, getPrivateDeskDraft, latestDeskReceipt } = await import("../../lib/research-desk-store.ts");
+    const { DeskDraftSchema } = await import("../../lib/research-desk.ts");
+    const schema = process.env.DB_SCHEMA!;
+    assert.match(schema, /^si_combined_test_\d+_\d+$/);
+    await sql.unsafe(readFileSync(join(here, "..", "..", "db", "research-desk.sql"), "utf8").replaceAll("__SCHEMA__", schema));
+    assert.ok(fetchSummary.runId);
+    const previousSecret = process.env.CRON_SECRET;
+    const previousEnv = process.env.VERCEL_ENV;
+    const testCredential = "local-contract-cron-fixture";
+    process.env.CRON_SECRET = testCredential;
+    const request = (authorized: boolean) => new Request("https://sample.test/api/cron/research-desk", { headers: authorized ? { authorization: `Bearer ${testCredential}` } : {} });
+    try {
+      process.env.VERCEL_ENV = "preview";
+      assert.equal((await GET(request(false))).status, 401);
+      assert.equal((await (await GET(request(true))).json()).state, "disabled-outside-production");
+      assert.equal(await latestDeskReceipt(), null);
+      process.env.VERCEL_ENV = "production";
+      const results = await Promise.all([GET(request(true)), GET(request(true))]);
+      assert.deepEqual((await Promise.all(results.map(async (res) => (await res.json()).state))).sort(), ["already-recorded", "skipped"]);
+      assert.equal((await latestDeskReceipt())?.harvestId, fetchSummary.runId);
+    } finally {
+      if (previousEnv === undefined) delete process.env.VERCEL_ENV;
+      else process.env.VERCEL_ENV = previousEnv;
+      if (previousSecret === undefined) delete process.env.CRON_SECRET;
+      else process.env.CRON_SECRET = previousSecret;
+    }
+    const archivedDay = "2000-01-02";
+    const draft = DeskDraftSchema.parse({ headline: "Private fixture draft", takeaway: "A fixture supports a contract test, not a research claim.", notes: [{
+      storyId: "1", quote: "An example quotation from a fixture.", reportedFinding: "The excerpt reports a synthetic result.", limitation: "There is no empirical claim in the fixture.", alternativeExplanation: "Only synthetic records were considered.", nextCheck: "Follow a real source before making any conclusion.",
+    }] });
+    assert.equal(await claimDeskDay(archivedDay, fetchSummary.runId), true);
+    await finishDeskDay(archivedDay, { state: "written", model: "fixture", evidence: [], checks: [{ pass: "draft", issues: [] }], draft });
+    assert.equal(await getPrivateDeskDraft({ tier: "free" }), null);
+    assert.equal(await getPrivateDeskDraft(null), null);
+    assert.deepEqual((await getPrivateDeskDraft({ tier: "reviewer" }))?.draft, draft);
   });
 
   it("reserves at most one remaining slot per actor and action", async () => {

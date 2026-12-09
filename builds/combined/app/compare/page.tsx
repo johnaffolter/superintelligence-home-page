@@ -98,7 +98,7 @@ export default function ComparePage() {
 
       <p className="form-note">
         See the additions in action: <Link href="/queue">review queue</Link>, <Link href="/limits">usage limits</Link>,{" "}
-        <Link href="/review">method ledger</Link>, <Link href="/analysis">scoring lab</Link>.
+          <Link href="/review">method ledger</Link>, <Link href="/analysis">research reading guide</Link>.
       </p>
     </>
   );

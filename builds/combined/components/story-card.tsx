@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { StoryActionsBar } from "@/components/story-actions-bar";
-import { StoryAuditDrawer } from "@/components/story-audit-drawer";
 import { SCORE_LIMIT, STORY_SCORE_LABELS } from "@/lib/score-reading";
 import type { StoryView } from "@/lib/stories";
 import { cleanDisplaySummary, domainOf, formatRelativeTime } from "@/lib/text";
@@ -32,7 +31,7 @@ export function StoryCard({ story, returnTo = "/", signedIn }: { story: StoryVie
         </ul>
       )}
       <div className="story-reading-links">
-        <a href={`${storyHref}#assessment`}>{isNewsRedirect && !summary.text ? "Check why it matched" : "Why it matters & evidence"} <span aria-hidden="true">→</span></a>
+        <a href={`${storyHref}#assessment`}>{isNewsRedirect && !summary.text ? "Why this headline matched" : "Meaning & related research"} <span aria-hidden="true">→</span></a>
         <a href={story.url} target="_blank" rel="noopener noreferrer">{isNewsRedirect ? "Open Google News link" : "Open source"} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span></a>
       </div>
       <details className="advanced-filters-disclosure">
@@ -46,7 +45,7 @@ export function StoryCard({ story, returnTo = "/", signedIn }: { story: StoryVie
         {story.benchmarks.length > 0 && <p>Benchmark mentions: {story.benchmarks.map((b) => `${b.label}${b.score ? ` · ${b.score.raw}` : ""}`).join(", ")}</p>}
         {story.codeUrls.map((url) => <p key={url}><a href={url} target="_blank" rel="noopener noreferrer">Code artifact ↗</a></p>)}
       </details>
-      <StoryAuditDrawer storyId={story.id} storyTitle={story.title} returnTo={returnTo} />
+
       <StoryActionsBar storyId={story.id} returnTo={returnTo} initialVotes={story.votes} initialVoted={story.voted} initialSaved={story.saved} signedIn={signedIn} showProvenanceLink={false} />
     </article>
   );

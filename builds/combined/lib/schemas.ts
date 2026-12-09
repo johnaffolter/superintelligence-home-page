@@ -396,6 +396,7 @@ export const BriefSpecSchema = z.object({
       publishedAt: z.string(),
     }),
   ),
+  benchmarkSample: z.object({ examined: z.number().int().nonnegative(), limit: z.number().int().positive() }),
   benchmarkMentions: z.array(
     z.object({
       id: z.string(),

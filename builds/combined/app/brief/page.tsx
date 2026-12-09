@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DailyEdition } from "@/components/daily-edition";
-import { FEED_TIME_ZONE } from "@/lib/assess";
 import { WeeklyDigestSection } from "@/components/weekly-digest";
-import { buildDailyEdition, buildWeeklyDigest } from "@/lib/editorial";
-import { parseFeedQuery } from "@/lib/schemas";
-import { getWeeklyBrief, listStories, PAGE_SIZE } from "@/lib/stories";
+import { ALIGNMENT_FEED_HREF } from "@/lib/editorial";
+import { describeResearchPool, getResearchBrief } from "@/lib/research-intake";
+import { SCORE_GUIDE_HREF } from "@/lib/score-reading";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Daily Research Brief",
@@ -20,13 +21,8 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
 });
 
 export default async function BriefPage() {
-  const [brief, { stories }] = await Promise.all([
-    getWeeklyBrief(14),
-    listStories(parseFeedQuery({ window: "7d" })),
-  ]);
-  const now = new Date();
-  const edition = buildDailyEdition(stories, now, FEED_TIME_ZONE);
-  const digest = buildWeeklyDigest(stories, now, FEED_TIME_ZONE);
+  const brief = await getResearchBrief();
+  const { daily, weekly, candidatePool } = brief.intake;
 
   return (
     <>
@@ -37,17 +33,24 @@ export default async function BriefPage() {
         </div>
         <div className="utility-group">
           <a href="#weekly-digest" className="btn-primary">Weekly digest ↓</a>
-          <Link href="/publish" className="btn-secondary">Publish &amp; share →</Link>
+          <Link href="/pulse#alignment" className="btn-secondary">Pulse: Alignment &amp; Control →</Link>
         </div>
       </div>
 
-      <DailyEdition edition={edition} />
-      <WeeklyDigestSection digest={digest} sampleLimit={PAGE_SIZE} />
+      <nav className="story-reading-links" aria-label="Research brief shortcuts">
+        <Link href={SCORE_GUIDE_HREF}>How to read index scores →</Link>
+        <Link href={ALIGNMENT_FEED_HREF}>Browse Alignment &amp; Control →</Link>
+        <Link href="/publish">Publish &amp; share →</Link>
+      </nav>
+
+      <p className="section-lede">{describeResearchPool(candidatePool)} <Link href="/review">How stories are chosen →</Link></p>
+      <DailyEdition edition={daily} />
+      <WeeklyDigestSection digest={weekly} />
 
       <section className="panel-card" aria-labelledby="brief-pulse-heading">
         <h2 id="brief-pulse-heading" className="panel-card-heading">Go deeper with Pulse</h2>
-        <p className="panel-card-lede">The brief tracks new research. The featured Pulse explainer asks what evidence would show that AI has surpassed human experts across many kinds of work.</p>
-        <a href="/pulse#sample" className="research-text-link">Read the featured Pulse explainer →</a>
+        <p className="panel-card-lede">The brief tells you what entered the reading queue. Pulse shows what the indexed evidence can support, what to check in the original, and which daily jobs actually ran.</p>
+        <a href="/pulse#live-desk" className="research-text-link">Open the live research desk →</a>
       </section>
 
       <section aria-labelledby="landmarks-heading">
@@ -145,7 +148,7 @@ export default async function BriefPage() {
             Detected benchmark mentions
           </h2>
           <p className="panel-card-lede">
-            Benchmark names and nearby numbers detected in up to 120 of the newest indexed stories, regardless of date. These matches may be inaccurate or unrelated; check the original source.
+            Scanned {brief.benchmarkSample.examined} of the newest eligible index entries (limit {brief.benchmarkSample.limit}; no date cutoff) for benchmark names and nearby numbers. These are text matches, not verified benchmark results.
           </p>
           {brief.benchmarkMentions.length === 0 ? (
             <p className="stack-row-note">No benchmark mentions detected in the sampled stories.</p>

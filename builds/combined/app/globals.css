@@ -196,6 +196,16 @@
 }
 .story-reading-links { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin: 1rem 0; font-weight: 600; }
 .story-reading-links a { color: var(--text); text-underline-offset: 0.2em; }
+.reading-section { overflow-wrap: anywhere; }
+.reading-section > :is(p, dl), .reading-source-note, .reading-connections { max-inline-size: 74ch; }
+.reading-section + .reading-section { margin-block-start: 1.5rem; }
+.reading-section .story-summary { font-size: 1rem; }
+.reading-topic-list { margin-block: 0 0.4rem; padding-inline-start: 1.2em; }
+.reading-topic-list li + li { margin-block-start: 0.45rem; }
+.reading-source-note { padding: 0.85rem 1rem; margin-block-end: 1rem; border: 1px solid var(--border); background: var(--surface-muted); }
+.reading-source-note p:first-child { margin-block-start: 0; }
+.reading-connections a { font-weight: 650; text-underline-offset: 0.2em; }
+.reading-connections p { margin-block: 0.35rem 0; color: var(--text-secondary); }
 
 /*
  * Superintelligence Research & Alignment Index — Slotted Editorial & Instrumentation Stylesheet

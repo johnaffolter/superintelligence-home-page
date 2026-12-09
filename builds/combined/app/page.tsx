@@ -79,7 +79,7 @@ export default async function HomePage({
         <a href="#research-controls" className="research-text-link">Change search or topic ↑</a>
         <p>
           {stories.length > 0
-            ? `Showing ${(query.page - 1) * PAGE_SIZE + 1}–${(query.page - 1) * PAGE_SIZE + stories.length} of ${totalMatching} matching stories`
+            ? `Live index · Showing ${(query.page - 1) * PAGE_SIZE + 1}–${(query.page - 1) * PAGE_SIZE + stories.length} of ${totalMatching} matching stories`
             : `No stories on this page · ${totalMatching} matching stories`}
         </p>
       </div>

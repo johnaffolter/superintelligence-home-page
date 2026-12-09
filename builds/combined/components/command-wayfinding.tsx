@@ -86,7 +86,7 @@ export function CommandWayfinding({ isSignedIn }: { isSignedIn: boolean }) {
   const actions = useMemo<CommandAction[]>(() => {
     const nav: CommandAction[] = [
       { id: "nav-feed", group: "Navigate", label: "Research Feed", subtitle: "Ranked open-source superintelligence & alignment index", href: "/" },
-      { id: "nav-lab", group: "Navigate", label: "Scoring & Perturbation Lab", subtitle: "Interactive paper attribution, SIM outer loop & worked examples", href: "/analysis" },
+      { id: "nav-lab", group: "Navigate", label: "Research reading guide", subtitle: "Read original sources and understand topic matches and index scores", href: "/analysis" },
       { id: "nav-brief", group: "Navigate", label: "Daily & Weekly Research Brief", subtitle: "Quick reading lists and index trends", href: "/brief" },
       { id: "nav-publish", group: "Navigate", label: "Publish & Share", subtitle: "Prepare a social post, export a newsletter, or subscribe to feeds", href: "/publish" },
       { id: "nav-sources", group: "Navigate", label: "Public Sources & OPML", subtitle: "30+ open feeds, zero Twitter/X dependencies", href: "/sources" },

@@ -12,7 +12,7 @@ export const SCORE_GUIDE = [
   { label: STORY_SCORE_LABELS.significance, scale: 100, description: "Rules award points for signals such as source type, update type, and matched topics. The Significance sort uses this score." },
   { label: STORY_SCORE_LABELS.rigor, scale: 100, description: "Rules look for evidence markers in the indexed text. A low score can mean the excerpt omitted them; it is not a review of the full paper." },
   { label: STORY_SCORE_LABELS.composite, scale: 100, description: "The Best composite sort combines the recorded assessment, significance, and rigor, with a penalty for hype. Votes and the number of feeds do not add points." },
-  { label: STORY_SCORE_LABELS.assessment, scale: 10, description: "A rule or model rates the indexed text. The daily shortlist uses this rating and an in-scope check. An unrated story is not a zero." },
+  { label: STORY_SCORE_LABELS.assessment, scale: 10, description: "A rule or model rates the indexed text. If an older view says “DET”, it means deterministic: fixed scoring rules ran, not an AI model. The daily shortlist uses the rating and an in-scope check. An unrated story is not a zero." },
 ] as const;
 
 export const SCORE_LIMIT = "Scores help sort stories. They do not verify claims or measure AI capabilities.";

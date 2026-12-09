@@ -1,8 +1,17 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "v0/layered-alignment-rubric": false
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/fetch",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/research-desk",
+      "schedule": "0 14 * * *"
     }
   ]
 }

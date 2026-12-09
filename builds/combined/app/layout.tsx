@@ -77,7 +77,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <h2 id="footer-inspect">Inspect</h2>
                 <ul>
                   <li><Link href="/review">Indexing method</Link></li>
-                  <li><Link href="/analysis">Analysis lab</Link></li>
+                  <li><Link href="/analysis">Research reading guide</Link></li>
                   <li><Link href="/reviewers">Reviewer guide</Link></li>
                   <li><Link href="/queue">Review queue</Link></li>
                 </ul>

@@ -6,22 +6,27 @@ import { ensureSchema, resolveSchemaName } from "./db";
 
 const pools = new Map<string, Pool>();
 
-async function reservationDb() {
+export async function getCombinedDrizzle() {
   await ensureSchema();
   const connectionString = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-  if (!connectionString) throw new Error("DATABASE_URL is required for shared rate limits");
+  if (!connectionString) throw new Error("DATABASE_URL is required for the Combined database");
   let pool = pools.get(connectionString);
   if (!pool) {
     pool = new Pool({ connectionString, max: 3, idleTimeoutMillis: 20_000, connectionTimeoutMillis: 15_000 });
     pools.set(connectionString, pool);
   }
+  return drizzle(pool);
+}
+
+async function reservationDb() {
+  const db = await getCombinedDrizzle();
   const events = pgSchema(resolveSchemaName()).table("usage_events", {
     actor: text("actor").notNull(),
     action: text("action").notNull(),
     costUnits: integer("cost_units").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   });
-  return { db: drizzle(pool), events };
+  return { db, events };
 }
 
 export async function reserveUsage(opts: {

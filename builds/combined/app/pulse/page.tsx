@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { pulseIssue } from "@/lib/pulse-editorial";
+import { ResearchDeskSection } from "@/components/research-desk-section";
+import { ALIGNMENT_FEED_HREF, storyPath } from "@/lib/editorial";
+import { getPublicResearchDesk } from "@/lib/research-desk-read";
+import { pulseIssue, type SourceFinding } from "@/lib/pulse-editorial";
+import { getResearchReferences } from "@/lib/research-intake";
 import { SCORE_GUIDE_HREF } from "@/lib/score-reading";
 import styles from "./pulse.module.css";
 
@@ -10,7 +14,38 @@ export const metadata: Metadata = {
   description: "A research explainer on what would count as evidence of AI superintelligence and what today’s benchmarks actually measure.",
 };
 
-function PulseFeature() {
+const sourceDateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
+
+export const dynamic = "force-dynamic";
+
+type ReferenceLookup = Awaited<ReturnType<typeof getResearchReferences>>;
+
+function StudyNotes({ finding, references }: { finding: SourceFinding; references: ReferenceLookup }) {
+  const record = references.byHref.get(finding.source.href);
+  const indexHref = record ? `${storyPath(record.id)}?returnTo=${encodeURIComponent(`/pulse#${finding.anchor}`)}#assessment` : null;
+  return (
+    <>
+      <div className={styles.study}>
+        <p className={styles.citation}>{finding.kind} · First posted on arXiv <time dateTime={finding.source.firstPosted}>{sourceDateFormat.format(new Date(finding.source.firstPosted))}</time></p>
+        <p>{finding.explanation}</p>
+        <p><strong>Limit:</strong> {finding.limit}</p>
+        <a href={finding.source.href} className="research-text-link">{finding.source.label} · {finding.source.locator} <span aria-hidden="true">↗</span></a>
+        <details>
+          <summary>Rigor checks</summary>
+          <dl>
+            <div><dt>Assumption</dt><dd>{finding.assumption}</dd></div>
+            <div><dt>How much weight to give it</dt><dd>{finding.confidence}</dd></div>
+            <div><dt>What to check next</dt><dd>{finding.nextTest}</dd></div>
+          </dl>
+        </details>
+        {indexHref ? <p><a href={indexHref} className="research-text-link">Open the live index record <span aria-hidden="true">→</span></a></p>
+          : references.status === "unavailable" ? <p className={styles.citation}>Index lookup unavailable.</p> : null}
+      </div>
+    </>
+  );
+}
+
+function PulseFeature({ references }: { references: ReferenceLookup }) {
   return (
     <article id="sample" tabIndex={-1} aria-labelledby="pulse-issue-title" className={styles.issue}>
       <header className={styles.feature}>
@@ -18,9 +53,12 @@ function PulseFeature() {
           <p className={styles.kicker}>Featured explainer · AI capabilities</p>
           <h2 id="pulse-issue-title">{pulseIssue.title}</h2>
           <p>{pulseIssue.dek}</p>
+          <p>Fixed editorial explainer · Five selected papers, separate from live intake.</p>
           <nav aria-label="In this article" className={styles.links}>
             <a href="#research" className="research-text-link">What researchers measure <span aria-hidden="true">↓</span></a>
             <a href="#evidence" className="research-text-link">What would count <span aria-hidden="true">↓</span></a>
+            <a href="#alignment" className="research-text-link">Alignment case study <span aria-hidden="true">↓</span></a>
+            <a href="#superalignment-survey" className="research-text-link">Survey to primary study <span aria-hidden="true">↓</span></a>
             <a href="#index-scores" className="research-text-link">How index scores differ <span aria-hidden="true">↓</span></a>
           </nav>
         </div>
@@ -36,10 +74,9 @@ function PulseFeature() {
         <h3 id="pulse-research-title">What researchers measure</h3>
         <div className={styles.findings}>
           {pulseIssue.findings.map((finding) => (
-            <div key={finding.source.href}>
+            <div key={finding.source.href} id={finding.anchor} tabIndex={-1}>
               <h4>{finding.title}</h4>
-              <p>{finding.explanation}</p>
-              <a href={finding.source.href} className="research-text-link">{finding.source.label} <span aria-hidden="true">↗</span></a>
+              <StudyNotes finding={finding} references={references} />
             </div>
           ))}
         </div>
@@ -59,6 +96,32 @@ function PulseFeature() {
         <p className={styles.watch}><strong>What to watch next:</strong> {pulseIssue.watch}</p>
       </section>
 
+      <section id="alignment" tabIndex={-1} aria-labelledby="pulse-alignment-title" className={styles.section}>
+        <p className={styles.kicker}>Alignment &amp; Control · Worked study</p>
+        <h3 id="pulse-alignment-title">{pulseIssue.alignment.title}</h3>
+        <div className={styles.watch}><StudyNotes finding={pulseIssue.alignment} references={references} /></div>
+        <nav aria-label="Continue with alignment research" className={styles.links}>
+          <Link href={ALIGNMENT_FEED_HREF} className="research-text-link">Browse Alignment &amp; Control <span aria-hidden="true">→</span></Link>
+          <Link href={SCORE_GUIDE_HREF} className="research-text-link">Compare with an index score <span aria-hidden="true">→</span></Link>
+        </nav>
+      </section>
+
+      <section id="superalignment-survey" tabIndex={-1} aria-labelledby="pulse-survey-title" className={styles.section}>
+        <p className={styles.kicker}>Scalable oversight · Reading trail</p>
+        <h3 id="pulse-survey-title">From survey to primary evidence</h3>
+        <div className={styles.findings}>
+          <section aria-labelledby="survey-question">
+            <h4 id="survey-question">{pulseIssue.oversight.survey.title}</h4>
+            <StudyNotes finding={pulseIssue.oversight.survey} references={references} />
+            <a href="#weak-to-strong" className="research-text-link">Follow the citation in §3.1 <span aria-hidden="true">→</span></a>
+          </section>
+          <section id="weak-to-strong" tabIndex={-1} aria-labelledby="primary-question">
+            <h4 id="primary-question">{pulseIssue.oversight.primary.title}</h4>
+            <StudyNotes finding={pulseIssue.oversight.primary} references={references} />
+          </section>
+        </div>
+      </section>
+
       <section id="index-scores" tabIndex={-1} aria-labelledby="pulse-scores-title" className={styles.section}>
         <p className={styles.kicker}>Reading the Research Index</p>
         <h3 id="pulse-scores-title">An index score is not a benchmark result</h3>
@@ -73,7 +136,11 @@ function PulseFeature() {
   );
 }
 
-export default function PulsePage() {
+export default async function PulsePage() {
+  const [references, desk] = await Promise.all([
+    getResearchReferences([...pulseIssue.findings, pulseIssue.alignment, pulseIssue.oversight.survey, pulseIssue.oversight.primary].map(({ source }) => source)),
+    getPublicResearchDesk(),
+  ]);
   return (
     <div className={styles.pulse}>
       <header className={styles.masthead}>
@@ -81,12 +148,14 @@ export default function PulsePage() {
         <h1>Superintelligence <em>Pulse</em></h1>
         <p>What can advanced AI do today, and what evidence would show that it has surpassed human experts across many fields?</p>
         <nav aria-label="Pulse sections" className={styles.links}>
-          <a href="#sample" className="btn-primary">Read the featured explainer <span aria-hidden="true">↓</span></a>
-          <a href="#membership" className="research-text-link">See the membership proposal</a>
+          <a href="#live-desk" className="btn-primary">Live desk <span aria-hidden="true">↓</span></a>
+          <a href="#sample" className="research-text-link">Featured explainer <span aria-hidden="true">↓</span></a>
+          <a href="#desk-run-log" className="research-text-link">Run log <span aria-hidden="true">↓</span></a>
         </nav>
       </header>
 
-      <PulseFeature />
+      <ResearchDeskSection desk={desk} />
+      <PulseFeature references={references} />
 
       <section id="membership" tabIndex={-1} aria-labelledby="pulse-membership-title" className={styles.membership}>
         <div>

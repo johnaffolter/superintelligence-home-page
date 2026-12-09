@@ -41,6 +41,7 @@ export default async function SourcesPage() {
           <a href="/api/sources.opml" className="btn-primary">
             Download OPML 2.0
           </a>
+          <a href="/pulse#live-desk" className="btn-secondary">See the live research desk →</a>
         </div>
       </div>
 

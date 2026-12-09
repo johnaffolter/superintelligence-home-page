@@ -13,7 +13,7 @@ export type HarvestRun = {
   queuedForReview: number;
 };
 
-export async function listHarvestRuns(limit = 8): Promise<HarvestRun[]> {
+export async function listHarvestRuns(limit = 8, filter?: { completedCron?: boolean; since?: Date }): Promise<HarvestRun[]> {
   await ensureSchema();
   const rows = await sql<
     {
@@ -32,7 +32,9 @@ export async function listHarvestRuns(limit = 8): Promise<HarvestRun[]> {
     SELECT id, trigger, started_at, finished_at, sources_ok, sources_failed,
            items_seen, created, judged, queued_for_review
     FROM ${S()}.harvest_runs
-    ORDER BY started_at DESC
+    WHERE ${filter?.completedCron ? sql`trigger = 'cron' AND finished_at IS NOT NULL` : sql`TRUE`}
+      AND ${filter?.since ? sql`started_at >= ${filter.since}` : sql`TRUE`}
+    ORDER BY started_at DESC, id DESC
     LIMIT ${Math.min(Math.max(limit, 1), 50)}
   `;
   return rows.map((r) => ({

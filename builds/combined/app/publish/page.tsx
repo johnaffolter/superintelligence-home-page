@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EditorialDrafts } from "@/components/editorial-drafts";
+import { PrivateResearchDraft } from "@/components/private-research-draft";
 import { WeeklyDigestDraft } from "@/components/weekly-digest-draft";
-import { FEED_TIME_ZONE } from "@/lib/assess";
-import { buildDailyEdition, buildWeeklyDigest } from "@/lib/editorial";
-import { parseFeedQuery } from "@/lib/schemas";
-import { listStories } from "@/lib/stories";
+import { describeResearchPool, getResearchIntake } from "@/lib/research-intake";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Publish & Share",
@@ -13,10 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function PublishPage() {
-  const { stories } = await listStories(parseFeedQuery({ window: "7d" }));
-  const now = new Date();
-  const edition = buildDailyEdition(stories, now, FEED_TIME_ZONE);
-  const digest = buildWeeklyDigest(stories, now, FEED_TIME_ZONE);
+  const { daily: edition, weekly: digest, candidatePool } = await getResearchIntake();
 
   return (
     <>
@@ -27,6 +24,7 @@ export default async function PublishPage() {
         </div>
         <Link href="/brief" className="btn-secondary">Read the brief →</Link>
       </header>
+      <p className="section-lede">{describeResearchPool(candidatePool)} These drafts use the same rolling reading lists as the Brief.</p>
       <nav className="utility-group publish-jumps" aria-label="Publishing options">
         <a href="#story-post" className="btn-secondary">Share one story</a>
         <a href="#newsletter" className="btn-secondary">Weekly newsletter</a>
@@ -49,9 +47,11 @@ export default async function PublishPage() {
         <ul className="stack-list">
           <li className="stack-row"><a href="/api/feed.atom?window=7d" className="source-link-title">Recent research feed (Atom)</a><p className="field-hint">Add this URL to a feed reader or an automation that accepts Atom.</p></li>
           <li className="stack-row"><a href="/api/sources.opml" className="source-link-title">Source list (OPML)</a><p className="field-hint">Import the original research feeds into a reader that accepts OPML.</p></li>
-          <li className="stack-row"><a href="/api/brief" className="source-link-title">Index brief data (JSON)</a><p className="field-hint">Use the machine-readable index brief in your own tool. This is not an archive of newsletter drafts.</p></li>
+          <li className="stack-row"><a href="/api/brief" className="source-link-title">Index brief data (JSON)</a><p className="field-hint">Get the rolling story selections, candidate counts, and index totals as JSON. This is not an archive of newsletter drafts.</p></li>
+          <li className="stack-row"><a href="/api/research-desk" className="source-link-title">Pulse research desk (JSON)</a><p className="field-hint">Get the same structured evidence cards and job receipts as the public Pulse page. Private drafts are not exported.</p></li>
         </ul>
       </section>
+      <PrivateResearchDraft />
     </>
   );
 }

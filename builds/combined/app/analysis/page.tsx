@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { InteractivePaperFigure } from "@/components/interactive-paper-figure";
+import { ResearchReadingGuide } from "@/components/research-reading-guide";
 import { WORKED_EVALUATION_EXAMPLES } from "@/lib/canon-stories";
-import { SCORE_GUIDE, SCORE_LIMIT } from "@/lib/score-reading";
 import {
   parseAnalysisLabQuery,
-  serializeAnalysisLabQuery,
+  serializeAnalysisLabQuery as serializeQuery,
   SourceKindSchema,
+  type AnalysisLabQuery,
   type AnalysisTab,
 } from "@/lib/schemas";
 import {
@@ -18,10 +19,14 @@ import {
 } from "@/lib/sim-loop";
 
 export const metadata: Metadata = {
-  title: "Analysis & Self-Improvement Memory Lab",
-  description:
-    "Interactive Self-Improvement Memory (SIM) outer-loop harness lab, token-attributed 8-marker paper rigor inspector, worked evaluation examples, and Build A vs Build B synthesis.",
+  title: "Research reading guide",
+  description: "Follow primary sources, understand why stories match a topic, and distinguish index scores from evidence for a claim.",
 };
+
+function serializeAnalysisLabQuery(q: Partial<AnalysisLabQuery>) {
+  const href = serializeQuery(q);
+  return q.tab === "sim-loop" ? href + (href.includes("?") ? "&" : "?") + "tab=sim-loop" : href;
+}
 
 export const dynamic = "force-dynamic";
 
@@ -39,12 +44,16 @@ export default async function AnalysisLabPage({
 }) {
   const raw = await searchParams;
   const q = parseAnalysisLabQuery(raw);
-  const currentHref = serializeAnalysisLabQuery(q);
-  const jsonTwinHref = `/api/analyze${currentHref === "/analysis" ? "" : currentHref.slice("/analysis".length)}`;
-  const hasCustomState = currentHref !== "/analysis";
+  const selectedExample = WORKED_EVALUATION_EXAMPLES.find((e) => e.id === q.example) ?? WORKED_EVALUATION_EXAMPLES[0];
+  const requestedTab = Array.isArray(raw.tab) ? raw.tab[0] : raw.tab;
+  const explicitTools = requestedTab === "sim-loop" || q.tab === "live-inspector" || q.tab === "forensics" || raw.track !== undefined || raw.round !== undefined || Boolean(q.title);
+  if (!explicitTools || q.tab === "worked-examples") {
+    return <ResearchReadingGuide example={selectedExample} showExample={q.tab === "worked-examples" || raw.example !== undefined} />;
+  }
 
-  const selectedExample =
-    WORKED_EVALUATION_EXAMPLES.find((e) => e.id === q.example) ?? WORKED_EVALUATION_EXAMPLES[0];
+  const currentHref = serializeAnalysisLabQuery(q);
+  const jsonTwinHref = `/api/analyze${currentHref.slice("/analysis".length)}`;
+  const hasCustomState = serializeQuery(q) !== "/analysis";
 
   const inspectorInput = q.title
     ? {
@@ -74,7 +83,7 @@ export default async function AnalysisLabPage({
         <h1 className="guide-title">How scoring works</h1>
         <p className="form-note">Scores describe how the index classifies research. They are not legal, medical, health, or investment advice.</p>
         <p className="guide-lede">See why the index keeps or filters a story and which signals shape its score.</p>
-        <p className="guide-note"><strong>Scores are not fact checks.</strong> The public examples check for regressions; they do not show how scoring performs on unseen cases.</p>
+        <p className="guide-note"><strong>Scores are not fact checks.</strong> Scoring tests use fixed cases, not the live story corpus: {SI_BENCHMARK_CASES.length} curation regression cases and {WORKED_EVALUATION_EXAMPLES.length} worked examples, maintained as separate sets that may overlap. These are not counts of indexed or independently reviewed stories. <Link href="/review">See live intake totals and selection rules →</Link></p>
       </header>
 
       {/* Architectural 4-Column Lab Navigation */}
@@ -430,82 +439,6 @@ export default async function AnalysisLabPage({
             </>
           )}
           </details>
-        </section>
-      )}
-
-      {q.tab === "worked-examples" && (
-        <section aria-labelledby="example-picker-heading">
-          <section className="panel-card slot-mb-lg" aria-labelledby="score-guide">
-            <h2 id="score-guide" tabIndex={-1} className="slot-subcard-title research-anchor">How to read index scores</h2>
-            <p><strong>{SCORE_LIMIT}</strong> The default feed shows the newest eligible stories first, not the highest scores.</p>
-            <dl className="story-assessment-summary">
-              {SCORE_GUIDE.map(({ label, scale, description }) => (
-                <div key={label}><dt>{label} (/{scale})</dt><dd>{description}</dd></div>
-              ))}
-            </dl>
-            <div className="story-reading-links">
-              <a href="#example-picker-heading">Jump to worked examples <span aria-hidden="true">↓</span></a>
-              <a href="/review#audit-ledger">Open the audit ledger <span aria-hidden="true">→</span></a>
-            </div>
-          </section>
-          <div className="guide-section-intro">
-            <h2 id="example-picker-heading" tabIndex={-1} className="section-heading research-anchor">Compare worked examples</h2>
-            <p className="section-lede">Choose a case and compare how each build handled it. The inspector recalculates rule-based scores from the sample text. It does not replace a story’s recorded assessment or change the feed.</p>
-          </div>
-          <div className="workspace-toolbar slot-mb-lg">
-            <span className="guide-kicker">Choose one of {WORKED_EVALUATION_EXAMPLES.length} public examples</span>
-            <div className="taxonomy-strip taxonomy-strip-flush" role="group" aria-label="Worked evaluation examples">
-              {WORKED_EVALUATION_EXAMPLES.map((ex) => (
-                <Link
-                  key={ex.id}
-                  href={serializeAnalysisLabQuery({
-                    ...q,
-                    tab: "worked-examples",
-                    example: ex.id,
-                    title: "",
-                    summary: "",
-                  })}
-                  className="taxonomy-chip"
-                  aria-current={selectedExample.id === ex.id ? "true" : undefined}
-                >
-                  <span>{ex.shortLabel}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          <article className="panel-card elevated-plate slot-mb-lg">
-            <div className="story-kicker worked-kicker-row">
-              <span className="landmark-seal">{selectedExample.category}</span>
-            </div>
-            <h2 id="examples-heading" tabIndex={-1} className="worked-heading research-anchor">
-              {selectedExample.title}
-            </h2>
-
-            <div className="candidate-grid">
-              <div className="candidate-card">
-                <span className="mono-kicker">BUILD A (MATT)</span>
-                <p className="worked-note">{selectedExample.buildANote}</p>
-              </div>
-              <div className="candidate-card">
-                <span className="mono-kicker">BUILD B (JOHN)</span>
-                <p className="worked-note">{selectedExample.buildBNote}</p>
-              </div>
-              <div className="candidate-card selected">
-                <span className="mono-kicker brass-dot">UNIFIED ENGINE RESOLUTION</span>
-                <p className="worked-note-primary">{selectedExample.unifiedResolution}</p>
-              </div>
-            </div>
-          </article>
-
-          <InteractivePaperFigure
-            initialTitle={selectedExample.title}
-            initialSummary={selectedExample.summary}
-            initialUrl={selectedExample.url}
-            initialKind={SourceKindSchema.catch("papers").parse(selectedExample.sourceKind)}
-            initialSources={selectedExample.sourceCount}
-            editable={true}
-          />
         </section>
       )}
 

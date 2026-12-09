@@ -3,6 +3,7 @@ import { analyzeStory } from "@/lib/analysis";
 import { deterministicScoreFromSignals } from "@/lib/assess";
 import { WORKED_EVALUATION_EXAMPLES } from "@/lib/canon-stories";
 import { tagText } from "@/lib/ontology";
+import { getWorkedExampleReference } from "@/lib/research-intake";
 import { parseAnalysisLabQuery, SourceKindSchema } from "@/lib/schemas";
 import { BAKEOFF_FORENSICS_ROWS, getSimOuterLoopReport, SI_BENCHMARK_CASES, runSiHarnessVariant } from "@/lib/sim-loop";
 import { computeBestStoryScore } from "@/lib/stories";
@@ -100,7 +101,8 @@ export async function GET(request: Request): Promise<Response> {
   return NextResponse.json({
     schemaVersion: "si-analysis-lab-v1",
     query: q,
-    evaluationNotice: "All cases are public regression fixtures, not a sealed holdout or evidence of generalization. Scores and confidence estimates are not empirically calibrated.",
+    evaluationNotice: "Harness cases and worked examples use fixed inputs, not the live intake. A matched index record is a separate stored assessment, not validation of the case text or scores.",
+    caseCounts: { curationRegression: SI_BENCHMARK_CASES.length, workedExamples: WORKED_EVALUATION_EXAMPLES.length },
     simOuterLoop: simReport,
     evolveVsHoldoutCases: SI_BENCHMARK_CASES.map((c) => ({
       ...c,
@@ -109,6 +111,7 @@ export async function GET(request: Request): Promise<Response> {
     })),
     selectedWorkedExample: {
       meta: selectedExample,
+      ...(q.tab === "worked-examples" ? { liveReference: await getWorkedExampleReference(selectedExample) } : {}),
       unifiedEvaluation: runLivePaperInspection({
         title: selectedExample.title,
         summary: selectedExample.summary,
