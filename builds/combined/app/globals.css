@@ -58,7 +58,7 @@
 .research-paths, .research-anchor, #results, #assessment { scroll-margin-block-start: 1rem; }
 .story-assessment-summary dt { font-weight: 650; }
 .story-assessment-summary dd { margin: 0.2rem 0 0.8rem; }
-.story-score-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 0.75rem; }
+.story-score-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 0.75rem; }
 .story-score-grid > div { padding: 0.75rem; border: 1px solid var(--border); background: var(--surface-muted); color: var(--text); }
 .story-score-grid dt { font-size: 0.875rem; font-weight: 650; }
 .story-score-grid dd { margin: 0.25rem 0 0; font-variant-numeric: tabular-nums; font-weight: 650; }
@@ -206,6 +206,19 @@
 .reading-source-note p:first-child { margin-block-start: 0; }
 .reading-connections a { display: block; min-height: 44px; align-content: center; font-weight: 650; text-underline-offset: 0.2em; }
 .reading-connections p { margin-block: 0.35rem 0; color: var(--text-secondary); }
+.feed-excerpt { max-inline-size: 72ch; line-height: 1.55; text-wrap: pretty; }
+.feed-score-examples { border-block: 1px solid var(--border); margin-block: 0.75rem 1rem; }
+.feed-score-examples > p { max-inline-size: 72ch; }
+.story-card details > summary::after,
+.feed-score-examples > summary::after { content: ""; inline-size: 0.45rem; block-size: 0.45rem; border-inline-end: 1px solid currentColor; border-block-end: 1px solid currentColor; transform: rotate(45deg); margin-inline-start: 0.55rem; }
+.story-card details[open] > summary::after,
+.feed-score-examples[open] > summary::after { transform: rotate(225deg); }
+.scoring-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.75rem; list-style: none; padding: 0; }
+.scoring-tiles > li { border: 1px solid var(--border); padding: 1rem; overflow-wrap: anywhere; }
+.scoring-tiles h3, .scoring-tiles p:last-child { margin-block-start: 0; }
+.scoring-facts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-block: 0.6rem; }
+.scoring-facts dt { font-size: 0.875rem; color: var(--text-secondary); }
+.scoring-facts dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
 
 /*
  * Superintelligence Research & Alignment Index — Slotted Editorial & Instrumentation Stylesheet

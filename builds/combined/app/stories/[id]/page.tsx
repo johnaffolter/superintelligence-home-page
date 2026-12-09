@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RelatedResearch } from "@/components/related-research";
+import { CompositePoints } from "@/components/score-explanation";
 import { StoryActionsBar } from "@/components/story-actions-bar";
 import { StoryTimeline } from "@/components/story-timeline";
 import trace from "@/components/story-trace.module.css";
+import { getBestStoryScoreBreakdown } from "@/lib/analysis";
 import { getCurrentUser } from "@/lib/auth";
 import { ALIGNMENT_FEED_HREF, DAILY_INTAKE_HREF, WEEKLY_DIGEST_HREF } from "@/lib/editorial";
 import { safeFeedReturn } from "@/lib/feed-return";
@@ -177,7 +179,14 @@ export default async function StoryProvenancePage({
           <div><dt>{STORY_SCORE_LABELS.composite}</dt><dd>{story.bestScore}/100</dd></div>
           <div><dt>{STORY_SCORE_LABELS.assessment}</dt><dd>{story.aiScore === null ? "Not recorded" : `${story.aiScore.toFixed(1)}/10`}</dd></div>
         </dl>
-        {assessmentNote.origin !== "unavailable" && explanation.origin !== "unavailable" && assessmentNote.text !== explanation.text && <p><strong>{EXPLANATION_LABEL[assessmentNote.origin]}:</strong> {assessmentNote.text} {story.aiModel ? `(${story.aiModel})` : ""}</p>}
+        <h3>How the composite adds up</h3>
+        <CompositePoints score={getBestStoryScoreBreakdown(story)} />
+        <p>Feed counts do not add points. Missing assessments contribute no assessment points.</p>
+        {assessmentNote.origin !== "unavailable" && explanation.origin !== "unavailable" && assessmentNote.text !== explanation.text && <details className="advanced-filters-disclosure">
+          <summary>Read the recorded assessment note</summary>
+          <p>This note is kept as originally recorded. Its numbers may reflect earlier scoring rules.</p>
+          <p><strong>{EXPLANATION_LABEL[assessmentNote.origin]}:</strong> {assessmentNote.text} {story.aiModel ? `(${story.aiModel})` : ""}</p>
+        </details>}
         {topicMatches.length > 0 && <details className="advanced-filters-disclosure">
           <summary>Show all matched topics</summary>
           <ul className="stack-list">{topicMatches.map(({ id, labels, phrases }) => (
@@ -194,7 +203,6 @@ export default async function StoryProvenancePage({
         {story.why.length > 0 && <><h3>Significance contributions</h3><ul className="stack-list">{story.why.map((factor, index) => (
           <li className="stack-row slot-text-sm" key={`${factor.factor}-${index}`}><strong>{factor.points > 0 ? "+" : ""}{factor.points} · {factor.factor}</strong> — {factor.detail}</li>
         ))}</ul></>}
-        <p>Composite ranking combines available assessment, significance, rigor and a hype discount. Feed counts do not add points. Missing assessments contribute no assessment points; existing assessments may reflect older rules.</p>
         <nav aria-label="Continue reading" className="story-reading-links">
           <Link href={DAILY_INTAKE_HREF}>Daily research intake →</Link>
           {story.topics.some((topic) => topic.id === "alignment") ? (

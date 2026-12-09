@@ -1,12 +1,10 @@
 import { NextResponse } from "next/server";
-import { analyzeStory } from "@/lib/analysis";
-import { deterministicScoreFromSignals } from "@/lib/assess";
+import { BEST_SCORE_POLICY, BEST_SCORE_WEIGHTS } from "@/lib/analysis";
 import { WORKED_EVALUATION_EXAMPLES } from "@/lib/canon-stories";
-import { tagText } from "@/lib/ontology";
 import { getWorkedExampleReference } from "@/lib/research-intake";
 import { parseAnalysisLabQuery, SourceKindSchema } from "@/lib/schemas";
-import { BAKEOFF_FORENSICS_ROWS, getSimOuterLoopReport, SI_BENCHMARK_CASES, runSiHarnessVariant } from "@/lib/sim-loop";
-import { computeBestStoryScore } from "@/lib/stories";
+import { evaluatePaperInspection, getCompositeBenchmark } from "@/lib/scoring-evaluation";
+import { BAKEOFF_FORENSICS_ROWS, getCurationBenchmark, getSimOuterLoopReport, SI_BENCHMARK_CASES, runSiHarnessVariant } from "@/lib/sim-loop";
 import { getCurrentUser } from "@/lib/auth";
 import { actorFor, consumeQuota, quotaErrorResponse } from "@/lib/usage";
 
@@ -19,29 +17,7 @@ function runLivePaperInspection(input: {
   sourceKind: ReturnType<typeof SourceKindSchema.parse>;
   sourceCount: number;
 }) {
-  const tagged = tagText(input.title, input.summary);
-  const analysis = analyzeStory({
-    title: input.title,
-    summary: input.summary,
-    url: input.url,
-    topics: tagged.topics,
-    sourceKinds: [input.sourceKind],
-    sourceCount: input.sourceCount,
-  });
-  const calibratedRating = deterministicScoreFromSignals({
-    significanceScore: analysis.significanceScore,
-    rigorScore: analysis.rigorScore,
-    hypeScore: analysis.hypeScore,
-    inScope: tagged.inScope,
-    promptInjection: analysis.paperRigor.promptInjection.fired,
-  });
-  const bestComposite = computeBestStoryScore({
-    aiScore: calibratedRating,
-    significanceScore: analysis.significanceScore,
-    rigorScore: analysis.rigorScore,
-    hypeScore: analysis.hypeScore,
-    sourceCount: input.sourceCount,
-  });
+  const { tagged, analysis, rules, composite } = evaluatePaperInspection(input);
 
   return {
     input,
@@ -53,14 +29,16 @@ function runLivePaperInspection(input: {
       organizations: tagged.orgs,
     },
     scores: {
-      calibratedRating10: calibratedRating,
-      bestStoryComposite100: bestComposite,
+      calibratedRating10: rules.baseline.score,
+      bestStoryComposite100: composite.score,
       significanceScore100: analysis.significanceScore,
       rigorScore100: analysis.rigorScore,
       hypeScore100: analysis.hypeScore,
       credibilityBand: analysis.paperRigor.credibilityBand,
       formalRung: analysis.paperRigor.formalProof.rungId,
     },
+    assessmentRubric: rules,
+    compositeRubric: { policy: BEST_SCORE_POLICY, weights: BEST_SCORE_WEIGHTS, points: composite },
     whyBreakdown: analysis.why,
     paperRigor: analysis.paperRigor,
     benchmarks: analysis.benchmarks,
@@ -103,6 +81,7 @@ export async function GET(request: Request): Promise<Response> {
     query: q,
     evaluationNotice: "Harness cases and worked examples use fixed inputs, not the live intake. A matched index record is a separate stored assessment, not validation of the case text or scores.",
     caseCounts: { curationRegression: SI_BENCHMARK_CASES.length, workedExamples: WORKED_EVALUATION_EXAMPLES.length },
+    benchmark: { curation: getCurationBenchmark(), composite: getCompositeBenchmark() },
     simOuterLoop: simReport,
     evolveVsHoldoutCases: SI_BENCHMARK_CASES.map((c) => ({
       ...c,

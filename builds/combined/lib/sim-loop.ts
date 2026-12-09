@@ -342,6 +342,25 @@ export function runSiHarnessVariant(
   };
 }
 
+export function getCurationBenchmark() {
+  const cases = SI_BENCHMARK_CASES.map((item) => ({
+    id: item.id,
+    title: item.title,
+    expected: item.expectedInScope && (item.expectedHighRank ?? true),
+    decisions: ([0, 1, 3] as const).map((stage) => {
+      const result = runSiHarnessVariant(stage, item);
+      return result.inScope && result.highRank;
+    }),
+  }));
+  const results = ["Flat keywords (A replay)", "Broad topic matching (B replay)", "Combined rules replay"].map((label, index) => {
+    const picked = cases.filter(({ decisions }) => decisions[index]);
+    const falseShortlists = picked.filter(({ expected }) => !expected).length;
+    return { label, trueShortlists: picked.length - falseShortlists, falseShortlists,
+      missedShortlists: cases.filter(({ expected, decisions }) => expected && !decisions[index]).length };
+  });
+  return { cases, results, expectedShortlists: cases.filter(({ expected }) => expected).length };
+}
+
 export function evaluateSiHarnessStage(
   stage: 0 | 1 | 2 | 3,
   split: "evolve" | "sealed-holdout",

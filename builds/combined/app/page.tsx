@@ -4,6 +4,7 @@ import { InteractiveSiAtlas } from "@/components/interactive-si-atlas";
 import { ResearchFrontDoor } from "@/components/research-front-door";
 import { ResearchMethods } from "@/components/research-methods";
 import { RouteHero } from "@/components/route-hero";
+import { FeedScoreExamples } from "@/components/score-explanation";
 import { StoryCard } from "@/components/story-card";
 import { getCurrentUser } from "@/lib/auth";
 import { PublicFeedBusyError } from "@/lib/db";
@@ -49,7 +50,7 @@ export default async function HomePage({
       <div id="research-controls" className="research-anchor" tabIndex={-1}>
         <FeedToolbar query={query} topicCounts={topicCounts} totalMatching={totalMatching} />
       </div>
-      <p className="section-lede">Open a title for the index&apos;s assessment, or choose <strong>Open source</strong> for the publication. Scores and topic matches are not fact checks. <Link href="/review">How assessment works →</Link></p>
+      <p className="section-lede">Open a title for the indexed text and the reason it matched. Choose <strong>Open source</strong> to read the publication. <Link href="/review">See how stories are selected →</Link></p>
 
       {/* Feed Corpus */}
       <div id="results" tabIndex={-1} className="feed-results-heading">
@@ -61,6 +62,7 @@ export default async function HomePage({
             : `No stories on this page · ${totalMatching} matching stories`}
         </p>
       </div>
+      {query.page === 1 ? <FeedScoreExamples /> : null}
       {stories.length === 0 ? (
         <div className="empty-state">
           {activeTopicLabel || query.q || query.page > 1 || query.sort !== "newest" || query.window !== "all" || query.evidence !== "all" || query.curation !== "all" || query.preset ? (

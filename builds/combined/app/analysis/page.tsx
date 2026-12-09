@@ -4,6 +4,7 @@ import { CopyLinkButton } from "@/components/copy-link-button";
 import { InteractivePaperFigure } from "@/components/interactive-paper-figure";
 import { ResearchReadingGuide } from "@/components/research-reading-guide";
 import { RouteHero } from "@/components/route-hero";
+import { ScoringBenchmark } from "@/components/scoring-benchmark";
 import { WORKED_EVALUATION_EXAMPLES } from "@/lib/canon-stories";
 import {
   parseAnalysisLabQuery,
@@ -32,7 +33,7 @@ function serializeAnalysisLabQuery(q: Partial<AnalysisLabQuery>) {
 export const dynamic = "force-dynamic";
 
 const ANALYSIS_SECTIONS = {
-  "sim-loop": "Scoring tests",
+  "sim-loop": "Benchmark",
   "worked-examples": "Worked examples",
   "live-inspector": "Inspect a paper",
   forensics: "Compare builds",
@@ -106,12 +107,13 @@ export default async function AnalysisLabPage({
 
       {q.tab === "sim-loop" && (
         <section aria-labelledby="harness-intro-heading">
+          <ScoringBenchmark />
           <div className="guide-section-intro">
             <h2 id="harness-intro-heading" className="section-heading">What the tests check</h2>
             <p className="section-lede">These {SI_BENCHMARK_CASES.length} fixed curation cases check scoring behavior. They are not live stories or independent assessments.</p>
             <Link className="btn-primary btn-small" href={serializeAnalysisLabQuery({ ...q, tab: "worked-examples" })}>Compare worked examples</Link>
           </div>
-          <details className="advanced-filters-disclosure guide-harness-disclosure" open={raw.track !== undefined || raw.round !== undefined || raw.tab !== undefined}>
+          <details className="advanced-filters-disclosure guide-harness-disclosure" open={raw.track !== undefined || raw.round !== undefined}>
             <summary><span>View harness rounds and decoder replay</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
           <div className="workspace-toolbar slot-mb-lg">
             <div className="toolbar-top-bar">

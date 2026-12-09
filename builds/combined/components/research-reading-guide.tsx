@@ -1,14 +1,20 @@
 import Link from "next/link";
+import { CompositePoints } from "@/components/score-explanation";
+import { BEST_SCORE_POLICY, BEST_SCORE_WEIGHTS } from "@/lib/analysis";
+import { ALIGNMENT_LAYERS, JUDGE_MIN_SCORE } from "@/lib/assessment-rubric";
 import { WORKED_EVALUATION_EXAMPLES, type WorkedEvaluationExample } from "@/lib/canon-stories";
 import { storyPath } from "@/lib/editorial";
 import { pulseIssue } from "@/lib/pulse-editorial";
 import { getWorkedExampleReference } from "@/lib/research-intake";
-import { SCORE_GUIDE, SCORE_LIMIT } from "@/lib/score-reading";
+import { SCORE_BENCHMARK_HREF, SCORE_GUIDE, SCORE_LIMIT, STORY_SCORE_LABELS } from "@/lib/score-reading";
+import { evaluatePaperInspection, FEED_SCORE_EXAMPLES } from "@/lib/scoring-evaluation";
 import { serializeAnalysisLabQuery } from "@/lib/schemas";
 
 export async function ResearchReadingGuide({ example, showExample }: { example: WorkedEvaluationExample; showExample: boolean }) {
   const context = pulseIssue.alignment;
   const live = await getWorkedExampleReference(showExample ? example : { title: "Alignment Faking in Large Language Models", url: context.source.href });
+  const evaluation = showExample ? evaluatePaperInspection(example) : null;
+  const exampleNote = FEED_SCORE_EXAMPLES.find((item) => item.id === example.id)?.explanation;
   const recordLink = live.record ? (
     <a href={`${storyPath(live.record.id)}#assessment`}>Read the matching index record: {live.record.title}</a>
   ) : null;
@@ -34,22 +40,53 @@ export async function ResearchReadingGuide({ example, showExample }: { example: 
             <div key={label}><dt>{label} (/{scale})</dt><dd>{description}</dd></div>
           ))}
         </dl>
+        <h3>Ranking rubric · /100</h3>
+        <p>Start with up to {BEST_SCORE_WEIGHTS.assessment} points for the assessment, {BEST_SCORE_WEIGHTS.significance} for significance, and {BEST_SCORE_WEIGHTS.rigor} for rigor. Subtract up to {BEST_SCORE_WEIGHTS.hype} for hype. Then scale the raw total from {BEST_SCORE_POLICY.rawMaximum} to 100 and round for display.</p>
+        <p>Assessment ratings at {BEST_SCORE_POLICY.assessmentFloor}/10 or below add no ranking points. The feed sorts on unrounded points, so two displayed scores can look equal.</p>
+        <h3>Shortlist rubric · /10</h3>
+        <p>The shortlist uses a separate threshold: at least {JUDGE_MIN_SCORE}/10 and in scope. A high composite does not override that rule. A story can be in the feed without making the daily shortlist.</p>
+        <details className="advanced-filters-disclosure">
+          <summary>See the four assessment checks</summary>
+          <dl className="story-assessment-summary">
+            {ALIGNMENT_LAYERS.map((layer) => <div key={layer.id}><dt>{layer.label}</dt><dd>{layer.description}</dd></div>)}
+          </dl>
+        </details>
         <nav className="story-reading-links" aria-label="Find index evidence">
+          <a href={SCORE_BENCHMARK_HREF}>See benchmark results</a>
           <a href="/review#audit-ledger">Read selection decisions</a>
           <Link href="/sources">See which feeds are indexed</Link>
         </nav>
       </section>
 
       <section className="panel-card reading-section slot-mb-lg" aria-labelledby="example-picker-heading">
-        <h2 id="example-picker-heading" tabIndex={-1} className="slot-subcard-title research-anchor">How the index handles tricky matches</h2>
-        <p>“Alignment” can refer to AI behavior or to lining up features in an image. These fixed cases explain why the index treats those uses differently. They are not independent tests, source abstracts, or live ratings.</p>
-        {showExample ? (
+        <h2 id="example-picker-heading" tabIndex={-1} className="slot-subcard-title research-anchor">Worked examples with scores</h2>
+        <p>“Alignment” can refer to AI behavior or to lining up features in an image. These cases run the rules on fixed sample text. They are not source abstracts or live ratings, even if a title matches a live record.</p>
+        {evaluation ? (
           <>
             <h3 id="examples-heading" tabIndex={-1} className="research-anchor">{example.title}</h3>
-            <p>{example.unifiedResolution}</p>
-            <p>{recordLink ?? (live.status === "unavailable" ? "The live index could not be checked." : "No matching live index record was found for this example.")}</p>
+            {exampleNote ? <p>{exampleNote}</p> : null}
+            <p><strong>{evaluation.rules.baseline.verdict === "reject" ? "Rejected by a rule" : evaluation.tagged.inScope ? "In scope" : "Out of scope"}.</strong>{evaluation.rules.baseline.verdict === "reject" ? ` ${evaluation.rules.cascade.explanation}` : exampleNote ? "" : ` ${evaluation.tagged.scopeReason.replace(/^(?:In|Out of) scope:\s*/i, "")}`}</p>
+            <dl className="story-score-grid">
+              <div><dt>{STORY_SCORE_LABELS.preview}</dt><dd>{evaluation.rules.baseline.score.toFixed(1)}/10</dd></div>
+              <div><dt>Composite preview</dt><dd>{evaluation.composite.score}/100</dd></div>
+              <div><dt>{STORY_SCORE_LABELS.significance}</dt><dd>{evaluation.analysis.significanceScore}/100</dd></div>
+              <div><dt>{STORY_SCORE_LABELS.rigor}</dt><dd>{evaluation.analysis.rigorScore}/100</dd></div>
+            </dl>
+            <p>{evaluation.rules.baseline.meetsScoreThreshold ? "The rules estimate reaches the shortlist threshold." : "The rules estimate does not qualify for the shortlist."} No model or human review ran for this example.</p>
             <details className="advanced-filters-disclosure">
-              <summary>Choose another fixed example</summary>
+              <summary>Show points and matched signals</summary>
+              <CompositePoints score={evaluation.composite} />
+              <p><strong>Matched topics:</strong> {evaluation.tagged.rootTopics.map(({ label }) => label).join(", ") || "None"}.</p>
+              <p><strong>Evidence markers:</strong> {[...new Set(evaluation.analysis.paperRigor.presentMarkers.map(({ label }) => label))].join(", ") || "None"}.</p>
+            </details>
+            <p>{recordLink ?? (live.status === "unavailable" ? "The live index could not be checked." : "No matching live index record was found for this example.")}</p>
+            <nav className="story-reading-links" aria-label="Compare two scoring examples">
+              {FEED_SCORE_EXAMPLES.filter((item) => item.id !== example.id).map((item) => (
+                <a key={item.id} href={`${serializeAnalysisLabQuery({ tab: "worked-examples", example: item.id })}#examples-heading`}>{item.label}</a>
+              ))}
+            </nav>
+            <details className="advanced-filters-disclosure">
+              <summary>Choose from all fixed examples</summary>
               <ul className="stack-list">
                 {WORKED_EVALUATION_EXAMPLES.map((item) => (
                   <li className="stack-row" key={item.id}>

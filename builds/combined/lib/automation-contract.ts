@@ -1,6 +1,6 @@
 import { z } from "zod";
 import deployment from "../vercel.json" with { type: "json" };
-import { BEST_SCORE_WEIGHTS } from "./analysis";
+import { BEST_SCORE_POLICY, BEST_SCORE_WEIGHTS } from "./analysis";
 import { JUDGE_MIN_SCORE, RUBRIC_VERSION } from "./assessment-rubric";
 import { AssessmentReceiptSchema, SourceReceiptSchema } from "./automation-receipt";
 import { SCORE_GUIDE_HREF } from "./score-reading";
@@ -53,7 +53,7 @@ export function automationSnapshot(runs: AutomationRun[]): AutomationSnapshot {
   }
   return AutomationSnapshotSchema.parse({
     version: 1, schedule: { cron: schedule, timeZone: "UTC" },
-    scoring: { rubricVersion: RUBRIC_VERSION, shortlistThreshold: JUDGE_MIN_SCORE, compositeWeights: BEST_SCORE_WEIGHTS },
+    scoring: { rubricVersion: RUBRIC_VERSION, shortlistThreshold: JUDGE_MIN_SCORE, compositeWeights: BEST_SCORE_WEIGHTS, compositePolicy: BEST_SCORE_POLICY },
     graph: { stages, edges }, runs,
   });
 }
