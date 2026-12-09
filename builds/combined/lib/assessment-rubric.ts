@@ -93,9 +93,10 @@ export function validateJudgment(raw: unknown, text: { title: string; summary: s
   const parsed = GatewayJudgmentSchema.safeParse(raw);
   if (!parsed.success) return { valid: false, note: "Invalid model response format" } as const;
   const judgment = parsed.data;
-  if (!text.title.includes(judgment.evidence) && !text.summary.includes(judgment.evidence)) {
-    return { valid: false, note: "No exact passage in the submitted text" } as const;
-  }
+  const field = text.title.includes(judgment.evidence) ? "title" : "summary";
+  const start = text[field].indexOf(judgment.evidence);
+  if (start < 0) return { valid: false, note: "No exact passage in the submitted text" } as const;
+  const evidenceSpan = { field, start, end: start + judgment.evidence.length } as const;
   if (judgment.topics.some((topic) => !allowedTopicIds.has(topic))) {
     return { valid: false, note: "Model returned an unknown topic" } as const;
   }
@@ -106,7 +107,7 @@ export function validateJudgment(raw: unknown, text: { title: string; summary: s
     return { valid: false, note: "Model score and relevance verdict conflict" } as const;
   }
   const capped = rules.signals.hypeScore >= 55 ? Math.min(7.6, judgment.score) : judgment.score;
-  return { valid: true, judgment, score: Math.round(capped * 10) / 10 } as const;
+  return { valid: true, judgment, evidenceSpan, score: Math.round(capped * 10) / 10 } as const;
 }
 
 export async function runModelCascade({ rules, text, models, reserve, judge }: {
@@ -148,7 +149,10 @@ export async function runModelCascade({ rules, text, models, reserve, judge }: {
         : !sufficientlyConfident ? "Model-reported confidence below threshold"
         : crossesThreshold && !previous ? "Crossed the shortlist threshold without a second qualifying model"
         : undefined;
-      trail.push({ ...step, gateway, status: note ? "not-accepted" : "accepted", score, verdict, confidence: judgment.confidence, note });
+      trail.push({ ...step, gateway, status: note ? "not-accepted" : "accepted", score, verdict, confidence: judgment.confidence, note,
+        evidenceSpan: result.evidenceSpan,
+        agreedTopicIds: ROOT_TOPIC_IDS.filter((id) => judgment.topics.includes(id) && rules.signals.topicIds.includes(id)),
+      });
       if (!note) return { accepted: { tier, model, verdict, score, judgment } as const, trail };
       if (nearBaseline && sufficientlyConfident && !conflicts) previous = { judgment, score };
     } catch {

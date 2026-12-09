@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { buildStoryAuditPayload, getOrComputeJit, scopedJitKey } from "@/lib/jit";
 import { getStoryById } from "@/lib/stories";
+import { buildAssessmentEvidence } from "@/lib/assessment-evidence";
 
 export async function GET(
   _request: Request,
@@ -13,7 +14,7 @@ export async function GET(
 
   const payload = await getOrComputeJit(scopedJitKey("story-audit", id), 30_000, async () => {
     const story = await getStoryById(id);
-    return story ? buildStoryAuditPayload(story) : null;
+    return story ? { ...buildStoryAuditPayload(story), assessment: buildAssessmentEvidence(story) } : null;
   });
 
   if (!payload) {

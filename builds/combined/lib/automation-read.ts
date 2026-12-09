@@ -1,10 +1,9 @@
 import { automationSnapshot, type AutomationRun } from "./automation-contract";
 import { harvestStatus } from "./automation-receipt";
-import { listHarvestRuns } from "./harvest-runs";
+import { listHarvestRuns, readScheduledHarvestRun, type HarvestRunDetails } from "./harvest-runs";
 
-export async function getAutomationSnapshot(now = new Date()) {
-  const runs = await listHarvestRuns(6, { cronOnly: true });
-  return automationSnapshot(runs.map((run): AutomationRun => ({
+function presentRun(run: HarvestRunDetails, now: Date): AutomationRun {
+  return {
     id: run.id,
     status: harvestStatus(run.checkpoint, run.startedAt, run.finishedAt, run.sourcesFailed, now),
     phase: run.checkpoint.phase,
@@ -14,5 +13,15 @@ export async function getAutomationSnapshot(now = new Date()) {
     itemsSeen: run.itemsSeen, created: run.created, grouped: run.grouped, judged: run.judged,
     sources: run.checkpoint.sources,
     assessment: run.checkpoint.assessment,
-  })));
+  };
+}
+
+export async function getAutomationSnapshot(now = new Date()) {
+  const runs = await listHarvestRuns(6, { cronOnly: true });
+  return automationSnapshot(runs.map((run) => presentRun(run, now)));
+}
+
+export async function getScheduledAssessmentRun(id: string, now = new Date()) {
+  const run = await readScheduledHarvestRun(id);
+  return run ? presentRun(run, now) : null;
 }
