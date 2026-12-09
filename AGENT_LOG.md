@@ -22,6 +22,30 @@ Add a new entry at the top of the Entries section within a day of the session. C
 **Related:** (requirement ID, commit, or pull request, if any)
 ```
 
+## John’s transcript evidence (newest first)
+
+These retrospective notes quote John verbatim and distinguish what he reported from what the agent checked or changed. The dates are reconstructed in UTC from the linked records, not exact message timestamps. The original human-written entries follow unchanged.
+
+### 2026-11-28 · Combined build · Missing README link
+
+> “I’m looking at it and I don’t see a link to the new site. Can you add it to the readme?”
+
+- **What went wrong:** The README’s Builds table listed the two original sites but had no link to Combined.
+- **How John caught it:** He was looking for the new site and could not find its link.
+- **What John did:** He asked for the link to be added to the README, as quoted above.
+- **What changed:** The agent added a Combined row with the development preview in [`0b2cb7a`](https://github.com/johnaffolter/superintelligence-home-page/commit/0b2cb7ab6e01c53c1df85844bed7ca16eafa017e). [`4e613eb`](https://github.com/johnaffolter/superintelligence-home-page/commit/4e613eb51e58d126ca90ac9fd359acbf7b3916e8) replaced it with the public site link later the same day.
+- **Date evidence:** The direct reply’s Git record names `0b2cb7a`, committed Nov 28 at 21:58 UTC.
+
+### 2026-11-23 · Combined build · Responsive layout and boundaries
+
+> “you have a ton of respobsiveness and boundarie issues in the code and layouts”
+
+- **What went wrong:** John flagged responsive layout and boundary problems. His message did not identify a specific element or screen width.
+- **How John caught it:** The transcript records the issue he pointed out, but not how he spotted it or what device he used. The measurements below came from the agent.
+- **What John did:** He raised the layout issue and then asked for responsive styling, logo refinement, and slotted theming: “the logo needs refinement still and the styling to be responsive and cleaner please and allow for slotted themeing and makit more aligned to beautiful and clean elements”
+- **What changed:** The agent reworked the [header and tabs](https://github.com/johnaffolter/superintelligence-home-page/blob/950fa4cdf7df6d817526ed60c5d3044bceaf5699/builds/combined/app/globals.css#L289-L379) and adjusted the [Atlas diagram](https://github.com/johnaffolter/superintelligence-home-page/blob/950fa4cdf7df6d817526ed60c5d3044bceaf5699/builds/combined/components/interactive-si-atlas.tsx#L334-L348). Those edits appear in [`950fa4c`](https://github.com/johnaffolter/superintelligence-home-page/commit/950fa4cdf7df6d817526ed60c5d3044bceaf5699). Local homepage checks at 390 px and 780 px found no page-wide horizontal overflow after the edits. A [separate Dec 1 fix](https://github.com/johnaffolter/superintelligence-home-page/commit/93ef1a15936c594d6a96ec7b6ad2db1c86175e03) addressed desktop tabs overlapping the logo and Search; it does not establish which element John originally saw.
+- **Date evidence:** A tool log in the same transcript records Nov 23 at 08:12 UTC, and `950fa4c` contains the matching edits and was committed that day at 15:20 UTC.
+
 ## Entries
 
 ### 2026-11-22 · John · Build: john / v0
