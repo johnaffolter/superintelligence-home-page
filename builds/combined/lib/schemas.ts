@@ -169,22 +169,25 @@ export function serializeAtomFeedQuery(query: FeedQuery): string {
 }
 
 // URL-state schema for `/analysis` (SIM Outer-Loop Lab + Worked Paper Examples + Live Inspector + Bake-Off Forensics)
-export const ANALYSIS_TABS = ["sim-loop", "worked-examples", "live-inspector", "forensics"] as const;
+export const ANALYSIS_TABS = ["sim-loop", "worked-examples", "live-inspector", "forensics", "guide"] as const;
 export type AnalysisTab = (typeof ANALYSIS_TABS)[number];
 
 export const SIM_TRACKS = ["si-curation", "gemma-decoder"] as const;
 export type SimTrackId = (typeof SIM_TRACKS)[number];
+
+export const PAPER_TEXT_LIMITS = { title: 300, summary: 1500, url: 300 } as const;
 
 export const AnalysisLabQuerySchema = z.object({
   tab: z.enum(ANALYSIS_TABS).catch("sim-loop"),
   track: z.enum(SIM_TRACKS).catch("si-curation"),
   round: z.coerce.number().int().min(0).max(3).catch(3),
   example: z.string().trim().max(64).catch("alignment-faking"),
-  title: z.string().trim().max(300).catch(""),
-  summary: z.string().trim().max(1500).catch(""),
-  url: z.string().trim().max(300).catch(""),
+  against: z.string().trim().max(64).catch(""),
+  title: z.string().trim().max(PAPER_TEXT_LIMITS.title).catch(""),
+  summary: z.string().trim().max(PAPER_TEXT_LIMITS.summary).catch(""),
+  url: z.string().trim().max(PAPER_TEXT_LIMITS.url).catch(""),
   kind: SourceKindSchema.catch("papers"),
-  sources: z.coerce.number().int().min(1).max(10).catch(1),
+  sources: z.coerce.number().int().min(0).max(10).catch(1),
 });
 
 export type AnalysisLabQuery = z.infer<typeof AnalysisLabQuerySchema>;
@@ -199,15 +202,16 @@ export function parseAnalysisLabQuery(raw: Record<string, string | string[] | un
 
 export function serializeAnalysisLabQuery(q: Partial<AnalysisLabQuery>): string {
   const sp = new URLSearchParams();
-  if (q.tab && q.tab !== "sim-loop") sp.set("tab", q.tab);
+  if (q.tab) sp.set("tab", q.tab);
   if (q.track && q.track !== "si-curation") sp.set("track", q.track);
-  if (q.round !== undefined && q.round !== 3) sp.set("round", String(q.round));
+  if (q.round !== undefined) sp.set("round", String(q.round));
   if (q.example && q.example !== "alignment-faking") sp.set("example", q.example);
+  if (q.against) sp.set("against", q.against);
   if (q.title) sp.set("title", q.title);
   if (q.summary) sp.set("summary", q.summary);
   if (q.url) sp.set("url", q.url);
   if (q.kind && q.kind !== "papers") sp.set("kind", q.kind);
-  if (q.sources && q.sources > 1) sp.set("sources", String(q.sources));
+  if (q.sources !== undefined && q.sources !== 1) sp.set("sources", String(q.sources));
   const qs = sp.toString();
   return qs ? `/analysis?${qs}` : "/analysis";
 }
@@ -396,6 +400,7 @@ export const BriefSpecSchema = z.object({
       publishedAt: z.string(),
     }),
   ),
+  benchmarkSample: z.object({ examined: z.number().int().nonnegative(), limit: z.number().int().positive() }),
   benchmarkMentions: z.array(
     z.object({
       id: z.string(),

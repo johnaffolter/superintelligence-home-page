@@ -1,4 +1,5 @@
 import { ensureSchema, S, sql } from "@/lib/db";
+import { readHarvestCheckpoint } from "./automation-receipt";
 
 export type HarvestRun = {
   id: string;
@@ -13,7 +14,9 @@ export type HarvestRun = {
   queuedForReview: number;
 };
 
-export async function listHarvestRuns(limit = 8): Promise<HarvestRun[]> {
+type HarvestRunDetails = HarvestRun & { grouped: number; checkpoint: ReturnType<typeof readHarvestCheckpoint> };
+
+export async function listHarvestRuns(limit = 8, filter?: { completedCron?: boolean; cronOnly?: boolean; since?: Date }): Promise<HarvestRunDetails[]> {
   await ensureSchema();
   const rows = await sql<
     {
@@ -25,14 +28,19 @@ export async function listHarvestRuns(limit = 8): Promise<HarvestRun[]> {
       sources_failed: number;
       items_seen: number;
       created: number;
+      grouped: number;
       judged: number;
       queued_for_review: number;
+      per_source: unknown;
     }[]
   >`
     SELECT id, trigger, started_at, finished_at, sources_ok, sources_failed,
-           items_seen, created, judged, queued_for_review
+           items_seen, created, grouped, judged, queued_for_review, per_source
     FROM ${S()}.harvest_runs
-    ORDER BY started_at DESC
+    WHERE ${filter?.completedCron || filter?.cronOnly ? sql`trigger = 'cron'` : sql`TRUE`}
+      AND ${filter?.completedCron ? sql`finished_at IS NOT NULL` : sql`TRUE`}
+      AND ${filter?.since ? sql`started_at >= ${filter.since}` : sql`TRUE`}
+    ORDER BY started_at DESC, id DESC
     LIMIT ${Math.min(Math.max(limit, 1), 50)}
   `;
   return rows.map((r) => ({
@@ -44,7 +52,9 @@ export async function listHarvestRuns(limit = 8): Promise<HarvestRun[]> {
     sourcesFailed: r.sources_failed,
     itemsSeen: r.items_seen,
     created: r.created,
+    grouped: r.grouped,
     judged: r.judged,
     queuedForReview: r.queued_for_review,
+    checkpoint: readHarvestCheckpoint(r.per_source),
   }));
 }

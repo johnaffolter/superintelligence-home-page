@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { dailyCap, JUDGE_MIN_SCORE } from "@/lib/assess";
 import { FEED_PRESETS, serializeAtomFeedQuery, serializeFeedQuery, type FeedQuery } from "@/lib/schemas";
+import { STORY_SCORE_LABELS } from "@/lib/score-reading";
 import { normalizeTopicFilter, type TopicCount } from "@/lib/stories";
 import { ShareMenu } from "./share-menu";
 import { SubscribeMenu } from "./subscribe-menu";
@@ -54,9 +56,9 @@ export function FeedToolbar({
             <span className="field-caption">Sort ranking</span>
             <select name="sort" defaultValue={query.sort}>
               <option value="newest">Newest first</option>
-              <option value="best">Best stories (heuristic)</option>
-              <option value="significance">Significance (0–100)</option>
-              <option value="rigor">Empirical rigor (0–100)</option>
+              <option value="best">{STORY_SCORE_LABELS.composite} (/100)</option>
+              <option value="significance">{STORY_SCORE_LABELS.significance} (/100)</option>
+              <option value="rigor">{STORY_SCORE_LABELS.rigor} (/100)</option>
               <option value="sources">Most indexed feeds</option>
               <option value="votes">Community votes</option>
             </select>
@@ -109,9 +111,9 @@ export function FeedToolbar({
             <label className="control-field">
               <span className="field-caption">Editorial curation threshold</span>
               <select name="curation" defaultValue={query.curation}>
-                <option value="all">All in-scope research</option>
-                <option value="high-signal">High-signal (8.2+ &amp; low hype)</option>
-                <option value="daily-top">Daily top 5 landmarks (8.0+)</option>
+              <option value="all">All eligible index stories</option>
+              <option value="high-signal">High-signal (8.2+ &amp; low hype)</option>
+              <option value="daily-top">Daily top {dailyCap()} ({JUDGE_MIN_SCORE.toFixed(1)}+)</option>
               </select>
             </label>
           </div>

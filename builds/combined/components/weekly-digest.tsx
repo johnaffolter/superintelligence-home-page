@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { storyPath, type WeeklyDigest } from "@/lib/editorial";
+import { briefStoryPath, WEEKLY_DIGEST_HREF, type WeeklyDigest } from "@/lib/editorial";
 import { ReadingListCard } from "@/components/reading-list-card";
 
-export function WeeklyDigestSection({ digest, sampleLimit }: { digest: WeeklyDigest; sampleLimit: number }) {
-  const publishedDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: digest.window.timeZone });
+export function WeeklyDigestSection({ digest }: { digest: WeeklyDigest }) {
+  const publishedDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: digest.window.timeZone });
   const items = digest.stories.map((story) => ({
     id: story.id,
-    href: storyPath(story.id),
+    href: briefStoryPath(story.id, WEEKLY_DIGEST_HREF),
+    scoreHref: `${briefStoryPath(story.id, WEEKLY_DIGEST_HREF)}#decision-heading`,
     title: story.title,
-    kicker: [story.topic, <time key="date" dateTime={story.publishedAt}>{publishedDate.format(new Date(story.publishedAt))}</time>],
+    kicker: [story.topic, <span key="date">Publication date: <time dateTime={story.publishedAt}>{publishedDate.format(new Date(story.publishedAt))}</time></span>],
     excerpt: story.excerpt,
     evidence: story.evidence,
     sourceUrl: story.url,
@@ -18,12 +19,12 @@ export function WeeklyDigestSection({ digest, sampleLimit }: { digest: WeeklyDig
     <ReadingListCard
       id="weekly-digest"
       headingId="weekly-heading"
-      eyebrow={`${digest.dateRange} · Central Time`}
+      eyebrow={`Publication window: ${digest.dateRange} · Central Time`}
       title="The Weekly Editor’s Digest"
       lede="Missed a few days? Catch up with up to five reads from the past seven days, with original sources and evidence notes."
       items={items}
       empty={<p>No eligible publications in this window. <Link href="/">Browse the full index →</Link></p>}
-      note={`This rolling selection samples up to ${sampleLimit} recent index entries and prioritizes different topics before adding repeats. It is not a ranking or independent verification.`}
+      note={`${items.length} selected. The rolling digest picks the newest story for each primary topic first, then fills remaining slots by recency. This is not a quality ranking or independent verification.`}
       actions={[{ href: "/publish#newsletter", label: "Prepare the weekly newsletter", kind: "button" }]}
       className="weekly-digest"
     >

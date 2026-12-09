@@ -298,17 +298,38 @@ export function deterministicScoreFromSignals(opts: {
   return Math.min(9.9, Math.max(4.5, Math.round(raw * 10) / 10));
 }
 
-// Heuristic composite; feed counts do not establish independent corroboration.
-export function computeBestStoryScore(opts: {
+export const BEST_SCORE_WEIGHTS = { assessment: 44, significance: 32, rigor: 14, hype: 18 } as const;
+export const BEST_SCORE_POLICY = {
+  version: "si-composite-v2",
+  rawMaximum: BEST_SCORE_WEIGHTS.assessment + BEST_SCORE_WEIGHTS.significance + BEST_SCORE_WEIGHTS.rigor,
+  assessmentFloor: 4,
+  assessmentRange: 6,
+  hypeThreshold: 30,
+  hypeFloor: 25,
+  hypeRange: 75,
+} as const;
+
+type BestScoreInput = {
   aiScore: number | null;
   significanceScore: number;
   rigorScore: number;
   hypeScore: number;
-  sourceCount: number;
-}): number {
-  const judgePts = opts.aiScore === null ? 0 : Math.max(0, Math.min(44, ((opts.aiScore - 4.0) / 6.0) * 44));
-  const sigPts = (opts.significanceScore / 100) * 32;
-  const rigorPts = (opts.rigorScore / 100) * 14;
-  const hypePen = opts.hypeScore >= 30 ? ((opts.hypeScore - 25) / 75) * 18 : 0;
-  return Math.max(0, Math.min(100, Math.round(judgePts + sigPts + rigorPts - hypePen)));
+  sourceCount?: number;
+};
+
+export function getBestStoryScoreBreakdown(opts: BestScoreInput) {
+  const weights = BEST_SCORE_WEIGHTS;
+  const policy = BEST_SCORE_POLICY;
+  const assessment = opts.aiScore === null ? 0 : Math.max(0, Math.min(weights.assessment, ((opts.aiScore - policy.assessmentFloor) / policy.assessmentRange) * weights.assessment));
+  const significance = (opts.significanceScore / 100) * weights.significance;
+  const rigor = (opts.rigorScore / 100) * weights.rigor;
+  const hypePenalty = opts.hypeScore >= policy.hypeThreshold ? ((opts.hypeScore - policy.hypeFloor) / policy.hypeRange) * weights.hype : 0;
+  const raw = assessment + significance + rigor - hypePenalty;
+  const score = Math.max(0, Math.min(100, Math.round((raw / policy.rawMaximum) * 100)));
+  return { assessment, significance, rigor, hypePenalty, raw, score };
+}
+
+// Indexed feed counts are accepted by existing callers, but are not evidence and do not enter the ranking.
+export function computeBestStoryScore(opts: BestScoreInput): number {
+  return getBestStoryScoreBreakdown(opts).score;
 }

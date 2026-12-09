@@ -8,6 +8,7 @@ import { CopyLinkButton } from "@/components/copy-link-button";
 import { ClassWalkthrough } from "@/components/class-walkthrough";
 import { DemoLibrary } from "@/components/demo-library";
 import { ReviewerPractice } from "@/components/reviewer-practice";
+import { RouteHero } from "@/components/route-hero";
 import { readReviewPass, REVIEW_COOKIE, reviewPassesEnabled } from "@/lib/reviewer-pass.mjs";
 import { REVIEW_TRACKS, reviewTrack, reviewerHref, ReviewTrackSchema } from "@/lib/reviewer-tracks";
 import { activateReviewerPass, endReviewerSession } from "./actions";
@@ -22,11 +23,7 @@ export default async function ReviewersPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <header className="guide-intro">
-        <p className="guide-kicker">Reviewer guide</p>
-        <h1 className="guide-title">Review the Research Index</h1>
-        <p className="guide-lede">Pick a track and try two tasks. No account needed for public tasks. Each track is a checklist, not a real reviewer, and passing one is not user research or approval.</p>
-      </header>
+      <RouteHero route="reviewers" primary={false} />
       <nav id="review-tracks" tabIndex={-1} className="guide-nav research-anchor" aria-label="Review tracks">
         {ReviewTrackSchema.options.map((id) => (
           <Link key={id} href={reviewerHref(id)} aria-current={track === id ? "page" : undefined}>
@@ -83,7 +80,7 @@ export default async function ReviewersPage({ searchParams }: { searchParams: Pr
       ) : null}
       <section className="panel-card slot-mb-lg" aria-labelledby="feedback-heading">
         <h2 id="feedback-heading" className="slot-subcard-title">Report what you found</h2>
-        <p>Include the track, task, device, what you expected, and what happened. Share the track link, not your password or pass.</p>
+        <p>Include the track, task, device, and what happened. A checklist result is not independent user research or approval. Share the track link, never a password or pass.</p>
         <nav className="guide-resource-links" aria-label="Reviewer resources">
           <a href={track === "reader" ? "#class-walkthrough" : "/reviewers#class-walkthrough"}>Class walkthrough</a>
           <a href="#demos">Short demos</a>

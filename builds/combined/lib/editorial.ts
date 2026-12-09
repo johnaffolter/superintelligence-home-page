@@ -10,7 +10,20 @@ export type EditionStory = {
   topic: string;
 };
 
-export type ResearchEdition = { date: string; isToday: boolean; stories: EditionStory[] };
+export const DAILY_PICK_LIMIT = 3;
+export const WEEKLY_PICK_LIMIT = 5;
+
+export type ResearchEdition = { date: string; dateKey: string; isToday: boolean; dayCandidates: number; stories: EditionStory[] };
+
+export const DAILY_INTAKE_HREF = "/brief#daily-heading";
+export const WEEKLY_DIGEST_HREF = "/brief#weekly-digest";
+export const ALIGNMENT_FEED_HREF = "/?topic=alignment#results";
+
+type BriefDestination = typeof DAILY_INTAKE_HREF | typeof WEEKLY_DIGEST_HREF;
+
+export function briefStoryPath(id: string, returnTo: BriefDestination) {
+  return `${storyPath(id)}?${new URLSearchParams({ returnTo })}`;
+}
 
 type EditionCandidate = Pick<StoryView, "id" | "title" | "url" | "summary" | "publishedAt" | "evidenceLevel" | "aiVerdict"> & {
   rootTopics: readonly Pick<StoryView["rootTopics"][number], "id" | "label">[];
@@ -31,16 +44,23 @@ export function buildDailyEdition(candidates: EditionCandidate[], now: Date, tim
   const newest = recent[0];
   if (!newest) return null;
   const date = day.format(newest.publishedAt);
-  const stories = recent.filter((story) => day.format(story.publishedAt) === date).slice(0, 3)
-    .map((story) => ({
-      id: story.id,
-      title: story.title,
-      url: story.url,
-      excerpt: excerpt(cleanDisplaySummary(story.summary).text, 320),
-      evidence: story.evidenceLevel,
-      topic: story.rootTopics[0]?.label ?? "Advanced AI research",
-    }));
-  return { date, isToday: date === day.format(now), stories };
+  const dayCandidates = recent.filter((story) => day.format(story.publishedAt) === date);
+  const stories = dayCandidates.slice(0, DAILY_PICK_LIMIT).map(toEditionStory);
+  const calendar = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "2-digit", day: "2-digit", timeZone });
+  const parts = Object.fromEntries(calendar.formatToParts(newest.publishedAt).map(({ type, value }) => [type, value]));
+  const dateKey = `${parts.year}-${parts.month}-${parts.day}`;
+  return { date, dateKey, isToday: date === day.format(now), dayCandidates: dayCandidates.length, stories };
+}
+
+function toEditionStory(story: EditionCandidate): EditionStory {
+  return {
+    id: story.id,
+    title: story.title,
+    url: story.url,
+    excerpt: excerpt(cleanDisplaySummary(story.summary).text, 320),
+    evidence: story.evidenceLevel,
+    topic: story.rootTopics[0]?.label ?? "Advanced AI research",
+  };
 }
 
 export type WeeklyDigest = {
@@ -54,7 +74,7 @@ export function buildWeeklyDigest(candidates: EditionCandidate[], now: Date, tim
   const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone });
   const eligible = candidates
     .filter((story) => story.aiVerdict !== "irrelevant" && story.aiVerdict !== "reject" && story.publishedAt >= from && story.publishedAt <= now)
-    .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.id.localeCompare(b.id));
+    .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
   const seenStories = new Set<string>();
   const seenTopics = new Set<string>();
   const firstByTopic: WeeklyDigest["stories"] = [];
@@ -63,15 +83,7 @@ export function buildWeeklyDigest(candidates: EditionCandidate[], now: Date, tim
     if (seenStories.has(story.id)) continue;
     seenStories.add(story.id);
     const root = story.rootTopics[0];
-    const pick = {
-      id: story.id,
-      title: story.title,
-      url: story.url,
-      excerpt: excerpt(cleanDisplaySummary(story.summary).text, 320),
-      evidence: story.evidenceLevel,
-      topic: root?.label ?? "Advanced AI research",
-      publishedAt: story.publishedAt.toISOString(),
-    };
+    const pick = { ...toEditionStory(story), publishedAt: story.publishedAt.toISOString() };
     if (root && !seenTopics.has(root.id)) {
       seenTopics.add(root.id);
       firstByTopic.push(pick);
@@ -82,7 +94,7 @@ export function buildWeeklyDigest(candidates: EditionCandidate[], now: Date, tim
   return {
     window: { from: from.toISOString(), through: now.toISOString(), timeZone },
     dateRange: dateFormat.formatRange(from, now),
-    stories: [...firstByTopic, ...remaining].slice(0, 5),
+    stories: [...firstByTopic, ...remaining].slice(0, WEEKLY_PICK_LIMIT),
   };
 }
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RESEARCH_ACTIONS } from "./route-experience";
 
 export const ReviewTrackSchema = z.enum(["reader", "researcher", "curator", "operator"]);
 export type ReviewTrack = z.infer<typeof ReviewTrackSchema>;
@@ -17,7 +18,7 @@ export const REVIEW_TRACKS: Record<ReviewTrack, { title: string; goal: string; t
     title: "Evidence reviewer",
     goal: "Can a skeptical reader tell what contributed to a score and what the score cannot establish?",
     tasks: [
-      { title: "Inspect a worked example", action: "Compare two examples. Look for the words and scoring factors that drive the difference.", expected: "A phrase match is distinguishable from evidence for a claim.", href: "/analysis?tab=worked-examples", label: "Open scoring examples" },
+      { title: "Inspect a worked example", action: "Compare two examples. Look for the words and scoring factors that drive the difference.", expected: "A phrase match is distinguishable from evidence for a claim.", href: RESEARCH_ACTIONS.scores.href, label: RESEARCH_ACTIONS.scores.label },
       { title: "Check provenance and portability", action: "Find an original source and download the OPML directory.", expected: "An indexed feed is not presented as independent corroboration; the export opens as an OPML file.", href: "/sources", label: "Open source directory" },
     ],
   },

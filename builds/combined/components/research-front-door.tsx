@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { FIRST_VISIT_GUIDES, MORE_RESEARCH_GUIDES } from "@/lib/page-guides";
+import { EXPLANATION_LABEL, resolveReadingExplanation } from "@/lib/reading-explanation";
+import { localizeRouteHref, ROUTES } from "@/lib/route-experience";
 import type { StoryView } from "@/lib/stories";
 import { domainOf } from "@/lib/text";
 
@@ -8,10 +10,10 @@ const publicationDate = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
-type FeaturedStory = Pick<StoryView, "id" | "title" | "url" | "publishedAt" | "aiReason" | "scopeReason">;
+type FeaturedStory = Pick<StoryView, "id" | "title" | "url" | "publishedAt" | "aiReason" | "scopeReason" | "aiModel" | "aiTrail">;
 
 export function ResearchFrontDoor({ story, signedIn }: { story?: FeaturedStory; signedIn: boolean }) {
-  const recordedReason = story?.aiReason?.trim() || story?.scopeReason?.trim();
+  const explanation = resolveReadingExplanation(story ?? {});
 
   return (
     <>
@@ -21,7 +23,7 @@ export function ResearchFrontDoor({ story, signedIn }: { story?: FeaturedStory; 
           <h1 id="arrival-title">Read the research.<br /><em>Question the signal.</em></h1>
           <p className="research-arrival-summary">Search AI capabilities, safety, and governance by topic or keyword. Open a story to see why it was included, then follow the original source. No account needed.</p>
           <div className="research-arrival-actions">
-            <a href="#research-controls" className="btn-primary">Search or pick a topic <span aria-hidden="true">↓</span></a>
+            <a href={localizeRouteHref("home", ROUTES.home.primary.href)} className="btn-primary">{ROUTES.home.primary.label} <span aria-hidden="true">↓</span></a>
           </div>
         </div>
         <article className="research-dispatch" aria-labelledby="dispatch-title">
@@ -36,9 +38,9 @@ export function ResearchFrontDoor({ story, signedIn }: { story?: FeaturedStory; 
           </div>
           {story && <p className="research-dispatch-meta">Shown because it is newest, not because it scored highest or reports a new finding.</p>}
           <details className="research-paths-more"><summary>Why this item is here</summary><dl className="research-dispatch-note">
-            <dt>{story ? "What the index recorded" : "Method and limits"}</dt>
-            <dd>{recordedReason || (story ? "No assessment or scope explanation was recorded for this item." : "Topic matches and assessment scores help you navigate the research. They don’t establish whether a claim is true.")}</dd>
-            {recordedReason && <dd className="research-dispatch-meta">An indexing judgment, not independent verification.</dd>}
+            <dt>{story ? EXPLANATION_LABEL[explanation.origin] : "Method and limits"}</dt>
+            <dd>{explanation.origin !== "unavailable" ? explanation.text : story ? "Read the source before drawing a conclusion." : "Topic matches and assessment scores don’t establish whether a claim is true."}</dd>
+            {explanation.origin !== "unavailable" && <dd className="research-dispatch-meta">An indexing judgment, not independent verification.</dd>}
           </dl></details>
         </article>
       </section>

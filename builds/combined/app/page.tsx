@@ -3,6 +3,8 @@ import { FeedToolbar } from "@/components/feed-toolbar";
 import { InteractiveSiAtlas } from "@/components/interactive-si-atlas";
 import { ResearchFrontDoor } from "@/components/research-front-door";
 import { ResearchMethods } from "@/components/research-methods";
+import { RouteHero } from "@/components/route-hero";
+import { FeedScoreExamples } from "@/components/score-explanation";
 import { StoryCard } from "@/components/story-card";
 import { getCurrentUser } from "@/lib/auth";
 import { PublicFeedBusyError } from "@/lib/db";
@@ -42,36 +44,13 @@ export default async function HomePage({
   return (
     <>
       {returnTo === "/" ? <ResearchFrontDoor story={stories[0]} signedIn={Boolean(user)} /> : (
-      <div className="feed-banner">
-        <div className="feed-banner-copy">
-          <div className="banner-eyebrow-row">
-            <span className="editorial-section-tag">Open Research Observatory</span>
-            <span className="atlas-divider-dot" aria-hidden="true">/</span>
-            <span className="editorial-section-meta">Research index · Methods &amp; provenance</span>
-          </div>
-          <h1 className="feed-heading">
-            {activeTopicLabel
-              ? `${activeTopicLabel}`
-              : "Research on advanced AI and its risks"}
-          </h1>
-          <p className="feed-subtitle">
-            {activeTopicLabel
-              ? `Explore indexed research and reporting on ${activeTopicLabel}. Inspect the original source and the signals behind each assessment.`
-              : "An index of research and reporting on AI capabilities, alignment, interpretability, evaluations, and governance. Explore the evidence, inspect the methods, and follow each result to its source."}
-          </p>
-          <div className="utility-group">
-            <Link href="/brief" className="btn-primary">Read the daily brief →</Link>
-            <a href="#results" className="feed-jump-link">Jump to results ↓</a>
-          </div>
-        </div>
-
-      </div>
+        <RouteHero route="home" title={activeTopicLabel ?? "Filtered research"} status={`${totalMatching} matching ${totalMatching === 1 ? "story" : "stories"}`} primary={{ label: "Jump to results", href: "#results" }} />
       )}
 
       <div id="research-controls" className="research-anchor" tabIndex={-1}>
         <FeedToolbar query={query} topicCounts={topicCounts} totalMatching={totalMatching} />
       </div>
-      <p className="section-lede">Open a title for the index&apos;s assessment, or choose <strong>Open source</strong> for the publication. Scores and topic matches are not fact checks. <Link href="/review">How assessment works →</Link></p>
+      <p className="section-lede">Open a title for the indexed text and the reason it matched. Choose <strong>Open source</strong> to read the publication. <Link href="/review">See how stories are selected →</Link></p>
 
       {/* Feed Corpus */}
       <div id="results" tabIndex={-1} className="feed-results-heading">
@@ -79,10 +58,11 @@ export default async function HomePage({
         <a href="#research-controls" className="research-text-link">Change search or topic ↑</a>
         <p>
           {stories.length > 0
-            ? `Showing ${(query.page - 1) * PAGE_SIZE + 1}–${(query.page - 1) * PAGE_SIZE + stories.length} of ${totalMatching} matching stories`
+            ? `Live index · Showing ${(query.page - 1) * PAGE_SIZE + 1}–${(query.page - 1) * PAGE_SIZE + stories.length} of ${totalMatching} matching stories`
             : `No stories on this page · ${totalMatching} matching stories`}
         </p>
       </div>
+      {query.page === 1 ? <FeedScoreExamples stories={stories} returnTo={returnTo} /> : null}
       {stories.length === 0 ? (
         <div className="empty-state">
           {activeTopicLabel || query.q || query.page > 1 || query.sort !== "newest" || query.window !== "all" || query.evidence !== "all" || query.curation !== "all" || query.preset ? (

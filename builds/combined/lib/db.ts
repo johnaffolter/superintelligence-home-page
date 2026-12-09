@@ -78,7 +78,7 @@ export async function withPublicFeedRead<T>(read: (tx: QuerySql) => Promise<T>):
   try {
     await ensureSchema();
     globalThis.__siPublicFeedSql ??= createClient(PUBLIC_FEED_SLOTS);
-    return await globalThis.__siPublicFeedSql.begin("READ ONLY", async (tx) => {
+    return await globalThis.__siPublicFeedSql.begin("ISOLATION LEVEL REPEATABLE READ READ ONLY", async (tx) => {
       await tx`SET LOCAL statement_timeout = '4s'`;
       return { value: await read(tx) };
     }).then(({ value }) => value);

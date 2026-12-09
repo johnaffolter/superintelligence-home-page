@@ -8,7 +8,7 @@ export function ResearchMethods() {
         <h2 id="research-methods-heading">A starting point, not a verdict.</h2>
         <p>Use this index to find and examine work—not as a substitute for reading the source.</p>
         <div className="research-methods-links">
-          <Link href="/analysis?tab=worked-examples">Explore worked examples →</Link>
+          <Link href="/analysis">Read the research guide →</Link>
           <Link href="/sources">View indexed sources →</Link>
         </div>
       </div>
@@ -23,7 +23,7 @@ export function ResearchMethods() {
         </div>
         <div>
           <dt>Inspect the record</dt>
-          <dd>Open a result’s audit for matched phrases and scoring details, then check the original publication. Older assessments may use earlier rules.</dd>
+          <dd>Open a story to see its matched phrases, related reading, and scoring details. Check the original publication; older assessments may use earlier rules.</dd>
         </div>
       </dl>
     </section>
