@@ -1,3 +1,4 @@
+import { RESEARCH_ACTIONS } from "./route-experience";
 import type { StoryView } from "./stories";
 import { feedExcerpt } from "./text";
 
@@ -18,9 +19,9 @@ export function selectLiveScoreExamples<T extends Pick<StoryView, "id" | "summar
   return lower ? [higher, lower] : [higher];
 }
 
-export const SCORE_GUIDE_HREF = "/analysis?tab=worked-examples#score-guide";
-export const SCORE_EXAMPLES_HREF = "/analysis?tab=worked-examples#examples-heading";
-export const SCORE_BENCHMARK_HREF = "/analysis?tab=sim-loop#scoring-benchmark";
+export const SCORE_GUIDE_HREF = RESEARCH_ACTIONS.glossary.href;
+export const SCORE_EXAMPLES_HREF = RESEARCH_ACTIONS.scores.href;
+export const SCORE_BENCHMARK_HREF = RESEARCH_ACTIONS.benchmark.href;
 
 export const STORY_SCORE_LABELS = {
   significance: "Significance",

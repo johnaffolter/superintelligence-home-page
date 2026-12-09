@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { test } from "node:test";
 import { join } from "node:path";
-import { DIRECTORY_ROUTES, localizeRouteHref, primaryRouteForPath, ROUTES, RouteExperienceSchema, routeForPath } from "../../lib/route-experience";
+import { DIRECTORY_ROUTES, localizeRouteHref, primaryRouteForPath, RESEARCH_ACTIONS, ROUTES, RouteExperienceSchema, routeForPath } from "../../lib/route-experience";
+import { parseAnalysisLabQuery, serializeAnalysisLabQuery } from "../../lib/schemas";
+import { SCORE_GUIDE_HREF } from "../../lib/score-reading";
 import { resolveReadingExplanation } from "../../lib/reading-explanation";
 import { getPageGuide } from "../../lib/page-guides";
 import { sourceProvenanceLabels } from "../../lib/sources-data";
@@ -48,6 +50,19 @@ test("Explore uses the same contextual actions as the route registry", () => {
   assert.deepEqual(getPageGuide("/sources")?.related, ROUTES.sources.related);
   assert.equal(getPageGuide("/stories/340")?.related[0].href, "/analysis#score-guide");
   assert.equal(getPageGuide("/publish")?.related[0].href, "#newsletter");
+});
+
+test("related links share one glossary and explicit benchmark rounds round-trip", () => {
+  assert.equal(SCORE_GUIDE_HREF, ROUTES.analysis.related[0].href);
+  assert.equal(SCORE_GUIDE_HREF, ROUTES.story.related[0].href);
+  assert.equal(RESEARCH_ACTIONS.scoringComparison.href, ROUTES.compare.related[0].href);
+  assert.equal(serializeAnalysisLabQuery({ tab: "sim-loop" }), "/analysis?tab=sim-loop");
+  for (const round of [0, 1, 2, 3]) {
+    const href = serializeAnalysisLabQuery({ tab: "sim-loop", track: "gemma-decoder", round });
+    const params = new URL(href, "https://example.test").searchParams;
+    assert.equal(params.get("round"), String(round));
+    assert.equal(parseAnalysisLabQuery(Object.fromEntries(params)).round, round);
+  }
 });
 
 test("feed provenance names publication types without implying claim verification", () => {

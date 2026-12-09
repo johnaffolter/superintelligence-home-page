@@ -29,10 +29,10 @@ export function resolvePaperInspection(query: AnalysisLabQuery, example: PaperIn
   }) : normalizePaperInspection(example);
 }
 
-export function paperInspectionLinks(input: PaperInspectionInput, example?: string) {
+export function paperInspectionLinks(input: PaperInspectionInput, example?: string, against?: string) {
   const { title, summary, url, sourceKind, sourceCount } = normalizePaperInspection(input);
   if (!title) return null;
-  const page = serializeAnalysisLabQuery({ tab: "live-inspector", example, title, summary, url, kind: sourceKind, sources: sourceCount });
+  const page = serializeAnalysisLabQuery({ tab: "live-inspector", example, against, title, summary, url, kind: sourceKind, sources: sourceCount });
   return { page, json: `/api/analyze${page.slice("/analysis".length)}` };
 }
 

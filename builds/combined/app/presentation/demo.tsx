@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { workedExampleLinks } from "@/lib/evidence-replay";
 import styles from "./stage.module.css";
 
 const media = "/presentation-media";
@@ -23,8 +24,12 @@ export function DemoOptions({ view }: { view: DemoView }) {
 
 export function DemoExhibit({ view }: { view: DemoView }) {
   if (view === "live") return <div className={styles.liveSteps}>
-    <ol><li>Open the story and choose <strong>Index decision</strong>.</li><li>Find the matched words: <strong>AI safety</strong>.</li><li>Switch to <strong>Source</strong> to find the original.</li></ol>
-    <a href="/stories/340" target="_blank" rel="noreferrer">Open story 340 in a new tab ↗</a>
+    <ol>
+      <li><a href="/stories/340#assessment">Find the match in story 340</a><span>Live record · Look for the words “AI safety”.</span></li>
+      <li><a href="/stories/340#evidence-heading">Find the original source</a><span>Live record · Read past the indexed summary.</span></li>
+      <li><a href={workedExampleLinks().example}>Replay a separate scoring example</a><span>Practice only · Compare the rules estimate with the evidence check.</span></li>
+    </ol>
+    <p className={styles.demoNote}><a href="/automation#automation-capabilities">See what an agent can read</a> without triggering a job or changing a verdict.</p>
   </div>;
   if (view === "screenshots") return <figure className={styles.exhibit}>
     <a href={`${media}/story-assessment.jpg`}><img width={1280} height={720} src={`${media}/story-assessment.jpg`} alt="Story 340’s index decision shows that AI safety was the matched phrase and says the original claims were not verified" /></a>

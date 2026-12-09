@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AutomationRuns } from "@/components/automation-runs";
 import { RouteHero } from "@/components/route-hero";
-import { AUTOMATION_DATA_PATH, automationSnapshot, OPENAPI_PATH } from "@/lib/automation-contract";
+import { automationSnapshot, OPENAPI_PATH } from "@/lib/automation-contract";
 import { getAutomationSnapshot } from "@/lib/automation-read";
 import { SCORE_GUIDE_HREF, SCORE_LIMIT } from "@/lib/score-reading";
 import styles from "./automation.module.css";
@@ -11,13 +11,18 @@ export const dynamic = "force-dynamic";
 
 export default async function AutomationPage() {
   const recorded = await getAutomationSnapshot().catch(() => null);
-  const { graph, schedule, scoring } = recorded ?? automationSnapshot([]);
+  const { graph, schedule, scoring, capabilities } = recorded ?? automationSnapshot([]);
   const weights = scoring.compositeWeights;
 
   return (
     <>
       <RouteHero route="automation" status={`Read-only · Configured cron: ${schedule.cron} (${schedule.timeZone})`} />
       <div className={styles.content}>
+        <nav aria-label="On this page" className={styles.dataLinks}>
+          <a className="research-text-link" href="#automation-runs">Recent receipts</a>
+          <a className="research-text-link" href="#automation-scoring">Scoring policy</a>
+          <a className="research-text-link" href="#automation-capabilities">Read-only API</a>
+        </nav>
         <section className={styles.section} aria-labelledby="automation-flow">
           <h2 className="section-heading" id="automation-flow">What runs automatically</h2>
           <ol className={styles.flow}>
@@ -42,11 +47,24 @@ export default async function AutomationPage() {
           </dl>
           <p>{SCORE_LIMIT} <a className="research-text-link" href={SCORE_GUIDE_HREF}>See the score glossary</a>.</p>
         </section>
-        <nav aria-label="Automation data" className={styles.dataLinks}>
-          <span>Machine-readable</span>
-          <a className="research-text-link" href={AUTOMATION_DATA_PATH}>Job receipts and graph (JSON)</a>
+        <section className={styles.section} aria-labelledby="automation-capabilities">
+          <h2 className="section-heading research-anchor" id="automation-capabilities" tabIndex={-1}>Read-only API for people and agents</h2>
+          <p className={styles.muted}>Read what actually ran, or reproduce a scoring example. These operations do not trigger intake or submit a verdict.</p>
+          <ul className={styles.capabilities}>
+            {capabilities.map((capability) => (
+              <li className={styles.receipt} key={capability.operationId}>
+                <header className={styles.receiptHeader}><h3>{capability.title}</h3><span className={styles.status}>{capability.origin === "fixed-sample" ? "Practice only" : "Recorded jobs"}</span></header>
+                <p>{capability.summary}</p>
+                <p className={styles.muted}>{capability.limit}</p>
+                <nav aria-label={capability.title} className={styles.dataLinks}>
+                  <a className="research-text-link" href={capability.page}>Open in the site</a>
+                  <a className="research-text-link" href={capability.exampleRequest}>Open JSON</a>
+                </nav>
+              </li>
+            ))}
+          </ul>
           <a className="research-text-link" href={OPENAPI_PATH}>OpenAPI specification</a>
-        </nav>
+        </section>
       </div>
     </>
   );

@@ -51,8 +51,10 @@
 .exhibit video { width: 100%; background: var(--deck-panel); color: var(--deck-ink); }
 .exhibit figcaption { margin-block-start: 0.55rem; color: var(--deck-muted); font-size: 0.875rem; line-height: 1.5; text-wrap: pretty; }
 .liveSteps { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; padding: clamp(1rem, 2.5vw, 1.5rem); border: 1px solid var(--deck-line); border-radius: 0.75rem; background: var(--deck-panel); }
-.liveSteps ol { margin: 0; padding-inline-start: 1.5rem; line-height: 1.6; }
+.liveSteps ol { display: flex; flex-direction: column; gap: .55rem; margin: 0; padding-inline-start: 1.25rem; line-height: 1.5; }
+.liveSteps li > span { display: block; font-size: .875rem; }
 .liveSteps a { display: inline-flex; min-height: 44px; align-items: center; color: var(--deck-ink); text-decoration: underline; text-underline-offset: 0.2em; }
+.demoNote { border-block-start: 1px solid var(--deck-line); padding-block-start: .35rem; margin: 0; font-size: .875rem; }
 .pagination { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.375rem; padding: 0.375rem; border: 1px solid var(--deck-line); border-radius: 0.75rem; background: var(--deck-paper); }
 .pagination > a { background: var(--deck-panel); border-color: var(--deck-line); }
 .pagination .previous { grid-column: 1; grid-row: 1; justify-self: start; }

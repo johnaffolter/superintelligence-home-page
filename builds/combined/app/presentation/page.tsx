@@ -45,8 +45,8 @@ export default async function Presentation({ searchParams }: { searchParams: Pro
       <summary>Presentation downloads</summary>
       <ul className={styles.deckFiles}>
         <li><a href="/team-7-matt-original.pptx" download>Matt&apos;s original PowerPoint</a></li>
-        <li><a href="/team-7-presentation.pdf">Earlier Team 7 projector PDF</a></li>
-        <li><a href="/team-7-presentation.pptx" download>Earlier Team 7 PowerPoint</a></li>
+        <li><a href="/team-7-presentation.pdf">Projector PDF</a></li>
+        <li><a href="/team-7-presentation.pptx" download>PowerPoint with embedded demo</a></li>
       </ul>
     </details>
   </article>;

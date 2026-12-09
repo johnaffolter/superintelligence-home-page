@@ -1,3 +1,4 @@
+import { workedExampleLinks } from "@/lib/evidence-replay";
 import { getCompositeBenchmark } from "@/lib/scoring-evaluation";
 import { getCurationBenchmark } from "@/lib/sim-loop";
 
@@ -6,6 +7,7 @@ const decisionLabel = (shortlisted: boolean) => shortlisted ? "Shortlist" : "Do 
 export function ScoringBenchmark() {
   const { cases, results, expectedShortlists } = getCurationBenchmark();
   const composite = getCompositeBenchmark();
+  const missed = cases.filter((item) => item.expected && item.decisions.at(-1) === false);
   return (
     <section className="panel-card reading-section slot-mb-lg" aria-labelledby="scoring-benchmark">
       <h2 id="scoring-benchmark" tabIndex={-1} className="slot-subcard-title research-anchor">Scoring benchmark</h2>
@@ -22,6 +24,10 @@ export function ScoringBenchmark() {
           </li>
         ))}
       </ul>
+      {missed.length ? <section aria-label="Remaining misses in Combined">
+        <p><strong>Still missed by Combined:</strong> {missed.map(({ title }) => title).join("; ")}.</p>
+        {missed.some(({ id }) => id === "ho-3") ? <p><a className="research-text-link" href={workedExampleLinks("sim-continual-rsi").example}>Inspect the related worked example</a>. It uses a different passage, so it is not a substitute for the benchmark result.</p> : null}
+      </section> : null}
       <details className="advanced-filters-disclosure">
         <summary>See the expected and actual decisions for all {cases.length} cases</summary>
         <ul className="stack-list">

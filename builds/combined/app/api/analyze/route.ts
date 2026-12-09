@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { BEST_SCORE_POLICY, BEST_SCORE_WEIGHTS } from "@/lib/analysis";
 import { WORKED_EVALUATION_EXAMPLES } from "@/lib/canon-stories";
+import { EVIDENCE_REPLAY_VIEW, EvidenceReplayCaseSchema, EvidenceReplayNotFoundSchema, replayFixedExample, workedExampleInput } from "@/lib/evidence-replay";
 import { getWorkedExampleReference } from "@/lib/research-intake";
+import { traceEvaluation } from "@/lib/evaluation-trace";
 import { parseAnalysisLabQuery, SourceKindSchema } from "@/lib/schemas";
 import { evaluatePaperInspection } from "@/lib/paper-inspection";
 import { resolvePaperInspection, type PaperInspectionInput } from "@/lib/paper-inspection-input";
@@ -13,11 +15,13 @@ import { actorFor, consumeQuota, quotaErrorResponse } from "@/lib/usage";
 // Machine-readable JSON twin for `/analysis` (SIM Outer-Loop + Worked Examples + Live Paper Rigor Inspector + Bake-Off Forensics).
 
 function runLivePaperInspection(input: PaperInspectionInput) {
-  const { tagged, analysis, rules, composite, evidenceDecision } = evaluatePaperInspection(input);
+  const evaluation = evaluatePaperInspection(input);
+  const { tagged, analysis, rules, composite, evidenceDecision } = evaluation;
 
   return {
     input,
     evidenceDecision,
+    trace: traceEvaluation(evaluation),
     scope: {
       inScope: tagged.inScope,
       reason: tagged.scopeReason,
@@ -45,6 +49,11 @@ function runLivePaperInspection(input: PaperInspectionInput) {
 
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
+  if (url.searchParams.get("view") === EVIDENCE_REPLAY_VIEW) {
+    const replay = replayFixedExample(url.searchParams.get("example"));
+    if (!replay) return NextResponse.json(EvidenceReplayNotFoundSchema.parse({ error: "Choose a published fixed example.", examples: EvidenceReplayCaseSchema.options }), { status: 404 });
+    return NextResponse.json(replay);
+  }
   const q = parseAnalysisLabQuery(Object.fromEntries(
     [...new Set(url.searchParams.keys())].map((key) => [key, url.searchParams.getAll(key)]),
   ));
@@ -52,7 +61,8 @@ export async function GET(request: Request): Promise<Response> {
   const selectedExample =
     WORKED_EVALUATION_EXAMPLES.find((e) => e.id === q.example) ?? WORKED_EVALUATION_EXAMPLES[0];
 
-  const liveInput = resolvePaperInspection(q, selectedExample);
+  const sampleInput = workedExampleInput(selectedExample);
+  const liveInput = resolvePaperInspection(q, sampleInput);
 
   const simReport = getSimOuterLoopReport(q.track, q.round);
   const liveInspection = runLivePaperInspection(liveInput);
@@ -70,15 +80,9 @@ export async function GET(request: Request): Promise<Response> {
       h3: runSiHarnessVariant(3, c),
     })),
     selectedWorkedExample: {
-      meta: selectedExample,
-      ...(q.tab === "worked-examples" ? { liveReference: await getWorkedExampleReference(selectedExample) } : {}),
-      unifiedEvaluation: runLivePaperInspection({
-        title: selectedExample.title,
-        summary: selectedExample.summary,
-        url: selectedExample.url,
-        sourceKind: SourceKindSchema.catch("papers").parse(selectedExample.sourceKind),
-        sourceCount: selectedExample.sourceCount,
-      }),
+      meta: { ...selectedExample, url: sampleInput.url },
+      ...(q.tab === "worked-examples" ? { liveReference: sampleInput.url ? await getWorkedExampleReference(sampleInput) : { status: "not-applicable", record: null } } : {}),
+      unifiedEvaluation: runLivePaperInspection(sampleInput),
     },
     liveInspector: liveInspection,
     bakeoffForensics: BAKEOFF_FORENSICS_ROWS,

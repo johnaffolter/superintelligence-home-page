@@ -37,7 +37,7 @@ export function SlideStage({ slide, view }: { slide: SlideCompanion; view: DemoV
         </div>
       </section>
       <section className={styles.score} aria-labelledby="significance-heading">
-        <h2 id="significance-heading">Significance score</h2>
+        <h2 id="significance-heading">Recorded significance score</h2>
         <p className={styles.metric}>{significance.reduce((total, factor) => total + factor.points, 0)}<span> / 100</span></p>
         <dl className={styles.factors}>{significance.map(({ label, points }) => <div key={label}><dt>{label}</dt><dd>{points} pts</dd></div>)}</dl>
       </section>

@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { AUTOMATION_DATA_PATH, automationOpenApi, automationSnapshot } from "../../lib/automation-contract";
+import { ANALYSIS_DATA_PATH, EVIDENCE_REPLAY_VIEW, EvidenceReplayCaseSchema, replayFixedExample, workedExampleLinks } from "../../lib/evidence-replay";
 import { assessmentDisposition, harvestStatus, readHarvestCheckpoint } from "../../lib/automation-receipt";
 import { fetchFeed, validateFeedDocument } from "../../lib/feeds";
+import { WORKED_EVALUATION_EXAMPLES } from "../../lib/canon-stories";
+import { traceEvaluation } from "../../lib/evaluation-trace";
+import { evaluatePaperInspection } from "../../lib/paper-inspection";
+import { resolvePaperInspection } from "../../lib/paper-inspection-input";
+import { parseAnalysisLabQuery } from "../../lib/schemas";
+import { workedExampleInput } from "../../lib/evidence-replay";
 
 const legacy = { sourceId: "publisher", ok: false, items: 0, created: 0, grouped: 0, error: "private error" };
 const started = new Date("2026-12-08T12:00:00.000Z");
@@ -46,9 +53,57 @@ test("OpenAPI and graph project the same read-only contract and preserve missing
   assert.ok(snapshot.graph.edges.every(({ from, to }) => nodes.has(from) && nodes.has(to)));
   assert.deepEqual(snapshot.graph.edges.filter(({ relation }) => relation === "has-receipt"), [{ from: "intake", to: "run:1", relation: "has-receipt" }]);
   const spec = automationOpenApi();
-  assert.deepEqual(Object.keys(spec.paths), [AUTOMATION_DATA_PATH]);
-  assert.deepEqual(Object.keys(spec.paths[AUTOMATION_DATA_PATH]), ["get"]);
+  assert.deepEqual(Object.keys(spec.paths), [AUTOMATION_DATA_PATH, ANALYSIS_DATA_PATH]);
+  for (const capability of snapshot.capabilities) {
+    const { pathname } = new URL(capability.exampleRequest, "https://example.test");
+    const operation = Object.entries(spec.paths).find(([path]) => path === pathname)?.[1];
+    assert.ok(operation);
+    assert.deepEqual(Object.keys(operation), ["get"]);
+    assert.equal(operation.get.operationId, capability.operationId);
+    assert.ok(nodes.has(capability.stageId));
+  }
+  assert.equal(snapshot.scoring.compositePolicy.rawMaximum, 90);
   assert.ok(spec.components.schemas.AutomationSnapshot.properties);
   assert.equal(assessmentDisposition({ model: "fixture-judge", tier: 0, verdict: "relevant" }), "fixture");
   assert.equal(assessmentDisposition({ model: "tier0-ontology-fallback", tier: 0, verdict: "unsure" }), "abstained");
+});
+
+test("fixed replays preserve source boundaries and provide one case with human-readable links", () => {
+  for (const id of EvidenceReplayCaseSchema.options) {
+    const result = replayFixedExample(id);
+    assert.ok(result);
+    assert.equal(result.id, id);
+    assert.equal(result.origin, "fixed-sample");
+    assert.equal(result.scores.recordedAssessment10, null);
+    assert.equal(result.evidence.independentCorroboration, "not-checked");
+    assert.equal(result.links.workedExample.href, workedExampleLinks(id).example);
+    assert.equal(new URL(workedExampleLinks(id).json, "https://example.test").searchParams.get("view"), EVIDENCE_REPLAY_VIEW);
+  }
+  assert.equal(replayFixedExample("not-a-case"), null);
+  assert.equal(replayFixedExample(null), null);
+  assert.equal(replayFixedExample("lean4-fidelity-gap")?.links.relatedPublication, null);
+  assert.equal(replayFixedExample("alignment-faking")?.links.relatedPublication?.href, "https://arxiv.org/abs/2412.14093");
+  assert.equal(replayFixedExample("cv-visual-alignment-fp")?.scores.meetsRuleThreshold, false);
+});
+
+test("all case links restore a comparison and inspector rules produce the same trace as the fixed receipt", () => {
+  for (const example of WORKED_EVALUATION_EXAMPLES) {
+    const against = WORKED_EVALUATION_EXAMPLES.find(({ id }) => id !== example.id)!.id;
+    const links = workedExampleLinks(example.id, against);
+    for (const [href, tab] of [[links.guide, "guide"], [links.example, "worked-examples"], [links.inspector, "live-inspector"], [links.benchmark, "sim-loop"]]) {
+      const q = parseAnalysisLabQuery(Object.fromEntries(new URL(href, "https://example.test").searchParams));
+      assert.equal(q.tab, tab);
+      assert.equal(q.example, example.id);
+      assert.equal(q.against, against);
+    }
+    const q = parseAnalysisLabQuery(Object.fromEntries(new URL(links.inspector, "https://example.test").searchParams));
+    const result = evaluatePaperInspection(resolvePaperInspection(q, workedExampleInput(example)));
+    const replay = replayFixedExample(example.id)!;
+    assert.equal(result.rules.baseline.score, replay.scores.estimate10);
+    assert.deepEqual(traceEvaluation(result), replay.trace);
+    assert.deepEqual(replay.trace.layers.map(({ id }) => id), ["scope", "evidence", "model", "review"]);
+    assert.deepEqual(replay.trace.layers.slice(2).map(({ status }) => status), ["not-run", "not-run"]);
+  }
+  assert.equal(replayFixedExample("cv-visual-alignment-fp")?.trace.layers[0].status, "stopped");
+  assert.equal(replayFixedExample("alignment-faking")?.trace.layers[0].status, "computed");
 });

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { DailyEdition } from "@/components/daily-edition";
 import { RouteHero } from "@/components/route-hero";
 import { WeeklyDigestSection } from "@/components/weekly-digest";
+import { PublicFeedBusyError } from "@/lib/db";
 import { ALIGNMENT_FEED_HREF } from "@/lib/editorial";
 import { describeResearchPool, getResearchBrief } from "@/lib/research-intake";
 import { SCORE_GUIDE_HREF } from "@/lib/score-reading";
@@ -22,7 +23,23 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
 });
 
 export default async function BriefPage() {
-  const brief = await getResearchBrief();
+  const brief = await getResearchBrief().catch((error: unknown) => {
+    if (error instanceof PublicFeedBusyError) return null;
+    throw error;
+  });
+  if (!brief) {
+    return <>
+      <RouteHero route="brief" primary={false} related={[]} />
+      <section className="panel-card" aria-labelledby="brief-unavailable">
+        <h2 id="brief-unavailable" className="panel-card-heading">The research brief is busy</h2>
+        <p className="panel-card-lede">The latest picks could not load. Try again or browse the sources.</p>
+        <nav className="story-reading-links" aria-label="Research brief recovery">
+          <a href="/brief">Retry the brief</a>
+          <Link href="/sources">Browse indexed feeds</Link>
+        </nav>
+      </section>
+    </>;
+  }
   const { daily, weekly, candidatePool } = brief.intake;
 
   return (

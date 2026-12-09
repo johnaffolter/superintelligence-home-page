@@ -199,6 +199,10 @@
 .reading-section { overflow-wrap: anywhere; }
 .reading-section > :is(p, dl), .reading-source-note, .reading-connections { max-inline-size: 74ch; }
 .reading-section + .reading-section { margin-block-start: 1.5rem; }
+.reading-footnote { border-block-start: 1px solid var(--border); margin-block-start: 1rem; padding-block-start: .75rem; color: var(--text-secondary); font-size: .875rem; }
+.reading-footnote p { margin-block: 0 .35rem; max-inline-size: 70ch; }
+.reading-footnote .story-reading-links { margin-block: 0; gap: .25rem 1rem; }
+.reading-footnote a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
 .reading-section .story-summary { font-size: 1rem; }
 .reading-topic-list { margin-block: 0 0.4rem; padding-inline-start: 1.2em; }
 .reading-topic-list li + li { margin-block-start: 0.45rem; }

@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RouteHero } from "@/components/route-hero";
+import { ScoringHandoff } from "@/components/scoring-handoff";
 import { BUILDS, COMPARISON, tallyProvenance, type ComparisonRow } from "@/lib/build-comparison";
+import { RESEARCH_ACTIONS } from "@/lib/route-experience";
+import { BAKEOFF_FORENSICS_ROWS } from "@/lib/sim-loop";
 
 export const metadata: Metadata = {
   title: "What Each Build Taught Us",
@@ -89,6 +92,26 @@ export default function ComparePage() {
             </li>
           ))}
         </ol>
+      </section>
+
+      <section aria-labelledby="scoring-methods">
+        <h2 id="scoring-methods" tabIndex={-1} className="section-heading research-anchor">{RESEARCH_ACTIONS.scoringComparison.label}</h2>
+        <p className="section-lede">These are decisions documented in shared acceptance tests and public examples, not independently calibrated scores.</p>
+        <ScoringHandoff />
+        <ol className="compare-list">
+          {BAKEOFF_FORENSICS_ROWS.map((row) => (
+            <li key={row.subsystem} className="compare-row">
+              <h3 className="compare-area">{row.subsystem}</h3>
+              <dl className="compare-cols">
+                <div className="compare-col"><dt>Build A</dt><dd>{row.mattBuildA}</dd></div>
+                <div className="compare-col"><dt>Build B</dt><dd>{row.johnBuildB}</dd></div>
+              </dl>
+              <p className="compare-addition"><span className="label">Combined</span>{row.unifiedBestPicked}</p>
+              <p className="compare-lesson"><span className="label">What changed</span>{row.prunedWhatWeDropped}</p>
+            </li>
+          ))}
+        </ol>
+        <Link className="research-text-link" href={RESEARCH_ACTIONS.benchmark.href}>{RESEARCH_ACTIONS.benchmark.label}</Link>
       </section>
 
       <p className="form-note">

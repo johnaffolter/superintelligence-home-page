@@ -4,6 +4,8 @@ import { useMemo, useRef, useState } from "react";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { EvidenceDecisionPanel } from "@/components/evidence-decision-panel";
 import { EvidenceIcon } from "@/components/evidence-icon";
+import { EvaluationTrace } from "@/components/evaluation-trace";
+import { traceEvaluation } from "@/lib/evaluation-trace";
 import { PaperInspectionEvidence } from "@/components/paper-inspection-evidence";
 import { evaluatePaperInspection } from "@/lib/paper-inspection";
 import { applyPaperInspectionSample, normalizePaperInspection, PAPER_INSPECTION_SAMPLES, paperInspectionLinks, type PaperInspectionInput } from "@/lib/paper-inspection-input";
@@ -13,7 +15,7 @@ function formatChange(delta: number, digits = 0) {
   return `${delta > 0 ? "+" : ""}${delta.toFixed(digits)}`;
 }
 
-export function InteractivePaperFigure({ initialInput, example, signinHref }: { initialInput: PaperInspectionInput; example: string; signinHref: string | null }) {
+export function InteractivePaperFigure({ initialInput, example, against, signinHref }: { initialInput: PaperInspectionInput; example: string; against?: string; signinHref: string | null }) {
   const [draft, setDraft] = useState(initialInput);
   const [sample, setSample] = useState<string | null>(null);
   const [fictional, setFictional] = useState(false);
@@ -22,8 +24,8 @@ export function InteractivePaperFigure({ initialInput, example, signinHref }: { 
   const editButton = useRef<HTMLButtonElement>(null);
   const initialResult = useMemo(() => evaluatePaperInspection(initialInput), [initialInput]);
   const input = useMemo(() => normalizePaperInspection(draft), [draft]);
-  const initialHref = paperInspectionLinks(initialInput, example)?.page;
-  const links = paperInspectionLinks(input, example);
+  const initialHref = paperInspectionLinks(initialInput, example, against)?.page;
+  const links = paperInspectionLinks(input, example, against);
   const edited = links?.page !== initialHref;
   const result = useMemo(() => input.title ? evaluatePaperInspection(input) : null, [input]);
 
@@ -69,6 +71,7 @@ export function InteractivePaperFigure({ initialInput, example, signinHref }: { 
       </div>
     </div>
     {result ? <EvidenceDecisionPanel decision={result.evidenceDecision} input={input} signinHref={currentSigninHref} fictional={fictional} /> : <p className="inspector-result" role="status">Enter a title to review or share this passage.</p>}
+    {result ? <EvaluationTrace trace={traceEvaluation(result)} /> : null}
     {links || fictional ? <details className="advanced-filters-disclosure inspector-share" name="inspector-details">
       <summary><span><EvidenceIcon name="share" /> Share or export</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
       {fictional ? <p>Fictional edits stay here. Reset text to share the original input.</p> : links ? <div className="perturbation-bar" role="group" aria-label="Share the current input">

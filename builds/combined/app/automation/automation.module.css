@@ -27,7 +27,10 @@
 .rules dd { color: var(--muted); margin: .4rem 0 0; }
 .dataLinks { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; border-block-start: 1px solid var(--border); padding-block-start: .7rem; }
 .dataLinks a { display: inline-flex; align-items: center; min-height: 44px; }
+.capabilities { display: grid; gap: .75rem; padding: 0; margin: 0; list-style: none; }
+.capabilities .dataLinks { margin-block-start: auto; }
 @media (min-width: 650px) {
+  .capabilities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .sourceOutcomes li { flex-direction: row; }
   .rules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
