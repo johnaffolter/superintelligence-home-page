@@ -55,16 +55,14 @@
 .research-dispatch-note { margin: 0.8rem 0 0; padding-block-start: 0.75rem; border-block-start: 1px solid var(--border); }
 .research-dispatch-note dt { font-weight: 625; font-size: 0.875rem; }
 .research-dispatch-note dd { margin-inline-start: 0; line-height: 1.5; }
-.research-paths, .research-anchor, #results, #assessment { scroll-margin-block-start: 1rem; }
+:root { --research-anchor-offset: 1rem; }
+.research-paths, .research-anchor, #results, #assessment { scroll-margin-block-start: var(--research-anchor-offset); }
 .story-assessment-summary dt { font-weight: 650; }
 .story-assessment-summary dd { margin: 0.2rem 0 0.8rem; }
 .story-score-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 0.75rem; }
 .story-score-grid > div { padding: 0.75rem; border: 1px solid var(--border); background: var(--surface-muted); color: var(--text); }
 .story-score-grid dt { font-size: 0.875rem; font-weight: 650; }
 .story-score-grid dd { margin: 0.25rem 0 0; font-variant-numeric: tabular-nums; font-weight: 650; }
-@media (min-width: 68rem) {
-  .research-paths, .research-anchor, #results, #assessment { scroll-margin-block-start: 8rem; }
-}
 .research-paths { margin-block-end: 2rem; padding-block-start: 0.75rem; border-block-start: 1px solid var(--border-strong); }
 .research-paths ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 0.85rem 0 0; }
 .research-paths li { display: flex; min-width: 0; }
@@ -650,6 +648,7 @@ a:hover {
 }
 
 @media (min-width: 68rem) {
+  :root { --research-anchor-offset: 8rem; }
   .site-header {
     position: sticky;
     top: 0;
