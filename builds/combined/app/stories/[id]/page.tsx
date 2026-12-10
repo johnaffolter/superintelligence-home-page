@@ -82,7 +82,7 @@ export default async function StoryProvenancePage({
       </p>
 
       <article className="panel-card elevated-plate slot-mb-lg">
-        <StreamedAnchorFocus targets={["assessment", "evidence-heading", "decision-heading", "story-feedback", "cascade-heading"]} />
+        <StreamedAnchorFocus targets={["evidence-heading", "assessment", "coverage-heading", "decision-heading", "cascade-heading", "related-research", "story-feedback"]} />
         <div className="story-header-row slot-mb-sm">
           <div className="story-kicker">
             <span>{headlineOnlyReporting ? "Indexed news headline" : story.updateType}</span>
@@ -96,16 +96,17 @@ export default async function StoryProvenancePage({
         {story.authors && <p className="provenance-authors">Authors: {story.authors}</p>}
         <nav aria-label="In this story" className={trace.nav}>
           <a href="#evidence-heading">Source</a>
-          <a href="#assessment">Index decision</a>
-          <a href="#decision-heading">Scores</a>
+          <a href="#assessment">Why it matched</a>
           <a href="#coverage-heading">Timeline</a>
+          <a href="#decision-heading">Score breakdown</a>
+          <a href="#cascade-heading">Recorded verdicts</a>
           <a href="#related-research">Related reading</a>
         </nav>
         <section className="reading-section" aria-labelledby="evidence-heading">
           <h2 id="evidence-heading" tabIndex={-1} className="slot-subcard-title research-anchor">What the source says</h2>
           <p className="story-summary"><strong>{indexedSummary.wasTocBoilerplate ? "Indexed section outline:" : indexedSummary.text ? "Indexed summary:" : "Headline only:"}</strong> {indexedSummary.text || "No summary was recorded. The headline alone is not enough to explain the claim or assess its evidence."}</p>
           <p>{isNewsIndex ? "This link goes to Google News. No direct publisher URL is recorded." : sourceUrl ? `Recorded source: ${sourceUrl.hostname}.` : "No usable public source link is recorded."}</p>
-          {sourceUrl ? <a href={sourceUrl.href} target="_blank" rel="noopener noreferrer" className="btn-primary btn-small">
+          {sourceUrl ? <a href={sourceUrl.href} target="_blank" rel="noopener noreferrer" className={`btn-primary btn-small ${trace.sourceLink}`}>
             {isNewsIndex ? "Open Google News link" : "Read the source"} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>
           </a> : null}
           {evidence.indexed.code.length || evidence.indexed.organizations.length || evidence.indexed.people.length || evidence.indexed.benchmarks.length ? <details className="advanced-filters-disclosure">
@@ -168,11 +169,6 @@ export default async function StoryProvenancePage({
 
       <StoryTimeline story={story} />
 
-      <section className="panel-card slot-mb-lg reading-section" aria-labelledby="related-research">
-        <h2 id="related-research" tabIndex={-1} className="slot-subcard-title research-anchor">Related reading</h2>
-        <RelatedResearch story={story} returnTo={feedReturn} />
-      </section>
-
       <section className="panel-card slot-mb-lg" aria-labelledby="decision-heading">
         <h2 id="decision-heading" tabIndex={-1} className="slot-subcard-title research-anchor">Score breakdown</h2>
         <p>{SCORE_LIMIT} <a href={SCORE_GUIDE_HREF}>How to read index scores</a>.</p>
@@ -213,6 +209,10 @@ export default async function StoryProvenancePage({
 
       <RecordedAssessment story={story} evidence={evidence} />
 
+      <section className="panel-card slot-mb-lg reading-section" aria-labelledby="related-research">
+        <h2 id="related-research" tabIndex={-1} className="slot-subcard-title research-anchor">Related reading</h2>
+        <RelatedResearch story={story} returnTo={feedReturn} />
+      </section>
     </>
   );
 }

@@ -4,7 +4,7 @@ export { computeBestStoryScore };
 import { ensureSchema, resolveSchemaName, S, sql, withPublicFeedRead, type QuerySql } from "./db";
 import { buildHistoryTasks } from "./history";
 import { getOrComputeJit, scopedJitKey } from "./jit";
-import { expandSearchToTopicIds, ROOT_TOPICS, TOPIC_LABEL_BY_ID } from "./ontology";
+import { expandSearchToTopicIds, normalizeTopicFilter, ROOT_TOPICS, TOPIC_LABEL_BY_ID } from "./ontology";
 import { evaluatePaperRigor } from "./paper-rigor";
 import {
   AssessmentTrailStepSchema,
@@ -331,25 +331,6 @@ function selectStoryColumns(viewerUserId: string | null, sql: QuerySql = sharedS
     EXISTS (SELECT 1 FROM ${S()}.votes v WHERE v.story_id = s.id AND v.user_id = ${viewerUserId}) AS voted,
     EXISTS (SELECT 1 FROM ${S()}.saves sv WHERE sv.story_id = s.id AND sv.user_id = ${viewerUserId}) AS saved
   `;
-}
-
-// Allows common topic aliases (e.g. "capabilities" -> "capabilities-agi", "safety" -> "safety-risk")
-const TOPIC_ALIASES: Record<string, string> = {
-  capabilities: "capabilities-agi",
-  safety: "safety-risk",
-  forecasting: "forecasting-timelines",
-  compute: "compute-scaling",
-  policy: "governance-policy",
-  governance: "governance-policy",
-  rsi: "recursive-self-improvement",
-  sim: "self-improvement-memory",
-};
-
-export function normalizeTopicFilter(rawTopic: string): string {
-  const clean = rawTopic.trim().toLowerCase();
-  if (!clean) return "";
-  const resolved = TOPIC_ALIASES[clean] ?? clean;
-  return TOPIC_LABEL_BY_ID.has(resolved) ? resolved : "";
 }
 
 export type TopicCount = {

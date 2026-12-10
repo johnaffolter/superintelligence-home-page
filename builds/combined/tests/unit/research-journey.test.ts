@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { FIRST_VISIT_GUIDES, getPageGuide, MORE_RESEARCH_GUIDES, PERSONA_GUIDES } from "../../lib/page-guides";
+import { getPageGuide, READER_GUIDE_GROUPS, PERSONA_GUIDES } from "../../lib/page-guides";
 import { SCORE_GUIDE, SCORE_GUIDE_HREF, SCORE_LIMIT, STORY_SCORE_LABELS } from "../../lib/score-reading";
 import { ROUTES } from "../../lib/route-experience";
 
-test("first-visit paths prioritize reader, skeptic, coverage and account needs without losing specialist tools", () => {
-  assert.deepEqual(FIRST_VISIT_GUIDES.map(({ id }) => id), ["brief", "evidence", "coverage", "reading-list"]);
-  assert.deepEqual(new Set([...FIRST_VISIT_GUIDES, ...MORE_RESEARCH_GUIDES]), new Set(PERSONA_GUIDES));
+test("reader guide groups sort each task into one place without losing any destinations", () => {
+  assert.deepEqual(READER_GUIDE_GROUPS.map(({ id }) => id), ["read", "check", "contribute"]);
+  const guides = READER_GUIDE_GROUPS.flatMap(({ guides }) => guides);
+  assert.equal(guides.length, PERSONA_GUIDES.length);
+  assert.deepEqual(new Set(guides), new Set(PERSONA_GUIDES));
 });
 
 const source = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
@@ -28,7 +30,8 @@ test("story details introduce scope and feed provenance before scoring", () => {
   const timeline = source("components/story-timeline.tsx");
   assert.ok(story.indexOf('id="assessment"') < story.indexOf('<StoryTimeline story={story} />'));
   assert.ok(story.indexOf('<StoryTimeline story={story} />') < story.indexOf('aria-labelledby="decision-heading"'));
-  assert.match(story, /href="#evidence-heading"[\s\S]+href="#assessment"[\s\S]+href="#coverage-heading"[\s\S]+href="#related-research"/);
+  assert.match(story, /href="#evidence-heading"[\s\S]+href="#assessment"[\s\S]+href="#coverage-heading"[\s\S]+href="#decision-heading"[\s\S]+href="#cascade-heading"[\s\S]+href="#related-research"/);
+  assert.ok(story.indexOf("<RecordedAssessment story={story}") < story.indexOf('id="related-research"'));
   assert.match(timeline, /id="coverage-heading" tabIndex=\{-1\}/);
   assert.match(timeline, /id="feed-receipts" tabIndex=\{-1\}/);
   const scores = source("components/story-score-facts.tsx");

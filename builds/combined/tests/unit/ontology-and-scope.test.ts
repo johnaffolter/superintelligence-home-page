@@ -1,6 +1,23 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { expandSearchToTopicIds, ROOT_TOPICS, tagText } from "../../lib/ontology.ts";
+import { BROWSE_TOPIC_GROUPS, expandSearchToTopicIds, getBrowseTopic, normalizeTopicFilter, ROOT_TOPICS, tagText } from "../../lib/ontology.ts";
+
+it("places each canonical topic in one browse group with a description and exact aliases", () => {
+  const ids = BROWSE_TOPIC_GROUPS.flatMap(({ topics }) => [...topics]);
+  assert.deepEqual(ids.toSorted(), ROOT_TOPICS.map(({ id }) => id).toSorted());
+  for (const id of ids) {
+    const topic = getBrowseTopic(id)!;
+    assert.ok(topic.description, id);
+    for (const label of [topic.label, ...topic.aliases]) assert.equal(normalizeTopicFilter(label), id, label);
+  }
+  assert.equal(normalizeTopicFilter("  AI   Alignment "), "alignment");
+  assert.equal(normalizeTopicFilter("Rare Events in AI alignment"), "");
+  assert.equal(normalizeTopicFilter("constructor"), "");
+  assert.equal(normalizeTopicFilter("alignment-safety"), "");
+  const sim = getBrowseTopic(normalizeTopicFilter("SIM"));
+  assert.equal(sim?.id, "self-improvement-memory");
+  assert.equal(sim?.rootId, "recursive-self-improvement");
+});
 
 describe("Unified Ontology & Context-Disambiguated Scope Gate (REQ-003, REQ-005, REQ-C01)", () => {
   it("exposes all 9 canonical shared-spec superintelligence topics", () => {

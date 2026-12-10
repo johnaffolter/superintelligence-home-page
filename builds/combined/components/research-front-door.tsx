@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FIRST_VISIT_GUIDES, MORE_RESEARCH_GUIDES } from "@/lib/page-guides";
+import { READER_GUIDE_GROUPS, type PersonaGuide } from "@/lib/page-guides";
 import { EXPLANATION_LABEL, resolveReadingExplanation } from "@/lib/reading-explanation";
 import type { StoryView } from "@/lib/stories";
 import { domainOf } from "@/lib/text";
@@ -11,13 +11,13 @@ const publicationDate = new Intl.DateTimeFormat("en-US", {
 
 type FeaturedStory = Pick<StoryView, "id" | "title" | "url" | "publishedAt" | "aiReason" | "scopeReason" | "aiModel" | "aiTrail">;
 
-export function ResearchFrontDoor({ title, filtered, totalMatching }: { title: string; filtered: boolean; totalMatching: number }) {
+export function ResearchFrontDoor({ title, description, filtered, totalMatching }: { title: string; description?: string; filtered: boolean; totalMatching: number }) {
   return (
     <header className="research-arrival" aria-labelledby="arrival-title">
       <div>
         {filtered ? <p className="research-edition-label">Research index / Filtered view</p> : null}
         <h1 id="arrival-title">{title}</h1>
-        <p className="research-arrival-summary">Browse AI research, see why stories matched, and open the original source.</p>
+        <p className="research-arrival-summary">{description ?? "Browse AI research, see why stories matched, and open the original source."}</p>
       </div>
       <div className="research-arrival-nav">
         <p className="research-arrival-status">
@@ -38,8 +38,12 @@ export function ResearchFeedGuide({ story, signedIn }: { story?: FeaturedStory; 
       <nav className="research-paths" aria-label="Reader guides">
         <details className="research-paths-more">
           <summary id="research-paths" className="feed-disclosure-heading research-anchor">Reader guides <span className="disclosure-chevron" aria-hidden="true" /></summary>
-          <ResearchPathList guides={FIRST_VISIT_GUIDES} signedIn={signedIn} />
-          <ResearchPathList guides={MORE_RESEARCH_GUIDES} signedIn={signedIn} />
+          {READER_GUIDE_GROUPS.map(({ id, label, guides }) => (
+            <section className="research-guide-group" key={id} aria-labelledby={`reader-guide-${id}`}>
+              <h2 id={`reader-guide-${id}`}>{label}</h2>
+              <ResearchPathList guides={guides} signedIn={signedIn} />
+            </section>
+          ))}
         </details>
       </nav>
       <details className="research-dispatch">
@@ -66,7 +70,7 @@ export function ResearchFeedGuide({ story, signedIn }: { story?: FeaturedStory; 
   );
 }
 
-function ResearchPathList({ guides, signedIn }: { guides: typeof FIRST_VISIT_GUIDES; signedIn: boolean }) {
+function ResearchPathList({ guides, signedIn }: { guides: readonly PersonaGuide[]; signedIn: boolean }) {
   return (
     <ul>
       {guides.map((goal) => {

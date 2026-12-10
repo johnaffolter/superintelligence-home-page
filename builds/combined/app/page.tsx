@@ -9,9 +9,9 @@ import { StreamedAnchorFocus } from "@/components/streamed-anchor-focus";
 import { FEED_TOPICS_ANCHOR, feedStoryAnchor } from "@/lib/feed-return";
 import { getCurrentUser } from "@/lib/auth";
 import { PublicFeedBusyError } from "@/lib/db";
-import { TOPIC_LABEL_BY_ID } from "@/lib/ontology";
+import { getBrowseTopic, normalizeTopicFilter } from "@/lib/ontology";
 import { parseFeedQuery, serializeFeedQuery } from "@/lib/schemas";
-import { listStories, normalizeTopicFilter, PAGE_SIZE } from "@/lib/stories";
+import { listStories, PAGE_SIZE } from "@/lib/stories";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +21,10 @@ export default async function HomePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const rawParams = await searchParams;
-  const query = parseFeedQuery(rawParams);
+  const requestedQuery = parseFeedQuery(rawParams);
+  const activeTopic = getBrowseTopic(normalizeTopicFilter(requestedQuery.topic));
+  const query = { ...requestedQuery, topic: activeTopic?.id ?? "" };
+  const unrecognizedTopic = Boolean(requestedQuery.topic && !activeTopic);
   const user = await getCurrentUser().catch(() => null);
 
   const returnTo = serializeFeedQuery(query);
@@ -41,15 +44,14 @@ export default async function HomePage({
     );
   }
   const { stories, hasMore, totalMatching, topicCounts } = feed;
-  const activeTopicId = normalizeTopicFilter(query.topic);
-  const activeTopicLabel = activeTopicId ? TOPIC_LABEL_BY_ID.get(activeTopicId) : null;
+  const activeTopicLabel = activeTopic?.label;
 
   return (
     <div className="research-feed">
-      <ResearchFrontDoor title={activeTopicLabel ?? "Research index"} filtered={returnTo !== "/"} totalMatching={totalMatching} />
+      <ResearchFrontDoor title={activeTopicLabel ?? "Research index"} description={activeTopic?.description} filtered={returnTo !== "/"} totalMatching={totalMatching} />
 
       <StreamedAnchorFocus targets={["research-controls", FEED_TOPICS_ANCHOR, "results", "research-paths", ...stories.map(({ id }) => feedStoryAnchor(id))]} fallback={storyReturnFallback} />
-      <FeedToolbar query={query} totalMatching={totalMatching} />
+      <FeedToolbar query={query} />
 
       <div className="feed-workspace">
         <aside className="feed-sidebar" aria-label="Explore the research index">
@@ -64,6 +66,8 @@ export default async function HomePage({
           <header className="feed-results-heading">
             <div>
               <h2 id="results" tabIndex={-1}>{activeTopicLabel ? `${activeTopicLabel} results` : "Research results"}</h2>
+              {activeTopic?.aliases.length ? <p>Topic link aliases: {activeTopic.aliases.join(" · ")}</p> : null}
+              {unrecognizedTopic ? <p>Topic not recognized. Showing all topics with your other filters still applied.</p> : null}
               <p>
                 {stories.length > 0
                   ? `Showing ${(query.page - 1) * PAGE_SIZE + 1}–${(query.page - 1) * PAGE_SIZE + stories.length} of ${totalMatching} stories`
@@ -98,9 +102,9 @@ export default async function HomePage({
 
           {(query.page > 1 || hasMore) && (
             <nav className="pager" aria-label="Pagination">
-              {query.page > 1 ? <a href={`${serializeFeedQuery({ ...query, page: query.page - 1 })}#results`} className="btn-secondary">← Newer stories</a> : <span />}
+              {query.page > 1 ? <a href={`${serializeFeedQuery({ ...query, page: query.page - 1 })}#results`} className="btn-secondary">← Previous page</a> : <span />}
               <span className="mono-kicker font-mono">Page {query.page}</span>
-              {hasMore ? <a href={`${serializeFeedQuery({ ...query, page: query.page + 1 })}#results`} className="btn-secondary">Older stories →</a> : <span />}
+              {hasMore ? <a href={`${serializeFeedQuery({ ...query, page: query.page + 1 })}#results`} className="btn-secondary">Next page →</a> : <span />}
             </nav>
           )}
           <nav className="feed-end-links" aria-label="Continue browsing">
