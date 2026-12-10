@@ -14,7 +14,7 @@ import { getBestStoryScoreBreakdown } from "@/lib/analysis";
 import { buildAssessmentEvidence } from "@/lib/assessment-evidence";
 import { getCurrentUser } from "@/lib/auth";
 import { ALIGNMENT_FEED_HREF, DAILY_INTAKE_HREF, WEEKLY_DIGEST_HREF } from "@/lib/editorial";
-import { safeFeedReturn } from "@/lib/feed-return";
+import { isFeedStoryReturn, safeFeedReturn } from "@/lib/feed-return";
 import { EXPLANATION_LABEL, resolveReadingExplanation } from "@/lib/reading-explanation";
 import { paperInspectionLinks } from "@/lib/paper-inspection-input";
 import { getSourceReadingNote, readingTopics } from "@/lib/story-reading";
@@ -51,7 +51,8 @@ export default async function StoryProvenancePage({
     : feedReturn.startsWith("/pulse#desk-story-") ? "the Pulse story card"
     : feedReturn.startsWith("/pulse#") ? "the Pulse evidence card"
     : feedReturn.startsWith("/stories/") ? "the previous story"
-    : feedReturn.startsWith("/saved") ? "saved stories" : "research feed";
+    : feedReturn.startsWith("/saved") ? "saved stories"
+    : isFeedStoryReturn(feedReturn) ? "the story in the feed" : "research feed";
   const user = await getCurrentUser().catch(() => null);
   const story = await getStoryById(id, user?.id);
 

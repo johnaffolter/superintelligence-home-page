@@ -54,13 +54,14 @@
 }
 .research-dispatch {
   min-width: 0;
-  padding: clamp(1rem, 2.8vw, 2rem);
+  padding-inline: 0.85rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--text);
   overflow-wrap: anywhere;
 }
+.research-dispatch-body { padding-block: 0.65rem 1rem; border-block-start: 1px solid var(--border); }
 .research-dispatch h2, .research-paths h2 {
   margin: 0.55rem 0 0;
   font: 400 clamp(1.55rem, 2.7vw, 2.4rem)/1.08 var(--font-display), Georgia, serif;
@@ -5460,27 +5461,40 @@ html.bg-background { background: var(--bg); }
   align-items: start;
 }
 .feed-sidebar { min-width: 0; }
-.feed-topics h2 { margin: 0 0 0.25rem; font-size: 0.9rem; font-weight: 650; }
+.research-arrival-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
+.feed-topics { padding-inline: 0.65rem; border-block: 1px solid var(--border); }
+.research-feed .feed-disclosure-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-block-size: 2.75rem;
+  padding-block: 0.45rem;
+  list-style: none;
+  cursor: pointer;
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+.feed-disclosure-heading::-webkit-details-marker { display: none; }
+.feed-disclosure-heading:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.feed-selection { display: block; color: var(--muted); font-size: 0.875rem; font-weight: 500; }
 .feed-topics .taxonomy-strip {
-  flex-wrap: nowrap;
-  gap: 0.4rem;
-  padding: 0.15rem 0.2rem 0.35rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.35rem;
+  padding: 0.35rem 0 0.65rem;
   background: transparent;
   border: 0;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
+  overflow: visible;
   mask-image: none;
-  scrollbar-width: thin;
-  scroll-snap-type: none;
 }
-.feed-topics .taxonomy-strip::-webkit-scrollbar { display: block; height: 0.35rem; }
-.feed-topics .taxonomy-strip::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: var(--radius-sm); }
 .feed-topics .taxonomy-chip {
   justify-content: space-between;
   min-height: 2.75rem;
-  padding: 0.4rem 0.65rem;
+  padding: 0.4rem 0.55rem;
   font-size: 0.875rem;
-  white-space: nowrap;
+  white-space: normal;
 }
 .feed-topics .taxonomy-count { font-size: 0.875rem; font-family: inherit; opacity: 1; }
 .feed-topics .taxonomy-chip[aria-current="true"] { background: var(--landmark-bg); color: var(--landmark-fg); border-color: var(--landmark-border); font-weight: 650; }
@@ -5489,6 +5503,13 @@ html.bg-background { background: var(--bg); }
 .feed-resources a:hover { color: var(--landmark-fg); }
 .feed-results { min-width: 0; }
 .feed-results-heading { margin: 0; align-items: center; }
+.feed-result-actions, .feed-end-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
+.feed-end-links { margin-block-start: 0.6rem; }
+.feed-density { display: inline-flex; align-items: center; gap: 0.4rem; min-block-size: 2.75rem; cursor: pointer; color: var(--text-secondary); font-size: 0.875rem; }
+.feed-density input { inline-size: 1rem; block-size: 1rem; margin: 0; accent-color: var(--landmark-fg); }
+.feed-results:has(#feed-compact:checked) [data-story-preview] { display: none; }
+.research-feed :is(.story-headline[id], :focus-visible) { scroll-margin-block-start: var(--research-anchor-offset); }
+.research-feed :is(#results, .story-headline[id], .feed-disclosure-heading):target:not(:has(:focus-visible)) { outline: 2px solid var(--landmark-fg); outline-offset: 3px; border-radius: var(--radius-sm); }
 .feed-results-heading h2 { font: 650 clamp(1.3rem, 2.4vw, 1.7rem)/1.2 var(--font-sans), system-ui, sans-serif; letter-spacing: -0.035em; }
 .feed-results-heading p { margin-block-start: 0.25rem; font-size: 0.875rem; color: var(--muted); }
 .research-feed .feed-score-examples { margin-block: 0.65rem 0.85rem; }
@@ -5523,7 +5544,7 @@ html.bg-background { background: var(--bg); }
 @media (min-width: 54rem) {
   .feed-workspace { grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr); gap: clamp(1.4rem, 3vw, 2.5rem); margin-block-start: 1.75rem; }
   .feed-sidebar { padding-inline-end: 1.15rem; border-inline-end: 1px solid var(--border); }
-  .feed-topics .taxonomy-strip { flex-direction: column; overflow: visible; padding: 0.4rem 0; }
+  .feed-topics .taxonomy-strip { grid-template-columns: minmax(0, 1fr); padding-block: 0.4rem; }
   .feed-topics .taxonomy-chip { border-color: transparent; background: transparent; white-space: normal; }
   .feed-topics .taxonomy-chip:not([aria-current="true"]):hover { border-color: var(--border); background: var(--surface); }
   .feed-resources { margin-block-start: 0.6rem; border-block-start: 1px solid var(--border); }

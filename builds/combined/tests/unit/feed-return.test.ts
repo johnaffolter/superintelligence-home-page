@@ -1,6 +1,21 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { relatedReturnPath, safeFeedReturn } from "../../lib/feed-return.ts";
+import { feedStoryAnchor, relatedReturnPath, safeFeedReturn } from "../../lib/feed-return.ts";
+
+test("feed cards return to the same story without dropping the reader’s filters", () => {
+  const anchor = feedStoryAnchor("340");
+  assert.equal(anchor, "feed-story-340");
+  for (const feed of ["/", "/?topic=alignment&sort=rigor&page=2"]) {
+    const back: string = `${feed}#${anchor}`;
+    assert.equal(safeFeedReturn(back), back);
+    const viaRelatedStory = relatedReturnPath("340", back);
+    assert.equal(safeFeedReturn(viaRelatedStory), viaRelatedStory);
+  }
+  assert.equal(safeFeedReturn("/#feed-story-340/elsewhere"), "/");
+  assert.equal(safeFeedReturn("/?topic=alignment#feed-story-340/elsewhere"), "/");
+  assert.equal(safeFeedReturn("/?topic=alignment#results"), "/?topic=alignment#results");
+  assert.equal(safeFeedReturn("//example.com/#feed-story-340"), "/");
+});
 
 test("a related story can return to the original reading section with one safe entry point", () => {
   const back = relatedReturnPath("42", "/pulse#desk-story-42");

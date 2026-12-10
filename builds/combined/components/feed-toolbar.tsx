@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { dailyCap, JUDGE_MIN_SCORE } from "@/lib/assess";
+import { FEED_TOPICS_ANCHOR } from "@/lib/feed-return";
 import { FEED_PRESETS, serializeAtomFeedQuery, serializeFeedQuery, type FeedQuery } from "@/lib/schemas";
 import { STORY_SCORE_LABELS } from "@/lib/score-reading";
 import { normalizeTopicFilter, type TopicCount } from "@/lib/stories";
@@ -42,6 +43,8 @@ export function FeedToolbar({
             <span className="field-caption">Search research</span>
             <input
               type="search"
+              id="research-controls"
+              className="research-anchor"
               name="q"
               defaultValue={query.q}
               placeholder="Title, author, or research topic"
@@ -118,12 +121,14 @@ export function FeedToolbar({
       </form>
 
       <div className="toolbar-top-bar">
-        <details className="advanced-filters-disclosure" open={Boolean(query.preset)}>
-          <summary>Research views {query.preset ? "· preset active" : ""}</summary>
+        <details className="advanced-filters-disclosure">
+          <summary>
+            <span>Research views{query.preset ? ` · ${FEED_PRESETS.find(({ id }) => id === query.preset)?.label ?? "Preset active"}` : ""}</span>
+          </summary>
           <nav className="view-lenses" aria-label="Named view presets">
             {FEED_PRESETS.map((preset) => {
               const isSelected = query.preset === preset.id || (!query.preset && !hasCustomState && preset.id === "all-si");
-              return <Link key={preset.id} href={`/?preset=${encodeURIComponent(preset.id)}`} className="lens-tab" aria-current={isSelected ? "true" : undefined} title={preset.description}>{preset.label}</Link>;
+              return <a key={preset.id} href={`/?preset=${encodeURIComponent(preset.id)}#results`} className="lens-tab" aria-current={isSelected ? "true" : undefined} title={preset.description}>{preset.label}</a>;
             })}
           </nav>
         </details>
@@ -141,21 +146,26 @@ export function FeedToolbar({
 export function FeedTopics({ query, topicCounts }: { query: FeedQuery; topicCounts: TopicCount[] }) {
   const activeTopic = normalizeTopicFilter(query.topic);
 
+  const activeLabel = topicCounts.find(({ id }) => id === activeTopic)?.label ?? "All topics";
+
   return (
-    <div className="feed-topics" id="feed-topics">
-      <h2>Browse topics</h2>
+    <details className="feed-topics">
+      <summary id={FEED_TOPICS_ANCHOR} className="feed-disclosure-heading research-anchor">
+        <span>Browse topics <span className="feed-selection">{activeLabel}</span></span>
+        <span className="disclosure-chevron" aria-hidden="true" />
+      </summary>
       <nav className="taxonomy-strip" aria-label="Filter by topic; counts cover the full index">
-        <Link
+        <a
           href={`${serializeFeedQuery({ ...query, topic: "", preset: "", page: 1 })}#results`}
           className="taxonomy-chip"
           aria-current={!activeTopic ? "true" : undefined}
         >
           <span>All topics</span>
-        </Link>
+        </a>
         {topicCounts.map((t) => {
           const isCurrent = activeTopic === t.id;
           return (
-            <Link
+            <a
               key={t.id}
               href={`${serializeFeedQuery({ ...query, topic: t.id, preset: "", page: 1 })}#results`}
               className="taxonomy-chip"
@@ -163,10 +173,10 @@ export function FeedTopics({ query, topicCounts }: { query: FeedQuery; topicCoun
             >
               <span>{t.label}</span>
               <span className="taxonomy-count">{t.count}</span>
-            </Link>
+            </a>
           );
         })}
       </nav>
-    </div>
+    </details>
   );
 }

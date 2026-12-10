@@ -19,10 +19,13 @@ export function ResearchFrontDoor({ title, filtered, totalMatching }: { title: s
         <h1 id="arrival-title">{title}</h1>
         <p className="research-arrival-summary">Browse AI research, see why stories matched, and open the original source.</p>
       </div>
-      <p className="research-arrival-status">
-        <span className="research-index-dot" aria-hidden="true" />
-        {new Intl.NumberFormat("en-US").format(totalMatching)} {filtered ? "matching" : "indexed"} {totalMatching === 1 ? "story" : "stories"}
-      </p>
+      <div className="research-arrival-nav">
+        <p className="research-arrival-status">
+          <span className="research-index-dot" aria-hidden="true" />
+          {new Intl.NumberFormat("en-US").format(totalMatching)} {filtered ? "matching" : "indexed"} {totalMatching === 1 ? "story" : "stories"}
+        </p>
+        <a href="#results" className="research-text-link">Jump to results <span aria-hidden="true">↓</span></a>
+      </div>
     </header>
   );
 }
@@ -32,7 +35,16 @@ export function ResearchFeedGuide({ story, signedIn }: { story?: FeaturedStory; 
 
   return (
     <section className="research-feed-guide" aria-label="More ways to explore the index">
-        <article className="research-dispatch" aria-labelledby="dispatch-title">
+      <nav className="research-paths" aria-label="Reader guides">
+        <details className="research-paths-more">
+          <summary id="research-paths" className="feed-disclosure-heading research-anchor">Reader guides <span className="disclosure-chevron" aria-hidden="true" /></summary>
+          <ResearchPathList guides={FIRST_VISIT_GUIDES} signedIn={signedIn} />
+          <ResearchPathList guides={MORE_RESEARCH_GUIDES} signedIn={signedIn} />
+        </details>
+      </nav>
+      <details className="research-dispatch">
+        <summary className="feed-disclosure-heading">{story ? "Latest indexed story" : "How to read the index"} <span className="disclosure-chevron" aria-hidden="true" /></summary>
+        <div className="research-dispatch-body">
           <p className="research-edition-label">{story ? "Latest story by publication date" : "How to read the index"}</p>
           <h2 id="dispatch-title" className="font-serif">{story?.title ?? "A ranking is a starting point"}</h2>
           {story && <p className="research-dispatch-meta"><time dateTime={story.publishedAt.toISOString()}>{publicationDate.format(story.publishedAt)}</time>{domainOf(story.url) && <> · {domainOf(story.url)}</>}</p>}
@@ -43,19 +55,13 @@ export function ResearchFeedGuide({ story, signedIn }: { story?: FeaturedStory; 
             </> : <Link href="/review" prefetch={false} className="research-text-link">See how stories are assessed <span aria-hidden="true">→</span></Link>}
           </div>
           {story && <p className="research-dispatch-meta">Shown because it is newest, not because it scored highest or reports a new finding.</p>}
-          <details className="research-paths-more"><summary>Why this item is here</summary><dl className="research-dispatch-note">
+          <dl className="research-dispatch-note">
             <dt>{story ? EXPLANATION_LABEL[explanation.origin] : "Method and limits"}</dt>
             <dd>{explanation.origin !== "unavailable" ? explanation.text : story ? "Read the source before drawing a conclusion." : "Topic matches and assessment scores don’t establish whether a claim is true."}</dd>
             {explanation.origin !== "unavailable" && <dd className="research-dispatch-meta">An indexing judgment, not independent verification.</dd>}
-          </dl></details>
-        </article>
-      <nav id="research-paths" tabIndex={-1} className="research-paths" aria-label="Reader guides">
-        <details className="research-paths-more">
-          <summary>Reader guides: choose a starting point</summary>
-          <ResearchPathList guides={FIRST_VISIT_GUIDES} signedIn={signedIn} />
-          <ResearchPathList guides={MORE_RESEARCH_GUIDES} signedIn={signedIn} />
-        </details>
-      </nav>
+          </dl>
+        </div>
+      </details>
     </section>
   );
 }

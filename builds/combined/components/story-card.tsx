@@ -5,14 +5,15 @@ import { assessmentOrigin, SCORE_LIMIT, STORY_SCORE_LABELS } from "@/lib/score-r
 import type { StoryView } from "@/lib/stories";
 import { domainOf, feedExcerpt, formatRelativeTime } from "@/lib/text";
 
-export function StoryCard({ story, returnTo = "/", signedIn, headingLevel = 2 }: { story: StoryView; returnTo?: string; signedIn: boolean; headingLevel?: 2 | 3 }) {
+export function StoryCard({ story, returnTo = "/", signedIn, headingLevel = 2, headingId }: { story: StoryView; returnTo?: string; signedIn: boolean; headingLevel?: 2 | 3; headingId?: string }) {
   const Heading = headingLevel === 3 ? "h3" : "h2";
   const domain = domainOf(story.url);
   const primarySource = story.sources[0];
   const extraFeedCount = Math.max(0, story.sources.length - 1);
   const summary = feedExcerpt(story.summary);
   const isNewsRedirect = domain === "news.google.com";
-  const storyHref = `/stories/${story.id}?returnTo=${encodeURIComponent(returnTo)}`;
+  const readingReturn = headingId ? `${returnTo}#${headingId}` : returnTo;
+  const storyHref = `/stories/${story.id}?returnTo=${encodeURIComponent(readingReturn)}`;
 
   return (
     <article className="story-card">
@@ -23,9 +24,9 @@ export function StoryCard({ story, returnTo = "/", signedIn, headingLevel = 2 }:
         <time dateTime={story.publishedAt.toISOString()} title={story.publishedAt.toUTCString()}>{formatRelativeTime(story.publishedAt)}</time>
         {domain && <><span className="kicker-sep" aria-hidden="true">·</span><span className="mono">{domain}</span></>}
       </div>
-      <Heading className="story-headline"><Link href={storyHref}>{story.title}</Link></Heading>
+      <Heading className="story-headline" id={headingId} tabIndex={headingId ? -1 : undefined}><Link href={storyHref}>{story.title}</Link></Heading>
       {summary.text ? (
-        <p className="story-summary feed-excerpt"><strong>{summary.wasTocBoilerplate ? "Indexed section outline" : summary.shortened ? "Indexed excerpt" : "Indexed summary"}.</strong> {summary.text}
+        <p className="story-summary feed-excerpt" data-story-preview=""><strong>{summary.wasTocBoilerplate ? "Indexed section outline" : summary.shortened ? "Indexed excerpt" : "Indexed summary"}.</strong> {summary.text}
           {summary.shortened ? <> <a className="research-text-link" href={`${storyHref}#evidence-heading`}>Read the full indexed summary</a></> : null}
         </p>
       ) : <p className="story-summary feed-excerpt"><strong>{summary.wasTocBoilerplate ? "No readable summary." : "Headline only."}</strong> {summary.wasTocBoilerplate ? "The indexed text contained only a section list." : "No summary was recorded."}{isNewsRedirect ? " The index has no direct publisher link for this item." : null}</p>}

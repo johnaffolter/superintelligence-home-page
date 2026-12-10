@@ -5,6 +5,8 @@ import { ResearchFeedGuide, ResearchFrontDoor } from "@/components/research-fron
 import { ResearchMethods } from "@/components/research-methods";
 import { FeedScoreExamples } from "@/components/score-explanation";
 import { StoryCard } from "@/components/story-card";
+import { StreamedAnchorFocus } from "@/components/streamed-anchor-focus";
+import { FEED_TOPICS_ANCHOR, feedStoryAnchor } from "@/lib/feed-return";
 import { getCurrentUser } from "@/lib/auth";
 import { PublicFeedBusyError } from "@/lib/db";
 import { TOPIC_LABEL_BY_ID } from "@/lib/ontology";
@@ -23,13 +25,15 @@ export default async function HomePage({
   const user = await getCurrentUser().catch(() => null);
 
   const returnTo = serializeFeedQuery(query);
+  const storyReturnFallback = { prefix: "feed-story-", target: "results" };
   const feed = await listStories(query, user?.id).catch((error: unknown) => {
     if (error instanceof PublicFeedBusyError) return null;
     throw error;
   });
   if (!feed) {
     return (
-      <section className="empty-state" aria-labelledby="feed-busy-heading">
+      <section id="results" tabIndex={-1} className="empty-state" aria-labelledby="feed-busy-heading">
+        <StreamedAnchorFocus targets={["results"]} fallback={storyReturnFallback} />
         <h1 id="feed-busy-heading">The research feed is busy</h1>
         <p>Your filters are still in the link. Try again in a moment.</p>
         <a href={returnTo} className="btn-secondary">Retry research feed</a>
@@ -44,9 +48,8 @@ export default async function HomePage({
     <div className="research-feed">
       <ResearchFrontDoor title={activeTopicLabel ?? "Research index"} filtered={returnTo !== "/"} totalMatching={totalMatching} />
 
-      <div id="research-controls" className="research-anchor" tabIndex={-1}>
-        <FeedToolbar query={query} totalMatching={totalMatching} />
-      </div>
+      <StreamedAnchorFocus targets={["research-controls", FEED_TOPICS_ANCHOR, "results", "research-paths", ...stories.map(({ id }) => feedStoryAnchor(id))]} fallback={storyReturnFallback} />
+      <FeedToolbar query={query} totalMatching={totalMatching} />
 
       <div className="feed-workspace">
         <aside className="feed-sidebar" aria-label="Explore the research index">
@@ -57,17 +60,20 @@ export default async function HomePage({
           </nav>
         </aside>
 
-        <section id="results" tabIndex={-1} className="feed-results" aria-labelledby="feed-results-title">
+        <section className="feed-results" aria-labelledby="results">
           <header className="feed-results-heading">
             <div>
-              <h2 id="feed-results-title">{activeTopicLabel ? `${activeTopicLabel} results` : "Research results"}</h2>
+              <h2 id="results" tabIndex={-1}>{activeTopicLabel ? `${activeTopicLabel} results` : "Research results"}</h2>
               <p>
                 {stories.length > 0
                   ? `Showing ${(query.page - 1) * PAGE_SIZE + 1}–${(query.page - 1) * PAGE_SIZE + stories.length} of ${totalMatching} stories`
                   : `No stories on this page · ${totalMatching} matching stories`}
               </p>
             </div>
-            <a href="#research-controls" className="research-text-link">Change filters <span aria-hidden="true">↑</span></a>
+            <div className="feed-result-actions">
+              {stories.length > 0 ? <label className="feed-density"><input type="checkbox" id="feed-compact" /> Hide previews</label> : null}
+              <a href="#research-controls" className="research-text-link">Change filters <span aria-hidden="true">↑</span></a>
+            </div>
           </header>
           {query.page === 1 ? <FeedScoreExamples stories={stories} returnTo={returnTo} /> : null}
           {stories.length === 0 ? (
@@ -83,19 +89,24 @@ export default async function HomePage({
             </div>
           ) : (
             <div className="story-list">
-              {stories.map((story) => (
-                <StoryCard key={story.id} story={story} returnTo={returnTo} signedIn={Boolean(user)} headingLevel={3} />
-              ))}
+              {stories.map((story) => {
+                const anchor = feedStoryAnchor(story.id);
+                return <StoryCard key={story.id} story={story} returnTo={returnTo} signedIn={Boolean(user)} headingLevel={3} headingId={anchor} />;
+              })}
             </div>
           )}
 
           {(query.page > 1 || hasMore) && (
             <nav className="pager" aria-label="Pagination">
-              {query.page > 1 ? <Link href={`${serializeFeedQuery({ ...query, page: query.page - 1 })}#results`} className="btn-secondary">← Newer stories</Link> : <span />}
+              {query.page > 1 ? <a href={`${serializeFeedQuery({ ...query, page: query.page - 1 })}#results`} className="btn-secondary">← Newer stories</a> : <span />}
               <span className="mono-kicker font-mono">Page {query.page}</span>
-              {hasMore ? <Link href={`${serializeFeedQuery({ ...query, page: query.page + 1 })}#results`} className="btn-secondary">Older stories →</Link> : <span />}
+              {hasMore ? <a href={`${serializeFeedQuery({ ...query, page: query.page + 1 })}#results`} className="btn-secondary">Older stories →</a> : <span />}
             </nav>
           )}
+          <nav className="feed-end-links" aria-label="Continue browsing">
+            <a href="#results" className="research-text-link">Back to results <span aria-hidden="true">↑</span></a>
+            <a href={`#${FEED_TOPICS_ANCHOR}`} className="research-text-link">Browse topics <span aria-hidden="true">↑</span></a>
+          </nav>
         </section>
       </div>
 
