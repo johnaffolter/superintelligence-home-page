@@ -151,12 +151,11 @@ export function parseFeedQuery(raw: Record<string, string | string[] | undefined
 
 export function serializeFeedQuery(query: Partial<FeedQuery>): string {
   const sp = new URLSearchParams();
-  if (query.topic) sp.set("topic", query.topic);
-  if (query.q) sp.set("q", query.q);
-  if (query.sort && query.sort !== "newest") sp.set("sort", query.sort);
-  if (query.window && query.window !== "all") sp.set("window", query.window);
-  if (query.curation && query.curation !== "all") sp.set("curation", query.curation);
-  if (query.evidence && query.evidence !== "all") sp.set("evidence", query.evidence);
+  const defaults = parseFeedQuery({ preset: query.preset });
+  for (const key of ["topic", "q", "sort", "window", "curation", "evidence"] as const) {
+    const value = query[key];
+    if (value !== undefined && value !== defaults[key]) sp.set(key, value);
+  }
   if (query.preset) sp.set("preset", query.preset);
   if (query.page && query.page > 1) sp.set("page", String(query.page));
   const qs = sp.toString();

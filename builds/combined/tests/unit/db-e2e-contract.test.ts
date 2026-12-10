@@ -666,6 +666,27 @@ describe("End-to-End Contract Acceptance Suite (AT-01..AT-15, AT-C3..AT-C4) on I
     assert.equal((await getSignupVelocity(ipHash)).ipLastHour, 3);
   });
 
+  it("matches a full title without admitting unrelated stories tagged with the same topic", async () => {
+    const title = "Rare Events May Dominate Misalignment Risk";
+    const [matching, unrelated, rejected] = await sql<{ id: string }[]>`
+      INSERT INTO ${S()}.stories (title, url, published_at, in_scope, ai_verdict)
+      VALUES (${title}, 'https://sample.test/full-title', now(), true, NULL),
+        ('Unrelated topic search fixture', 'https://sample.test/unrelated-title', now(), true, NULL),
+        (${title}, 'https://sample.test/rejected-title', now(), true, 'reject')
+      RETURNING id::text
+    `;
+    await sql`INSERT INTO ${S()}.story_topics (story_id, topic_id, is_root)
+      VALUES (${matching.id}, 'alignment', true), (${unrelated.id}, 'alignment', true), (${rejected.id}, 'alignment', true)`;
+
+    const byTitle = await listStories(parseFeedQuery({ q: title }));
+    assert.equal(byTitle.totalMatching, 1);
+    assert.deepEqual(byTitle.stories.map(({ id }) => id), [matching.id]);
+
+    const byAlias = await listStories(parseFeedQuery({ q: "RLHF" }));
+    assert.ok(byAlias.stories.some(({ id }) => id === unrelated.id));
+    assert.ok(!byAlias.stories.some(({ id }) => id === rejected.id));
+  });
+
   it("AT-13, AT-C3 & AT-C4: filters strictly by Alignment and serves Brief, Review Ledger, Atom & OPML", async () => {
     const alignedFeed = await listStories(parseFeedQuery({ topic: "alignment" }));
     assert.ok(alignedFeed.stories.length >= 1);

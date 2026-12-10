@@ -2,7 +2,7 @@ import { z } from "zod";
 import { BEST_SCORE_POLICY } from "./analysis";
 import { JUDGE_MIN_SCORE } from "./assessment-rubric";
 import { FOUNDATIONAL_CANON_STORIES, WORKED_EVALUATION_EXAMPLES, type WorkedEvaluationExample } from "./canon-stories";
-import { REVIEW_ACTIONS } from "./evidence-decision";
+import { REVIEW_ACTIONS, ReviewDecisionBasisSchema } from "./evidence-decision";
 import { EvaluationTraceSchema, traceEvaluation } from "./evaluation-trace";
 import { evaluatePaperInspection } from "./paper-inspection";
 import { normalizePaperInspection } from "./paper-inspection-input";
@@ -78,7 +78,7 @@ export const EvidenceReplaySchema = z.strictObject({
   relatedPublicationDate: z.iso.date().nullable(),
   trace: EvaluationTraceSchema,
   evidence: z.object({
-    version: z.string(), profile: z.string(), action: z.enum(Object.keys(REVIEW_ACTIONS) as (keyof typeof REVIEW_ACTIONS)[]), nextCheck: z.string(),
+    version: z.string(), profile: z.string(), action: z.enum(Object.keys(REVIEW_ACTIONS) as (keyof typeof REVIEW_ACTIONS)[]), basis: ReviewDecisionBasisSchema, nextCheck: z.string(),
     criteria: z.array(z.object({ id: z.string(), status: z.enum(["matched", "partial", "not-found"]), essential: z.boolean() })),
     independentCorroboration: z.literal("not-checked"),
   }),
@@ -110,7 +110,7 @@ export function replayFixedExample(id: string | null) {
     trace: traceEvaluation(evaluation),
     evidence: {
       version: evidenceDecision.version, profile: evidenceDecision.profile.id, action: evidenceDecision.action,
-      nextCheck: evidenceDecision.nextCheck, criteria: evidenceDecision.criteria,
+      basis: evidenceDecision.basis, nextCheck: evidenceDecision.nextCheck, criteria: evidenceDecision.criteria,
       independentCorroboration: evidenceDecision.source.independentCorroboration,
     },
     links: {

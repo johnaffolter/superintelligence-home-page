@@ -297,16 +297,22 @@ export function tagText(title: string, summary = ""): TagResult {
   };
 }
 
-// Deterministic ontology query expansion: searching "RLHF", "mesa-optimization", or "monosemanticity" surfaces its canonical topic ID.
 export function expandSearchToTopicIds(query: string): string[] {
-  const q = query.trim();
+  const q = query.trim().replace(/\s+/g, " ").toLowerCase();
   if (q.length < 3) return [];
-  const res = tagText(`${q} in frontier AI models`, "");
-  const ids = new Set<string>(res.topics.map((t) => t.id));
-  for (const t of ONTOLOGY_TOPICS) {
-    if (t.label.toLowerCase().includes(q.toLowerCase())) {
-      ids.add(t.id);
+
+  // The whole query must name a topic; a topic term inside a title is not search intent.
+  const direct = new Set<string>();
+  const roots = new Set<RootTopicId>();
+  for (const topic of COMPILED_TOPICS) {
+    if (
+      q === topic.def.id || q === topic.def.label.toLowerCase() ||
+      topic.canonical.some(({ re }) => re.exec(q)?.[0] === q) ||
+      topic.extended.some(({ re }) => re.exec(q)?.[0] === q)
+    ) {
+      direct.add(topic.def.id);
+      roots.add(topic.rootId);
     }
   }
-  return [...ids].slice(0, 5);
+  return [...new Set([...direct, ...roots])].slice(0, 5);
 }

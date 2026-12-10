@@ -111,8 +111,12 @@ describe("Unified Ontology & Context-Disambiguated Scope Gate (REQ-003, REQ-005,
     assert.equal(containers.inScope, false);
   });
 
-  it("expands domain search queries like RLHF to canonical topic IDs", () => {
-    const expanded = expandSearchToTopicIds("RLHF");
-    assert.ok(expanded.includes("alignment"));
+  it("expands whole ontology terms, labels and IDs without turning titles into topic searches", () => {
+    for (const query of ["RLHF", "  Scalable   Oversight  ", "Alignment"]) {
+      assert.ok(expandSearchToTopicIds(query).includes("alignment"), query);
+    }
+    for (const query of ["Rare Events May Dominate Misalignment Risk", "An Evaluation of RLHF", "New evidence on scalable oversight"]) {
+      assert.deepEqual(expandSearchToTopicIds(query), [], query);
+    }
   });
 });

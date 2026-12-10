@@ -8,7 +8,7 @@ import { EvaluationTrace } from "@/components/evaluation-trace";
 import { traceEvaluation } from "@/lib/evaluation-trace";
 import { PaperInspectionEvidence } from "@/components/paper-inspection-evidence";
 import { evaluatePaperInspection } from "@/lib/paper-inspection";
-import { applyPaperInspectionSample, inspectionShare, normalizePaperInspection, PAPER_INSPECTION_SAMPLES, paperInspectionLinks, type FixedInspectionShare, type PaperInspectionInput } from "@/lib/paper-inspection-input";
+import { applyPaperInspectionSample, inspectionShare, isFictionalNewsletter, normalizePaperInspection, PAPER_INSPECTION_SAMPLES, paperInspectionLinks, type FixedInspectionShare, type PaperInspectionInput } from "@/lib/paper-inspection-input";
 import { PAPER_TEXT_LIMITS, SOURCE_KINDS, SourceKindSchema } from "@/lib/schemas";
 
 function formatChange(delta: number, digits = 0) {
@@ -18,7 +18,9 @@ function formatChange(delta: number, digits = 0) {
 export function InteractivePaperFigure({ initialInput, example, against, signinHref, fixedShare }: { initialInput: PaperInspectionInput; example: string; against?: string; signinHref: string | null; fixedShare: FixedInspectionShare | null }) {
   const [draft, setDraft] = useState(initialInput);
   const [sample, setSample] = useState<string | null>(null);
-  const [fictional, setFictional] = useState(false);
+  const [fictionalEdit, setFictionalEdit] = useState(false);
+  const fictionalNewsletter = isFictionalNewsletter(initialInput);
+  const fictional = fictionalEdit || fictionalNewsletter;
   const [selected, setSelected] = useState<string | null>(null);
   const [showEditor, setShowEditor] = useState(false);
   const editButton = useRef<HTMLButtonElement>(null);
@@ -28,7 +30,10 @@ export function InteractivePaperFigure({ initialInput, example, against, signinH
   const links = paperInspectionLinks(input, example, against);
   const edited = links?.page !== initialHref;
   const share = links ? inspectionShare(links, fixedShare) : null;
-  const result = useMemo(() => input.title ? evaluatePaperInspection(input) : null, [input]);
+  const run = fictional ? { kind: "fictional-edit" } as const
+    : share?.kind === "fixed" ? { kind: "fixed-sample", caseId: example } as const
+    : { kind: "custom-passage" } as const;
+  const result = useMemo(() => !input.title ? null : edited ? evaluatePaperInspection(input) : initialResult, [edited, initialResult, input]);
 
   function update(patch: Partial<PaperInspectionInput>) {
     setDraft((current) => ({ ...current, ...patch }));
@@ -39,10 +44,10 @@ export function InteractivePaperFigure({ initialInput, example, against, signinH
   const currentSigninHref = signinHref && links && !fictional ? `/signin?${new URLSearchParams({ returnTo: `${links.page}#evidence-decision` })}` : signinHref;
 
   function reset() {
-    if (!edited && !fictional) return;
+    if (!edited && !fictionalEdit) return;
     if (!showEditor) editButton.current?.focus();
     update(initialInput);
-    setFictional(false);
+    setFictionalEdit(false);
   }
 
   return <div className="paper-figure-shell">
@@ -54,7 +59,7 @@ export function InteractivePaperFigure({ initialInput, example, against, signinH
       <div className="paper-figure-actions">
         <button ref={editButton} type="button" className="btn-primary btn-small" onClick={() => setShowEditor((open) => !open)} aria-expanded={showEditor} aria-controls="paper-inspection-editor"><EvidenceIcon name="edit" />{showEditor ? "Close editor" : "Edit passage"}</button>
         <a className="btn-secondary btn-small" href="#calibration-heading"><EvidenceIcon name="studies" />Study examples</a>
-        {edited || fictional || showEditor ? <button type="button" className="btn-ghost btn-small" aria-disabled={!edited && !fictional} onClick={reset}>Reset text</button> : null}
+        {edited || fictionalEdit || showEditor ? <button type="button" className="btn-ghost btn-small" aria-disabled={!edited && !fictionalEdit} onClick={reset}>Reset text</button> : null}
       </div>
     </div>
     <div id="paper-inspection-editor" hidden={!showEditor}>
@@ -71,11 +76,11 @@ export function InteractivePaperFigure({ initialInput, example, against, signinH
         </details>
       </div>
     </div>
-    {result ? <EvidenceDecisionPanel decision={result.evidenceDecision} input={input} signinHref={currentSigninHref} fictional={fictional} /> : <p className="inspector-result" role="status">Enter a title to review or share this passage.</p>}
+    {result ? <EvidenceDecisionPanel decision={result.evidenceDecision} input={input} signinHref={currentSigninHref} run={run} /> : <p className="inspector-result" role="status">Enter a title to review or share this passage.</p>}
     {result ? <EvaluationTrace trace={traceEvaluation(result)} /> : null}
     {share || fictional ? <details className="advanced-filters-disclosure inspector-share" name="inspector-details">
       <summary><span><EvidenceIcon name="share" /> Share or export</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
-      {fictional ? <p>Fictional edits stay here. Reset text to share the original input.</p> : share ? <>
+      {fictional ? <p>{fictionalNewsletter ? "This fictional newsletter is for practice only. The passage is not included in feedback exports." : "Fictional edits stay here. Reset text to share the original input."}</p> : share ? <>
         <p>{share.kind === "fixed" ? "Share the published practice example. The link does not include passage text." : "These links include the title, passage, and source details in the URL. Use them only for material you can share. Custom JSON exports are rate-limited."}</p>
         <div className="perturbation-bar" role="group" aria-label="Share the current input">
           <CopyLinkButton key={share.page} relativeHref={share.page} label={share.kind === "fixed" ? "Copy example link" : "Copy run link"} />
@@ -96,7 +101,7 @@ export function InteractivePaperFigure({ initialInput, example, against, signinH
         {PAPER_INSPECTION_SAMPLES.map(({ id, label }) => <button key={id} type="button" className="perturb-chip" aria-pressed={sample === id} onClick={() => {
           update(applyPaperInspectionSample(id, initialInput));
           setSample(id);
-          setFictional(true);
+          setFictionalEdit(true);
         }}>{label}</button>)}
       </div>
       <PaperInspectionEvidence input={input} result={result} selected={selected} onSelect={setSelected} />

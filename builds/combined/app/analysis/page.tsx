@@ -12,7 +12,7 @@ import { WORKED_EVALUATION_EXAMPLES } from "@/lib/canon-stories";
 import { harnessHref, resolveAnalysisView, workedExampleInput, workedExampleLinks } from "@/lib/evidence-replay";
 import { ExampleComparison } from "@/components/example-comparison";
 import { ScoringHandoff } from "@/components/scoring-handoff";
-import { paperInspectionLinks, resolvePaperInspection } from "@/lib/paper-inspection-input";
+import { FICTIONAL_NEWSLETTER, paperInspectionLinks, resolvePaperInspection } from "@/lib/paper-inspection-input";
 import { RESEARCH_ACTIONS } from "@/lib/route-experience";
 import type { UrlQuery } from "@/lib/schemas";
 import {
@@ -76,11 +76,7 @@ export default async function AnalysisLabPage({
     const sampleInput = workedExampleInput(selectedExample);
     const sampleRun = paperInspectionLinks(sampleInput, selectedExample.id, against);
     const fixedShare = !custom && sampleRun ? { inputPage: sampleRun.page, page: links.inspector, json: links.json } : null;
-    const secondaryExample = paperInspectionLinks({
-      title: "A newsletter reports an AI alignment result",
-      summary: "A report says a frontier AI study improved oversight accuracy by 18%. That may depend on the tasks. The report does not explain how the baseline was chosen.",
-      url: "", sourceKind: "newsletter", sourceCount: 1,
-    }, selectedExample.id, against);
+    const secondaryExample = paperInspectionLinks(FICTIONAL_NEWSLETTER, selectedExample.id, against);
     return <>
       <header className="inspector-heading">
         <h1 className="feed-heading" id="inspector-heading">{RESEARCH_ACTIONS.inspector.label}</h1>

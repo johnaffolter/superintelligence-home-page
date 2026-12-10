@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { EvidenceFeedbackDraftForm } from "@/components/evidence-feedback-draft";
 import { EvidenceIcon } from "@/components/evidence-icon";
-import { EvidenceCritiqueSchema, EvidenceInputSchema, type EvidenceCritique, type EvidenceDecision, type EvidenceInput } from "@/lib/evidence-decision";
+import { EvidenceCritiqueSchema, EvidenceInputSchema, REVIEW_BASES, type EvidenceCritique, type EvidenceDecision, type EvidenceInput } from "@/lib/evidence-decision";
+import type { EvidenceFeedbackRun } from "@/lib/evidence-feedback";
 
 const CRITERION_STATUS = { matched: "Signals found", partial: "Some signals found", "not-found": "Not found in this text" } as const;
 const OPINION_LABEL = { agree: "Agrees with the rules", challenge: "Challenges the rules", insufficient: "Insufficient text for an opinion" } as const;
@@ -65,14 +67,19 @@ function ModelOpinion({ input, decision, signinHref }: { input: EvidenceInput; d
   </div>;
 }
 
-export function EvidenceDecisionPanel({ decision, input, signinHref, fictional }: { decision: EvidenceDecision; input: EvidenceInput; signinHref: string | null; fictional: boolean }) {
-  const { coverage, source } = decision;
+export function EvidenceDecisionPanel({ decision, input, signinHref, run }: { decision: EvidenceDecision; input: EvidenceInput; signinHref: string | null; run: EvidenceFeedbackRun }) {
+  const { basis, coverage, source } = decision;
+  const criterion = basis.kind === "criterion" ? decision.criteria.find(({ id }) => id === basis.criterionId) : null;
   return <section className="evidence-decision" aria-labelledby="evidence-decision">
     <div className="evidence-result" role="status">
       <h3 id="evidence-decision" className="research-anchor" tabIndex={-1}><EvidenceIcon name="next" /> Next check <span>· {decision.profile.label}</span></h3>
       <p className="evidence-next"><strong>{decision.actionLabel}</strong></p>
       <p>{decision.nextCheck}</p>
-      <p className="evidence-coverage">{coverage.percent === null ? "No passage to review." : `${coverage.matched} of ${coverage.total} text criteria matched · Not a fact check`}</p>
+      <dl className="evidence-decision-map">
+        <div><dt>Why this check</dt><dd>{criterion ? `${criterion.label} — ${CRITERION_STATUS[criterion.status]}` : REVIEW_BASES[basis.kind]}</dd></div>
+        <div><dt>Evidence reviewed</dt><dd>{coverage.percent === null ? "No passage to review" : `${coverage.matched} of ${coverage.total} text criteria matched`}</dd></div>
+        <div><dt>What it changes</dt><dd>Nothing in the index. This is a reading aid, not a fact check.</dd></div>
+      </dl>
       {decision.reviewScope === "study-context" ? <p className="evidence-coverage">Study example · No topic match for the live index</p> : null}
     </div>
     <details className="advanced-filters-disclosure" name="inspector-details">
@@ -95,9 +102,10 @@ export function EvidenceDecisionPanel({ decision, input, signinHref, fictional }
       </dl>
       <p>An identifier is a lead, not proof of attribution. The inspector does not open URLs, check disclosures, or check peer review. {source.indexedFeeds === 0 ? "No indexed feeds were supplied." : `${source.indexedFeeds} indexed ${source.indexedFeeds === 1 ? "feed is" : "feeds are"} not independent evidence.`}</p>
     </details>
+    <EvidenceFeedbackDraftForm key={JSON.stringify([run, input])} decision={decision} run={run} />
     <details className="advanced-filters-disclosure" name="inspector-details">
       <summary><span>Optional model opinion</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
-      {fictional ? <p>Not available for fictional edits. Reset text to use the original input.</p> : <ModelOpinion key={JSON.stringify(input)} input={input} decision={decision} signinHref={signinHref} />}
+      {run.kind === "fictional-edit" ? <p>Not available for fictional edits. Reset text to use the original input.</p> : <ModelOpinion key={JSON.stringify(input)} input={input} decision={decision} signinHref={signinHref} />}
     </details>
   </section>;
 }

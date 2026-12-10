@@ -6,6 +6,7 @@ import { RelatedResearch } from "@/components/related-research";
 import { StoryScoreFacts } from "@/components/story-score-facts";
 import { CompositePoints } from "@/components/score-explanation";
 import { StoryActionsBar } from "@/components/story-actions-bar";
+import { StoryReviewHandoff } from "@/components/story-review-handoff";
 import { StoryTimeline } from "@/components/story-timeline";
 import { StreamedAnchorFocus } from "@/components/streamed-anchor-focus";
 import trace from "@/components/story-trace.module.css";
@@ -80,7 +81,7 @@ export default async function StoryProvenancePage({
       </p>
 
       <article className="panel-card elevated-plate slot-mb-lg">
-        <StreamedAnchorFocus targets={["assessment", "evidence-heading", "decision-heading", "cascade-heading"]} />
+        <StreamedAnchorFocus targets={["assessment", "evidence-heading", "decision-heading", "story-feedback", "cascade-heading"]} />
         <div className="story-header-row slot-mb-sm">
           <div className="story-kicker">
             <span>{headlineOnlyReporting ? "Indexed news headline" : story.updateType}</span>
@@ -146,7 +147,9 @@ export default async function StoryProvenancePage({
           <nav aria-label="Inspect the index decision" className="story-reading-links">
             {story.aiTrail.length > 0 ? <a href="#cascade-heading">Recorded verdicts <span aria-hidden="true">↓</span></a> : null}
             <a href="#decision-heading">Score breakdown <span aria-hidden="true">↓</span></a>
+            <a href="#story-feedback">Flag the index decision <span aria-hidden="true">↓</span></a>
           </nav>
+          {inspection ? <p><a href={`${inspection.page}#evidence-decision`}>Inspect the indexed passage</a> for a suggested evidence check. This is a new review of the text, not the stored decision above.</p> : null}
         </section>
 
         <StoryActionsBar
@@ -159,29 +162,7 @@ export default async function StoryProvenancePage({
           showProvenanceLink={false}
         />
 
-        {user ? (
-          <details className="flag-details">
-            <summary>Rating or scope looks wrong? Submit to community review queue</summary>
-            <form method="post" action={`/api/stories/${story.id}/flag`} className="flag-form">
-              <input type="hidden" name="returnTo" value="/queue" />
-              <label htmlFor="flag-reason" className="label">
-                What looks wrong
-              </label>
-              <input
-                id="flag-reason"
-                name="reason"
-                type="text"
-                required
-                minLength={4}
-                maxLength={200}
-                placeholder="e.g. Narrow medical segmentation paper without AGI/alignment relevance"
-              />
-              <button type="submit" className="btn-secondary btn-small">
-                Send to review queue
-              </button>
-            </form>
-          </details>
-        ) : null}
+        <StoryReviewHandoff storyId={story.id} returnTo={returnTo} signedIn={Boolean(user)} />
       </article>
 
       <StoryTimeline story={story} />
@@ -200,7 +181,6 @@ export default async function StoryProvenancePage({
         <h3>How the composite adds up</h3>
         <CompositePoints score={getBestStoryScoreBreakdown(story)} />
         <p>These are the current ranking points from this index record. The historical rule inputs, model decisions, and missing receipts are listed separately under <a href="#cascade-heading">recorded verdicts</a>. Feed counts and votes add no ranking points.</p>
-        {inspection ? <p><a href={`${inspection.page}#evidence-decision`}>Run the rubric on the indexed passage</a>. This opens a separate practice review, not the recorded score.</p> : null}
         {assessmentNote.origin !== "unavailable" && explanation.origin !== "unavailable" && assessmentNote.text !== explanation.text && <details className="advanced-filters-disclosure">
           <summary>Read the recorded assessment note</summary>
           <p>This note is kept as originally recorded. Its numbers may reflect earlier scoring rules.</p>
