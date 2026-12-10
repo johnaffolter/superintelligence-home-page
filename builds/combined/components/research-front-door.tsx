@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { FIRST_VISIT_GUIDES, MORE_RESEARCH_GUIDES } from "@/lib/page-guides";
 import { EXPLANATION_LABEL, resolveReadingExplanation } from "@/lib/reading-explanation";
-import { localizeRouteHref, ROUTES } from "@/lib/route-experience";
 import type { StoryView } from "@/lib/stories";
 import { domainOf } from "@/lib/text";
 
@@ -12,23 +11,30 @@ const publicationDate = new Intl.DateTimeFormat("en-US", {
 
 type FeaturedStory = Pick<StoryView, "id" | "title" | "url" | "publishedAt" | "aiReason" | "scopeReason" | "aiModel" | "aiTrail">;
 
-export function ResearchFrontDoor({ story, signedIn }: { story?: FeaturedStory; signedIn: boolean }) {
+export function ResearchFrontDoor({ title, filtered, totalMatching }: { title: string; filtered: boolean; totalMatching: number }) {
+  return (
+    <header className="research-arrival" aria-labelledby="arrival-title">
+      <div>
+        {filtered ? <p className="research-edition-label">Research index / Filtered view</p> : null}
+        <h1 id="arrival-title">{title}</h1>
+        <p className="research-arrival-summary">Browse AI research, see why stories matched, and open the original source.</p>
+      </div>
+      <p className="research-arrival-status">
+        <span className="research-index-dot" aria-hidden="true" />
+        {new Intl.NumberFormat("en-US").format(totalMatching)} {filtered ? "matching" : "indexed"} {totalMatching === 1 ? "story" : "stories"}
+      </p>
+    </header>
+  );
+}
+
+export function ResearchFeedGuide({ story, signedIn }: { story?: FeaturedStory; signedIn: boolean }) {
   const explanation = resolveReadingExplanation(story ?? {});
 
   return (
-    <>
-      <section className="research-arrival" aria-labelledby="arrival-title">
-        <div className="research-arrival-intro">
-          <p className="research-edition-label">Superintelligence Research Index</p>
-          <h1 id="arrival-title">Read the research.<br /><em>Question the signal.</em></h1>
-          <p className="research-arrival-summary">Search AI capabilities, safety, and governance by topic or keyword. Open a story to see why it was included, then follow the original source. No account needed.</p>
-          <div className="research-arrival-actions">
-            <a href={localizeRouteHref("home", ROUTES.home.primary.href)} className="btn-primary">{ROUTES.home.primary.label} <span aria-hidden="true">↓</span></a>
-          </div>
-        </div>
+    <section className="research-feed-guide" aria-label="More ways to explore the index">
         <article className="research-dispatch" aria-labelledby="dispatch-title">
           <p className="research-edition-label">{story ? "Latest story by publication date" : "How to read the index"}</p>
-          <h2 id="dispatch-title">{story?.title ?? "A ranking is a starting point"}</h2>
+          <h2 id="dispatch-title" className="font-serif">{story?.title ?? "A ranking is a starting point"}</h2>
           {story && <p className="research-dispatch-meta"><time dateTime={story.publishedAt.toISOString()}>{publicationDate.format(story.publishedAt)}</time>{domainOf(story.url) && <> · {domainOf(story.url)}</>}</p>}
           <div className="research-arrival-actions">
             {story ? <>
@@ -43,7 +49,6 @@ export function ResearchFrontDoor({ story, signedIn }: { story?: FeaturedStory; 
             {explanation.origin !== "unavailable" && <dd className="research-dispatch-meta">An indexing judgment, not independent verification.</dd>}
           </dl></details>
         </article>
-      </section>
       <nav id="research-paths" tabIndex={-1} className="research-paths" aria-label="Reader guides">
         <details className="research-paths-more">
           <summary>Reader guides: choose a starting point</summary>
@@ -51,7 +56,7 @@ export function ResearchFrontDoor({ story, signedIn }: { story?: FeaturedStory; 
           <ResearchPathList guides={MORE_RESEARCH_GUIDES} signedIn={signedIn} />
         </details>
       </nav>
-    </>
+    </section>
   );
 }
 

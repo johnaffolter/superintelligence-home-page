@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { FeedToolbar } from "@/components/feed-toolbar";
+import { FeedToolbar, FeedTopics } from "@/components/feed-toolbar";
 import { InteractiveSiAtlas } from "@/components/interactive-si-atlas";
-import { ResearchFrontDoor } from "@/components/research-front-door";
+import { ResearchFeedGuide, ResearchFrontDoor } from "@/components/research-front-door";
 import { ResearchMethods } from "@/components/research-methods";
-import { RouteHero } from "@/components/route-hero";
 import { FeedScoreExamples } from "@/components/score-explanation";
 import { StoryCard } from "@/components/story-card";
 import { getCurrentUser } from "@/lib/auth";
@@ -42,84 +41,67 @@ export default async function HomePage({
   const activeTopicLabel = activeTopicId ? TOPIC_LABEL_BY_ID.get(activeTopicId) : null;
 
   return (
-    <>
-      {returnTo === "/" ? <ResearchFrontDoor story={stories[0]} signedIn={Boolean(user)} /> : (
-        <RouteHero route="home" title={activeTopicLabel ?? "Filtered research"} status={`${totalMatching} matching ${totalMatching === 1 ? "story" : "stories"}`} primary={{ label: "Jump to results", href: "#results" }} />
-      )}
+    <div className="research-feed">
+      <ResearchFrontDoor title={activeTopicLabel ?? "Research index"} filtered={returnTo !== "/"} totalMatching={totalMatching} />
 
       <div id="research-controls" className="research-anchor" tabIndex={-1}>
-        <FeedToolbar query={query} topicCounts={topicCounts} totalMatching={totalMatching} />
+        <FeedToolbar query={query} totalMatching={totalMatching} />
       </div>
-      <p className="section-lede">Open a title for the indexed text and the reason it matched. Choose <strong>Open source</strong> to read the publication. <Link href="/review">See how stories are selected →</Link></p>
 
-      {/* Feed Corpus */}
-      <div id="results" tabIndex={-1} className="feed-results-heading">
-        <h2>{activeTopicLabel ? `${activeTopicLabel} results` : "Research results"}</h2>
-        <a href="#research-controls" className="research-text-link">Change search or topic ↑</a>
-        <p>
-          {stories.length > 0
-            ? `Live index · Showing ${(query.page - 1) * PAGE_SIZE + 1}–${(query.page - 1) * PAGE_SIZE + stories.length} of ${totalMatching} matching stories`
-            : `No stories on this page · ${totalMatching} matching stories`}
-        </p>
-      </div>
-      {query.page === 1 ? <FeedScoreExamples stories={stories} returnTo={returnTo} /> : null}
-      {stories.length === 0 ? (
-        <div className="empty-state">
-          {activeTopicLabel || query.q || query.page > 1 || query.sort !== "newest" || query.window !== "all" || query.evidence !== "all" || query.curation !== "all" || query.preset ? (
-            <>
-              <p className="empty-state-copy">
-                No stories are shown on this page with these filters. Try resetting the research view.
+      <div className="feed-workspace">
+        <aside className="feed-sidebar" aria-label="Explore the research index">
+          <FeedTopics query={query} topicCounts={topicCounts} />
+          <nav className="feed-resources" aria-label="Reading resources">
+            <a href="#research-paths">Reader guides</a>
+            <Link href="/review">Selection method</Link>
+          </nav>
+        </aside>
+
+        <section id="results" tabIndex={-1} className="feed-results" aria-labelledby="feed-results-title">
+          <header className="feed-results-heading">
+            <div>
+              <h2 id="feed-results-title">{activeTopicLabel ? `${activeTopicLabel} results` : "Research results"}</h2>
+              <p>
+                {stories.length > 0
+                  ? `Showing ${(query.page - 1) * PAGE_SIZE + 1}–${(query.page - 1) * PAGE_SIZE + stories.length} of ${totalMatching} stories`
+                  : `No stories on this page · ${totalMatching} matching stories`}
               </p>
-              <Link href="/" className="btn-secondary">
-                Reset to full research corpus
-              </Link>
-            </>
+            </div>
+            <a href="#research-controls" className="research-text-link">Change filters <span aria-hidden="true">↑</span></a>
+          </header>
+          {query.page === 1 ? <FeedScoreExamples stories={stories} returnTo={returnTo} /> : null}
+          {stories.length === 0 ? (
+            <div className="empty-state">
+              {activeTopicLabel || query.q || query.page > 1 || query.sort !== "newest" || query.window !== "all" || query.evidence !== "all" || query.curation !== "all" || query.preset ? (
+                <>
+                  <p className="empty-state-copy">No stories are shown on this page with these filters. Try resetting the research view.</p>
+                  <Link href="/" className="btn-secondary">Reset to full research corpus</Link>
+                </>
+              ) : (
+                <p className="slot-m-0">No superintelligence stories yet. Check back soon after the scheduled source harvest runs.</p>
+              )}
+            </div>
           ) : (
-            <p className="slot-m-0">
-              No superintelligence stories yet. Check back soon after the scheduled source harvest runs.
-            </p>
+            <div className="story-list">
+              {stories.map((story) => (
+                <StoryCard key={story.id} story={story} returnTo={returnTo} signedIn={Boolean(user)} headingLevel={3} />
+              ))}
+            </div>
           )}
-        </div>
-      ) : (
-        <div className="story-list">
-          {stories.map((story) => (
-            <StoryCard key={story.id} story={story} returnTo={returnTo} signedIn={Boolean(user)} />
-          ))}
-        </div>
-      )}
 
-      {(query.page > 1 || hasMore) && (
-        <nav className="pager" aria-label="Pagination">
-          {query.page > 1 ? (
-            <Link
-              href={`${serializeFeedQuery({ ...query, page: query.page - 1 })}#results`}
-              className="btn-secondary"
-            >
-              ← Newer stories
-            </Link>
-          ) : (
-            <span />
+          {(query.page > 1 || hasMore) && (
+            <nav className="pager" aria-label="Pagination">
+              {query.page > 1 ? <Link href={`${serializeFeedQuery({ ...query, page: query.page - 1 })}#results`} className="btn-secondary">← Newer stories</Link> : <span />}
+              <span className="mono-kicker font-mono">Page {query.page}</span>
+              {hasMore ? <Link href={`${serializeFeedQuery({ ...query, page: query.page + 1 })}#results`} className="btn-secondary">Older stories →</Link> : <span />}
+            </nav>
           )}
-          <span className="mono-kicker">Page {query.page}</span>
-          {hasMore ? (
-            <Link
-              href={`${serializeFeedQuery({ ...query, page: query.page + 1 })}#results`}
-              className="btn-secondary"
-            >
-              Older stories →
-            </Link>
-          ) : (
-            <span />
-          )}
-        </nav>
-      )}
+        </section>
+      </div>
 
-      <nav className="utility-group" aria-label="Return within research feed">
-        <a href="#results">Top of results ↑</a>
-        <a href="#research-controls">Change filters ↑</a>
-      </nav>
+      <ResearchFeedGuide story={returnTo === "/" ? stories[0] : undefined} signedIn={Boolean(user)} />
       <InteractiveSiAtlas topicCounts={topicCounts} defaultCollapsed />
       <ResearchMethods />
-    </>
+    </div>
   );
 }

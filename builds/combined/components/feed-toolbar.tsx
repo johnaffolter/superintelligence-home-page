@@ -8,11 +8,9 @@ import { SubscribeMenu } from "./subscribe-menu";
 
 export function FeedToolbar({
   query,
-  topicCounts,
   totalMatching,
 }: {
   query: FeedQuery;
-  topicCounts: TopicCount[];
   totalMatching: number;
 }) {
   const activeTopic = normalizeTopicFilter(query.topic);
@@ -36,24 +34,23 @@ export function FeedToolbar({
 
   return (
     <section className="workspace-toolbar" aria-label="Feed filters and presets">
-      {/* Row 2: Unclipped Primary Search + Sort + Progressive Advanced Filters (Hick's Law) */}
-      <form key={currentHref} method="get" action="/" className="toolbar-search-zone" aria-label="Search, sort, era and rigor controls">
+      <form key={currentHref} method="get" action="/#results" className="toolbar-search-zone" aria-label="Search, sort, era and rigor controls">
         {activeTopic && <input type="hidden" name="topic" value={activeTopic} />}
 
         <div className="primary-controls-grid">
           <label className="control-field search-field">
-            <span className="field-caption">Search research, authors and topics</span>
+            <span className="field-caption">Search research</span>
             <input
               type="search"
               name="q"
               defaultValue={query.q}
-              placeholder="e.g. scalable oversight, sparse autoencoders, SIM, SWE-bench…"
+              placeholder="Title, author, or research topic"
               maxLength={120}
             />
           </label>
 
           <label className="control-field sort-field">
-            <span className="field-caption">Sort ranking</span>
+            <span className="field-caption">Sort by</span>
             <select name="sort" defaultValue={query.sort}>
               <option value="newest">Newest first</option>
               <option value="best">{STORY_SCORE_LABELS.composite} (/100)</option>
@@ -66,7 +63,7 @@ export function FeedToolbar({
 
           <div className="apply-btn-cell">
             <button type="submit" className="btn-primary">
-              Apply
+              Search
             </button>
           </div>
         </div>
@@ -137,14 +134,23 @@ export function FeedToolbar({
         </div>
       </div>
 
-      {/* Row 3: Canonical 9-Domain Superintelligence Taxonomy Index */}
-      <nav className="taxonomy-strip" aria-label="Filter by superintelligence topic; counts cover the full corpus">
+    </section>
+  );
+}
+
+export function FeedTopics({ query, topicCounts }: { query: FeedQuery; topicCounts: TopicCount[] }) {
+  const activeTopic = normalizeTopicFilter(query.topic);
+
+  return (
+    <div className="feed-topics" id="feed-topics">
+      <h2>Browse topics</h2>
+      <nav className="taxonomy-strip" aria-label="Filter by topic; counts cover the full index">
         <Link
-          href={serializeFeedQuery({ ...query, topic: "", preset: "", page: 1 })}
+          href={`${serializeFeedQuery({ ...query, topic: "", preset: "", page: 1 })}#results`}
           className="taxonomy-chip"
           aria-current={!activeTopic ? "true" : undefined}
         >
-          <span>All domains</span>
+          <span>All topics</span>
         </Link>
         {topicCounts.map((t) => {
           const isCurrent = activeTopic === t.id;
@@ -161,6 +167,6 @@ export function FeedToolbar({
           );
         })}
       </nav>
-    </section>
+    </div>
   );
 }

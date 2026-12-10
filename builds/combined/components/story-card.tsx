@@ -5,7 +5,8 @@ import { assessmentOrigin, SCORE_LIMIT, STORY_SCORE_LABELS } from "@/lib/score-r
 import type { StoryView } from "@/lib/stories";
 import { domainOf, feedExcerpt, formatRelativeTime } from "@/lib/text";
 
-export function StoryCard({ story, returnTo = "/", signedIn }: { story: StoryView; returnTo?: string; signedIn: boolean }) {
+export function StoryCard({ story, returnTo = "/", signedIn, headingLevel = 2 }: { story: StoryView; returnTo?: string; signedIn: boolean; headingLevel?: 2 | 3 }) {
+  const Heading = headingLevel === 3 ? "h3" : "h2";
   const domain = domainOf(story.url);
   const primarySource = story.sources[0];
   const extraFeedCount = Math.max(0, story.sources.length - 1);
@@ -22,7 +23,7 @@ export function StoryCard({ story, returnTo = "/", signedIn }: { story: StoryVie
         <time dateTime={story.publishedAt.toISOString()} title={story.publishedAt.toUTCString()}>{formatRelativeTime(story.publishedAt)}</time>
         {domain && <><span className="kicker-sep" aria-hidden="true">·</span><span className="mono">{domain}</span></>}
       </div>
-      <h2 className="story-headline"><Link href={storyHref}>{story.title}</Link></h2>
+      <Heading className="story-headline"><Link href={storyHref}>{story.title}</Link></Heading>
       {summary.text ? (
         <p className="story-summary feed-excerpt"><strong>{summary.wasTocBoilerplate ? "Indexed section outline" : summary.shortened ? "Indexed excerpt" : "Indexed summary"}.</strong> {summary.text}
           {summary.shortened ? <> <a className="research-text-link" href={`${storyHref}#evidence-heading`}>Read the full indexed summary</a></> : null}

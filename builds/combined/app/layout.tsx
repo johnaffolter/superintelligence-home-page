@@ -31,7 +31,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f5f1" },
+    { media: "(prefers-color-scheme: light)", color: THEME_SPECS.light.swatchHex },
     { media: "(prefers-color-scheme: dark)", color: "#121211" },
   ],
 };
@@ -47,7 +47,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang="en"
       data-theme={theme}
-      className={`${darkClass}${display.variable} ${sans.variable} ${mono.variable}`}
+      className={`bg-background font-sans ${darkClass}${display.variable} ${sans.variable} ${mono.variable}`}
     >
       <body>
         <a href="#main-content" className="skip-to-content">
