@@ -210,10 +210,21 @@ export function parseAnalysisLabQuery(raw: UrlQuery): AnalysisLabQuery {
   return AnalysisLabQuerySchema.parse(Object.fromEntries(Object.entries(raw).map(([key, value]) => [key, firstQueryValue(value)])));
 }
 
+const ANALYSIS_TAB_ALIASES = {
+  "reading-guide": "guide",
+  examples: "worked-examples",
+  "paper-inspector": "live-inspector",
+  "scoring-tests": "sim-loop",
+} as const satisfies Record<string, AnalysisTab>;
+const AnalysisTabAliasSchema = z.enum(Object.keys(ANALYSIS_TAB_ALIASES) as (keyof typeof ANALYSIS_TAB_ALIASES)[]);
+
 export function parseAnalysisViewQuery(raw: UrlQuery) {
+  const input = firstQueryValue(raw.tab);
+  const alias = AnalysisTabAliasSchema.safeParse(input).data;
+  const tab = alias ? ANALYSIS_TAB_ALIASES[alias] : AnalysisTabSchema.safeParse(input).data;
   return {
-    query: parseAnalysisLabQuery(raw),
-    tab: AnalysisTabSchema.safeParse(firstQueryValue(raw.tab)).data,
+    query: parseAnalysisLabQuery({ ...raw, tab }),
+    tab,
     example: firstQueryValue(raw.example)?.trim(),
     harness: SimTrackSchema.safeParse(firstQueryValue(raw.track)).success || SimRoundSchema.safeParse(firstQueryValue(raw.round)).success,
   };

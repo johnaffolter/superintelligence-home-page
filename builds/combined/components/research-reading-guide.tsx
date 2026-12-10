@@ -88,7 +88,7 @@ export function ResearchReadingGuide({ example, against, showExample }: { exampl
     <>
       {showExample ? examples : null}
       {!showExample ? <section className="panel-card reading-section slot-mb-lg" aria-labelledby="reading-case">
-        <h2 id="reading-case" className="slot-subcard-title">{context.title}</h2>
+        <h2 id="reading-case" tabIndex={-1} className="slot-subcard-title research-anchor">{context.title}</h2>
         <p>{context.explanation}</p>
         <p><strong>What the study does not establish:</strong> {context.limit}</p>
         <nav className="story-reading-links" aria-label="Read this study">

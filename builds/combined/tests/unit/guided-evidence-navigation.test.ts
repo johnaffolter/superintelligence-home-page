@@ -22,6 +22,16 @@ test("explicit Analysis view wins, then supported legacy links select their own 
   assert.equal(resolveAnalysisView({ title: "Conflicting", track: "gemma-decoder", tab: "worked-examples" }).view, "worked-examples");
 });
 
+test("reader-facing Analysis aliases resolve to the existing views and links", () => {
+  const aliases = { "reading-guide": "guide", examples: "worked-examples", "paper-inspector": "live-inspector", "scoring-tests": "sim-loop" };
+  const context = { example: "mesa-optimization-2019", against: "alignment-faking" };
+  for (const [tab, view] of Object.entries(aliases)) {
+    const alias = resolveAnalysisView({ ...context, tab: [tab, "forensics"] });
+    const canonical = resolveAnalysisView({ ...context, tab: view });
+    assert.deepEqual(alias, canonical);
+  }
+});
+
 test("guide, examples, inspector and scoring links preserve the case and peer", () => {
   const links = workedExampleLinks("mesa-optimization-2019", "alignment-faking");
   for (const [link, view] of [[links.guide, "guide"], [links.example, "worked-examples"], [links.inspector, "live-inspector"], [links.benchmark, "sim-loop"]]) {
