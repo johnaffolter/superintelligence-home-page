@@ -239,6 +239,15 @@
 .scoring-facts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-block: 0.6rem; }
 .scoring-facts dt { font-size: 0.875rem; color: var(--text-secondary); }
 .scoring-facts dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.composite-ledger { inline-size: 100%; max-inline-size: 38rem; border-collapse: collapse; color: var(--text); font-size: .875rem; }
+.composite-ledger :is(th, td) { padding: .5rem clamp(.45rem, 1.5vw, .8rem); border-block-end: 1px solid var(--border); text-align: start; }
+.composite-ledger :is(thead, tfoot) { background: var(--surface-muted); }
+.composite-ledger thead th { font-weight: 600; }
+.composite-ledger tbody th { font-weight: 550; }
+.composite-ledger :is(th, td):last-child { text-align: end; font-variant-numeric: tabular-nums; }
+.composite-ledger td { font-variant-numeric: tabular-nums; }
+.composite-ledger tfoot td { font-weight: 700; }
+.composite-note { max-inline-size: 65ch; color: var(--text-secondary); font-size: .875rem; }
 
 /*
  * Superintelligence Research & Alignment Index — Slotted Editorial & Instrumentation Stylesheet

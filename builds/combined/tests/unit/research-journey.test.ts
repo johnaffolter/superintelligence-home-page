@@ -34,9 +34,11 @@ test("story details lead with the source and keep evidence behind named disclosu
   assert.doesNotMatch(story, /aria-label="In this story"/);
   assert.match(story, /<StreamedAnchorFocus revealDetails targets=\{\[[^\]]+"decision-heading"[^\]]+"coverage-heading"[^\]]+"cascade-heading"/);
   assert.match(source("components/streamed-anchor-focus.tsx"), /details\.open = true;[\s\S]+target\.focus/);
-  assert.match(story, /<summary>Score breakdown<\/summary>[\s\S]+id="decision-heading" tabIndex=\{-1\}[\s\S]+<StoryScoreFacts story=\{story\} layout="grid"/);
-  assert.match(story, /<summary>Timeline and feed receipts<\/summary>\s*<StoryTimeline story=\{story\}/);
-  assert.match(story, /<summary>Recorded verdicts<\/summary>\s*<RecordedAssessment story=\{story\}/);
+  assert.match(story, /<summary><span>Score breakdown<\/span>[\s\S]+id="decision-heading" tabIndex=\{-1\}[\s\S]+<CompositePoints input=\{story\}/);
+  assert.match(story, /<summary><span>Timeline and feed receipts<\/span>[^\n]+\n\s*<StoryTimeline story=\{story\}/);
+  assert.match(story, /<summary><span>Recorded verdicts<\/span>[^\n]+\n\s*<RecordedAssessment story=\{story\}/);
+  assert.match(story, /firstLocatedTopicMatch\(evidence.indexed.topics\)/);
+  assert.match(story, /id="story-evidence"[\s\S]+<summary><span>Indexed entities and code links/);
   assert.match(story, /id="related-research"[\s\S]+<StoryReviewHandoff storyId=\{story.id\}/);
   assert.match(timeline, /id="coverage-heading" tabIndex=\{-1\}/);
   assert.match(timeline, /id="feed-receipts" tabIndex=\{-1\}/);
@@ -46,6 +48,17 @@ test("story details lead with the source and keep evidence behind named disclosu
   assert.match(story, /No direct publisher URL is recorded/);
   assert.match(verdicts, /id="cascade-heading" tabIndex=\{-1\}/);
   assert.match(verdicts, /<details[^>]*>\s*<summary>Technical details/);
+});
+
+test("the lead topic quote must be located in the displayed indexed text", async () => {
+  const { firstLocatedTopicMatch } = await import("../../lib/assessment-evidence");
+  const unlocated = { id: "specific", labels: ["Specific"], matches: [{ phrase: "not in excerpt", location: null }] };
+  const located = { id: "visible", labels: ["Visible"], matches: [
+    { phrase: "also absent", location: null },
+    { phrase: "ai safety", location: { field: "summary" as const, quote: "AI Safety" } },
+  ] };
+  assert.equal(firstLocatedTopicMatch([unlocated]), null);
+  assert.deepEqual(firstLocatedTopicMatch([unlocated, located]), { labels: ["Visible"], field: "summary", quote: "AI Safety" });
 });
 
 test("story timelines use only recorded times in order and do not fabricate review timestamps", async () => {

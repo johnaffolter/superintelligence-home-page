@@ -59,7 +59,7 @@ export function ResearchReadingGuide({ example, against, showExample }: { exampl
           <details className="advanced-filters-disclosure">
             <summary><span>Show points and matched signals</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
             <p>This composite uses the rule-based estimate in place of a recorded assessment, so you can see how the ranking formula works. This sample is not ranked in the feed.</p>
-            <CompositePoints score={evaluation.composite} />
+            <CompositePoints kind="preview" input={{ ...evaluation.analysis, aiScore: evaluation.rules.baseline.score }} />
             <p><strong>Matched topics:</strong> {evaluation.tagged.rootTopics.map(({ label }) => label).join(", ") || "None"}.</p>
             <p><strong>Evidence markers:</strong> {[...new Set(evaluation.analysis.paperRigor.presentMarkers.map(({ label }) => label))].join(", ") || "None"}.</p>
           </details>
