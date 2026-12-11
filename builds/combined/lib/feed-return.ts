@@ -8,6 +8,18 @@ const pulseReturns = new Set([
 
 const pulseCardReturn = /^\/pulse#desk-story-\d{1,20}$/;
 const relatedStoryReturn = /^(\/stories\/\d{1,20})(?:\?returnTo=([^&#]+))?#related-research$/;
+const feedStoryId = /^[1-9]\d{0,19}$/;
+export const FEED_RESUME_ANCHOR = "resume-result";
+
+export function feedCardReturn(feedHref: string, storyId: string) {
+  if (!feedStoryId.test(storyId)) return feedHref;
+  return `${feedHref}${feedHref === "/" ? "?" : "&"}resume=${storyId}#${FEED_RESUME_ANCHOR}`;
+}
+
+export function resolveFeedResume(value: unknown, storyIds: readonly string[]) {
+  if (typeof value !== "string" || !feedStoryId.test(value)) return null;
+  return storyIds.includes(value) ? { storyId: value } : { storyId: null };
+}
 
 export function deskStoryAnchor(id: string) {
   return `desk-story-${id}` as const;

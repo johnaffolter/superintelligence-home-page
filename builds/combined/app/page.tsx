@@ -6,8 +6,10 @@ import { ResearchMethods } from "@/components/research-methods";
 import { RouteHero } from "@/components/route-hero";
 import { FeedScoreExamples } from "@/components/score-explanation";
 import { StoryCard } from "@/components/story-card";
+import { StreamedAnchorFocus } from "@/components/streamed-anchor-focus";
 import { getCurrentUser } from "@/lib/auth";
 import { PublicFeedBusyError } from "@/lib/db";
+import { FEED_RESUME_ANCHOR, feedCardReturn, resolveFeedResume } from "@/lib/feed-return";
 import { TOPIC_LABEL_BY_ID } from "@/lib/ontology";
 import { parseFeedQuery, serializeFeedQuery } from "@/lib/schemas";
 import { listStories, normalizeTopicFilter, PAGE_SIZE } from "@/lib/stories";
@@ -38,11 +40,14 @@ export default async function HomePage({
     );
   }
   const { stories, hasMore, totalMatching, topicCounts } = feed;
+  const resume = resolveFeedResume(rawParams.resume, stories.map(({ id }) => id));
+  const resumeAtResults = resume !== null && resume.storyId === null;
   const activeTopicId = normalizeTopicFilter(query.topic);
   const activeTopicLabel = activeTopicId ? TOPIC_LABEL_BY_ID.get(activeTopicId) : null;
 
   return (
     <>
+      {resume ? <StreamedAnchorFocus targets={[FEED_RESUME_ANCHOR]} /> : null}
       {returnTo === "/" ? <ResearchFrontDoor story={stories[0]} signedIn={Boolean(user)} /> : (
         <RouteHero route="home" title={activeTopicLabel ?? "Filtered research"} status={`${totalMatching} matching ${totalMatching === 1 ? "story" : "stories"}`} primary={{ label: "Jump to results", href: "#results" }} />
       )}
@@ -54,7 +59,7 @@ export default async function HomePage({
 
       {/* Feed Corpus */}
       <div id="results" tabIndex={-1} className="feed-results-heading">
-        <h2>{activeTopicLabel ? `${activeTopicLabel} results` : "Research results"}</h2>
+        <h2 id={resumeAtResults ? FEED_RESUME_ANCHOR : undefined} tabIndex={resumeAtResults ? -1 : undefined} className={resumeAtResults ? "research-anchor" : undefined}>{activeTopicLabel ? `${activeTopicLabel} results` : "Research results"}</h2>
         <a href="#research-controls" className="research-text-link">Change search or topic ↑</a>
         <p>
           {stories.length > 0
@@ -83,7 +88,7 @@ export default async function HomePage({
       ) : (
         <div className="story-list">
           {stories.map((story) => (
-            <StoryCard key={story.id} story={story} returnTo={returnTo} signedIn={Boolean(user)} />
+            <StoryCard key={story.id} story={story} returnTo={feedCardReturn(returnTo, story.id)} titleAnchor={resume?.storyId === story.id ? FEED_RESUME_ANCHOR : undefined} signedIn={Boolean(user)} />
           ))}
         </div>
       )}
