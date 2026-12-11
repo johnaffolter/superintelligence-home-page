@@ -5602,3 +5602,17 @@ html.bg-background { background: var(--bg); }
     animation: none;
   }
 }
+
+/* Shared score meter: one scannable score treatment for feed cards */
+.score-meter { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 0.8125rem; color: var(--text-secondary); }
+.score-meter-label { font-weight: 600; color: var(--text); }
+.score-meter-track { inline-size: 5.5rem; block-size: 0.4rem; border-radius: 999px; background: var(--border); overflow: hidden; }
+.score-meter-fill { display: block; block-size: 100%; border-radius: inherit; background: var(--text); }
+.score-meter-value { font-variant-numeric: tabular-nums; }
+.score-meter-value strong { color: var(--text); }
+.score-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; }
+.score-summary-action { font-size: 0.8125rem; color: var(--muted); text-decoration: underline; text-underline-offset: 0.2em; }
+.reading-list-item-foot { align-items: center; }
+.reading-list-evidence { flex: 1 1 12rem; }
+.reading-list-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.25rem; margin-inline-start: auto; }
+.reading-list-links a { display: inline-flex; align-items: center; min-block-size: 2.75rem; color: var(--text); text-underline-offset: 0.2em; }

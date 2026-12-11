@@ -82,7 +82,7 @@ function QueueRow({ item, canVote }: { item: QueueItem; canVote: boolean }) {
         <span className="source-kind-tag">{item.origin === "machine" ? "Flagged by scorer" : "Flagged by reader"}</span>
         <span>{item.sourceName}</span>
         <span>{dateFormat.format(item.createdAt)}</span>
-        <span className="mono">Score {item.aiScore ?? "n/a"}</span>
+        <span className="mono">Assessment {item.aiScore === null ? "not recorded" : `${item.aiScore.toFixed(1)}/10`}</span>
       </div>
       <h2 className="queue-title">
         <Link href={`/stories/${item.storyId}`}>{item.title}</Link>

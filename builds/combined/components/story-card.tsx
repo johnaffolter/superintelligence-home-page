@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { StoryActionsBar } from "@/components/story-actions-bar";
+import { ScoreMeter } from "@/components/score-meter";
 import { StoryScoreFacts } from "@/components/story-score-facts";
 import { assessmentOrigin, SCORE_LIMIT, STORY_SCORE_LABELS } from "@/lib/score-reading";
 import type { StoryView } from "@/lib/stories";
@@ -40,7 +41,10 @@ export function StoryCard({ story, returnTo = "/", signedIn, headingLevel = 2, h
         <a href={story.url} target="_blank" rel="noopener noreferrer">{isNewsRedirect ? "Open Google News link" : "Open source"} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span></a>
       </div>
       <details className="advanced-filters-disclosure">
-        <summary>{STORY_SCORE_LABELS.composite}: {story.bestScore}/100 · Score details</summary>
+        <summary className="score-summary">
+          <ScoreMeter label={STORY_SCORE_LABELS.composite} value={story.bestScore} max={100} />
+          <span className="score-summary-action">Score details</span>
+        </summary>
         <p className="field-hint">{SCORE_LIMIT}</p>
         <StoryScoreFacts story={story} />
         <p className="field-hint">Assessment method: {assessmentOrigin(story)}.</p>
