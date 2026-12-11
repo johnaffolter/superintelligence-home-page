@@ -3,7 +3,7 @@ export function StoryReviewHandoff({ storyId, returnTo, signedIn }: { storyId: s
 
   return <section className="reading-section" aria-labelledby="story-feedback">
     <h2 id="story-feedback" tabIndex={-1} className="slot-subcard-title research-anchor">Flag the index decision</h2>
-    <p>Flag this story if its topic, rating, or source looks wrong. A flag sends the story to the live review queue; it does not immediately change its rating or prove a claim false.</p>
+    <p>A flag sends the topic, rating, or source issue to the live review queue without changing the rating.</p>
     {signedIn ? <details className="flag-details">
       <summary>Write a flag for this story</summary>
       <form method="post" action={`/api/stories/${storyId}/flag`} className="flag-form">

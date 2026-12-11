@@ -25,24 +25,25 @@ test("research cards link to evidence and distinguish unverified signals", () =>
   assert.match(card, /story\.formalRung !== "none"/);
 });
 
-test("story details introduce scope and feed provenance before scoring", () => {
+test("story details lead with the source and keep evidence behind named disclosures", () => {
   const story = source("app/stories/[id]/page.tsx");
   const timeline = source("components/story-timeline.tsx");
-  assert.ok(story.indexOf('id="assessment"') < story.indexOf('<StoryTimeline story={story} />'));
-  assert.ok(story.indexOf('<StoryTimeline story={story} />') < story.indexOf('aria-labelledby="decision-heading"'));
-  assert.match(story, /href="#evidence-heading"[\s\S]+href="#assessment"[\s\S]+href="#coverage-heading"[\s\S]+href="#decision-heading"[\s\S]+href="#cascade-heading"[\s\S]+href="#related-research"/);
-  assert.ok(story.indexOf("<RecordedAssessment story={story}") < story.indexOf('id="related-research"'));
-  assert.match(timeline, /id="coverage-heading" tabIndex=\{-1\}/);
-  assert.match(timeline, /id="feed-receipts" tabIndex=\{-1\}/);
   const scores = source("components/story-score-facts.tsx");
   const verdicts = source("components/recorded-assessment.tsx");
-  assert.match(story, /Why it matched[\s\S]+Why this category\?[\s\S]+What wasn&apos;t verified[\s\S]+<StoryScoreFacts story=\{story\} layout="grid"/);
-  assert.match(story, /id="decision-heading" tabIndex=\{-1\}/);
+  assert.match(story, /id="evidence-heading"[\s\S]+Read the source[\s\S]+id="assessment"[\s\S]+A match does not verify[\s\S]+id="story-evidence"/);
+  assert.doesNotMatch(story, /aria-label="In this story"/);
+  assert.match(story, /<StreamedAnchorFocus revealDetails targets=\{\[[^\]]+"decision-heading"[^\]]+"coverage-heading"[^\]]+"cascade-heading"/);
+  assert.match(source("components/streamed-anchor-focus.tsx"), /details\.open = true;[\s\S]+target\.focus/);
+  assert.match(story, /<summary>Score breakdown<\/summary>[\s\S]+id="decision-heading" tabIndex=\{-1\}[\s\S]+<StoryScoreFacts story=\{story\} layout="grid"/);
+  assert.match(story, /<summary>Timeline and feed receipts<\/summary>\s*<StoryTimeline story=\{story\}/);
+  assert.match(story, /<summary>Recorded verdicts<\/summary>\s*<RecordedAssessment story=\{story\}/);
+  assert.match(story, /id="related-research"[\s\S]+<StoryReviewHandoff storyId=\{story.id\}/);
+  assert.match(timeline, /id="coverage-heading" tabIndex=\{-1\}/);
+  assert.match(timeline, /id="feed-receipts" tabIndex=\{-1\}/);
   assert.match(scores, /formatRecordedAssessment\(story\.aiScore\)/);
   assert.match(scores, /STORY_SCORE_LABELS\.significance/);
   assert.match(timeline, /does not establish independent reporting/);
   assert.match(story, /No direct publisher URL is recorded/);
-  assert.match(story, /<RecordedAssessment story=\{story\}/);
   assert.match(verdicts, /id="cascade-heading" tabIndex=\{-1\}/);
   assert.match(verdicts, /<details[^>]*>\s*<summary>Technical details/);
 });
