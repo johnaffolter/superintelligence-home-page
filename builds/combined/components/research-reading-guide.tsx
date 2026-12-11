@@ -44,7 +44,7 @@ export function ResearchReadingGuide({ example, against, showExample }: { exampl
           <p><strong>{evaluation.rules.baseline.verdict === "reject" ? "Rejected by a rule" : evaluation.tagged.inScope ? "In scope" : "Out of scope"}.</strong>{" "}{exampleNote ?? (evaluation.rules.baseline.verdict === "reject" ? evaluation.rules.cascade.explanation : evaluation.tagged.scopeReason.replace(/^(?:In|Out of) scope:\s*/i, ""))}</p>
           <dl className="story-score-grid">
             <div><dt>{STORY_SCORE_LABELS.preview}</dt><dd>{evaluation.rules.baseline.score.toFixed(1)}/10</dd></div>
-            <div><dt>Composite preview</dt><dd>{evaluation.composite.score}/100</dd></div>
+            <div><dt>{STORY_SCORE_LABELS.compositePreview}</dt><dd>{evaluation.composite.score}/100</dd></div>
             <div><dt>{STORY_SCORE_LABELS.significance}</dt><dd>{evaluation.analysis.significanceScore}/100</dd></div>
             <div><dt>{STORY_SCORE_LABELS.rigor}</dt><dd>{evaluation.analysis.rigorScore}/100</dd></div>
           </dl>

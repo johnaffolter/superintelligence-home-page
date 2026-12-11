@@ -1,6 +1,7 @@
 import { WORKED_EVALUATION_EXAMPLES } from "@/lib/canon-stories";
 import { REVIEW_ACTIONS } from "@/lib/evidence-decision";
 import { comparisonExampleId, replayFixedExample, workedExampleLinks } from "@/lib/evidence-replay";
+import { STORY_SCORE_LABELS } from "@/lib/score-reading";
 import styles from "./evaluation-trace.module.css";
 
 const examples = WORKED_EVALUATION_EXAMPLES.map(({ id, shortLabel }) => ({ id, label: shortLabel.replace(/^\d+\. /, ""), replay: replayFixedExample(id)! }));
@@ -21,14 +22,14 @@ export function ExampleComparison({ id, against }: { id: string; against?: strin
         <h4>{replay.title}</h4>
         <dl>
           <div><dt>Index verdict</dt><dd>{verdictLabels[replay.classification.verdict]}</dd></div>
-          <div><dt>Rules estimate</dt><dd>{replay.scores.estimate10.toFixed(1)}/10</dd></div>
-          <div><dt>Composite preview</dt><dd>{replay.scores.compositePreview100}/100</dd></div>
+          <div><dt>{STORY_SCORE_LABELS.preview}</dt><dd>{replay.scores.estimate10.toFixed(1)}/10</dd></div>
+          <div><dt>{STORY_SCORE_LABELS.compositePreview}</dt><dd>{replay.scores.compositePreview100}/100</dd></div>
         </dl>
         <p><strong>Review step:</strong> {REVIEW_ACTIONS[replay.evidence.action]}</p>
         <a href={`${workedExampleLinks(replay.id, index === 0 ? peer.id : baseline.id).inspector}`}>Inspect {index === 0 ? "selected" : "compared"} passage</a>
       </article>)}
     </div>
-    <p><strong>Difference in rules estimate:</strong> {difference > 0 ? "+" : ""}{difference.toFixed(1)} points (compared minus selected).</p>
+    <p><strong>Difference in rule-based estimate:</strong> {difference > 0 ? "+" : ""}{difference.toFixed(1)} points (compared minus selected).</p>
     <details>
       <summary>All {examples.length} results and compare links</summary>
       <ul className={styles.caseList}>

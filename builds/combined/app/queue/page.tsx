@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { RouteHero } from "@/components/route-hero";
 import { getCurrentUser } from "@/lib/auth";
+import { formatRecordedAssessment, STORY_SCORE_LABELS } from "@/lib/score-reading";
 import {
   CONSENSUS_QUORUM,
   listQueue,
@@ -82,7 +83,7 @@ function QueueRow({ item, canVote }: { item: QueueItem; canVote: boolean }) {
         <span className="source-kind-tag">{item.origin === "machine" ? "Flagged by scorer" : "Flagged by reader"}</span>
         <span>{item.sourceName}</span>
         <span>{dateFormat.format(item.createdAt)}</span>
-        <span className="mono">Assessment {item.aiScore === null ? "not recorded" : `${item.aiScore.toFixed(1)}/10`}</span>
+        <span className="mono">{STORY_SCORE_LABELS.assessment} {formatRecordedAssessment(item.aiScore).toLowerCase()}</span>
       </div>
       <h2 className="queue-title">
         <Link href={`/stories/${item.storyId}`}>{item.title}</Link>

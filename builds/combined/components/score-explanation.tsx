@@ -28,7 +28,7 @@ export function CompositePoints({ input, kind = "recorded" }: { input: Composite
       </tbody>
       <tfoot>
         <tr><th scope="row" colSpan={2}>Net raw points</th><td>{formatPoints.format(score.raw)} / {BEST_SCORE_POLICY.rawMaximum}</td></tr>
-        <tr><th scope="row" colSpan={2}>{kind === "preview" ? "Composite preview" : STORY_SCORE_LABELS.composite}</th><td>{score.score} / 100</td></tr>
+        <tr><th scope="row" colSpan={2}>{kind === "preview" ? STORY_SCORE_LABELS.compositePreview : STORY_SCORE_LABELS.composite}</th><td>{score.score} / 100</td></tr>
       </tfoot>
     </table>
     <p className="composite-note">The index divides the unrounded net points by {BEST_SCORE_POLICY.rawMaximum}, scales to 100, rounds to a whole number, and clips to 0–100. The raw points shown are rounded; a missing assessment adds zero points, not a 0/10 rating.</p>
@@ -109,7 +109,7 @@ function FixedScoreExamples() {
         <li key={example.id}>
           <h3>{example.label}</h3>
           <p>{example.explanation}</p>
-          <p><strong>{example.rulesScore.toFixed(1)}/10</strong> rules estimate · <strong>{example.composite}/100</strong> composite preview</p>
+          <p><strong>{example.rulesScore.toFixed(1)}/10</strong> {STORY_SCORE_LABELS.preview.toLowerCase()} · <strong>{example.composite}/100</strong> {STORY_SCORE_LABELS.compositePreview.toLowerCase()}</p>
           <a className="research-text-link" href={`${serializeAnalysisLabQuery({ tab: "worked-examples", example: example.id })}#examples-heading`}>{example.title}: see the scoring</a>
         </li>
       ))}

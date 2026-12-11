@@ -10,6 +10,7 @@ import { PaperInspectionEvidence } from "@/components/paper-inspection-evidence"
 import { evaluatePaperInspection } from "@/lib/paper-inspection";
 import { applyPaperInspectionSample, inspectionShare, isFictionalNewsletter, normalizePaperInspection, PAPER_INSPECTION_SAMPLES, paperInspectionLinks, type FixedInspectionShare, type PaperInspectionInput } from "@/lib/paper-inspection-input";
 import { PAPER_TEXT_LIMITS, SOURCE_KINDS, SourceKindSchema } from "@/lib/schemas";
+import { STORY_SCORE_LABELS } from "@/lib/score-reading";
 
 function formatChange(delta: number, digits = 0) {
   return `${delta > 0 ? "+" : ""}${delta.toFixed(digits)}`;
@@ -93,7 +94,7 @@ export function InteractivePaperFigure({ initialInput, example, against, signinH
       <summary><span>Index score &amp; fictional edits</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
       <p className="inspector-result">
         <strong>{result.rules.baseline.verdict === "reject" ? "Rejected by an index rule." : result.tagged.inScope ? "Matched an index topic." : "No index topic match."}</strong>{" "}
-        Rules estimate {result.rules.baseline.score.toFixed(1)}/10 · Composite preview {result.composite.score}/100.
+        {STORY_SCORE_LABELS.preview} {result.rules.baseline.score.toFixed(1)}/10 · {STORY_SCORE_LABELS.compositePreview} {result.composite.score}/100.
         {edited ? <><br /><span>Change from starting input: {formatChange(result.rules.baseline.score - initialResult.rules.baseline.score, 1)} rules points · {formatChange(result.composite.score - initialResult.composite.score)} composite points.</span></> : null}
       </p>
       <div className="perturbation-bar" role="group" aria-label="Fictional sample changes">

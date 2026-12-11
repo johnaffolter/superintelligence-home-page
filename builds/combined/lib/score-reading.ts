@@ -29,6 +29,7 @@ export const STORY_SCORE_LABELS = {
   composite: "Best composite",
   assessment: "Recorded assessment",
   preview: "Rule-based estimate",
+  compositePreview: "Composite preview",
 } as const;
 
 export const SCORE_GUIDE = [
