@@ -15,12 +15,19 @@ const source = (path: string) => readFileSync(join(process.cwd(), path), "utf8")
 
 test("research cards link to evidence and distinguish unverified signals", () => {
   const card = source("components/story-card.tsx");
-  assert.match(card, /<Link href=\{storyHref\}>\{story.title\}<\/Link>/);
+  assert.match(card, /<Link href=\{storyHref\} id=\{titleAnchor\}[^>]*>\{story.title\}<\/Link>/);
   assert.match(card, /No summary was recorded/);
   assert.match(card, /SCORE_LIMIT/);
   assert.match(card, /\$\{storyHref\}#assessment/);
   assert.match(card, /\$\{storyHref\}#decision-heading/);
   assert.match(card, /story\.formalRung !== "none"/);
+});
+
+test("a feed story return has one keyboard target on the exact title or the results heading", () => {
+  const feed = source("app/page.tsx");
+  assert.match(feed, /<StreamedAnchorFocus targets=\{\[FEED_RESUME_ANCHOR\]\}/);
+  assert.match(feed, /<h2 id=\{resumeAtResults \? FEED_RESUME_ANCHOR : undefined\} tabIndex=\{resumeAtResults \? -1 : undefined\}/);
+  assert.match(feed, /returnTo=\{feedCardReturn\(returnTo, story.id\)\} titleAnchor=\{resume\?\.storyId === story.id \? FEED_RESUME_ANCHOR : undefined\}/);
 });
 
 test("story details introduce scope and feed provenance before scoring", () => {
