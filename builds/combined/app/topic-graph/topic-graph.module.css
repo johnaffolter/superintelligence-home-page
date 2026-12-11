@@ -9,7 +9,10 @@
 .methods a:hover, .branches a:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
 .methods a[aria-current] { border-block-end-color: var(--landmark-fg); color: var(--landmark-fg); }
 .controlPanel { display: flex; flex-direction: column; gap: 0.75rem; }
-.controlPanel > p { margin: 0; color: var(--text-secondary); max-inline-size: 70ch; line-height: 1.55; }
+.tools { border-block-start: 1px solid var(--border); }
+.tools summary, .sources summary { min-block-size: 2.75rem; padding-block: 0.65rem; cursor: pointer; font-size: 0.9375rem; font-weight: 650; }
+.tools summary:hover, .sources summary:hover, .header p a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.header p a { color: var(--text); text-decoration: underline; text-underline-offset: 0.2em; }
 .controlPanel h2, .panel h2 { margin: 0; font: 660 clamp(1.15rem, 2.5vw, 1.5rem)/1.25 var(--font-sans), system-ui, sans-serif; letter-spacing: -0.025em; }
 .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 0.65rem; }
 .controls label { flex: 1 1 14rem; max-inline-size: 25rem; min-inline-size: 0; }

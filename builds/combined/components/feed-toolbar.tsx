@@ -66,8 +66,7 @@ export function FeedToolbar({ query }: { query: FeedQuery }) {
         <details className="advanced-filters-disclosure smooth-disclosure" open={hasAdvancedFilter}>
           <summary>
             <span aria-hidden="true" className="disclosure-chevron" />
-            <span>More filters</span>
-            <span className="disclosure-hint">Dates, evidence &amp; curation</span>
+            <span>Filters</span>
             {activeAdvancedCount > 0 && (
               <span className="active-filter-count">{activeAdvancedCount} active</span>
             )}
@@ -117,7 +116,7 @@ export function FeedToolbar({ query }: { query: FeedQuery }) {
           <summary>
             <span>View presets{presetSelection ? ` · ${presetSelection.modified ? "Based on " : ""}${presetSelection.preset.label}` : ""}</span>
           </summary>
-          <p className="feed-directory-note">A preset replaces the current topic, filters, and sort with a named combination.</p>
+          <p className="feed-directory-note">Presets replace your filters and sort.</p>
           <nav aria-label="View presets">
             <ul className="feed-preset-list">
               {FEED_PRESETS.map((preset) => {
@@ -160,7 +159,7 @@ export function FeedTopics({ query, topicCounts }: { query: FeedQuery; topicCoun
         <span className="disclosure-chevron" aria-hidden="true" />
       </summary>
       <nav className="feed-topic-nav" aria-label="Filter by topic">
-        <p className="feed-directory-note">Changes only the topic. Counts cover the full index; stories can count in more than one topic.</p>
+        <p className="feed-directory-note">Full-index counts. Other filters stay in place.</p>
         <a href={topicHref("")} className="feed-directory-entry" aria-current={!activeTopic ? "true" : undefined}><strong>All topics</strong></a>
         <div className="feed-topic-groups">
           {BROWSE_TOPIC_GROUPS.map((group) => (

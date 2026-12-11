@@ -24,10 +24,9 @@ export default async function TopicGraphPage({ searchParams }: { searchParams: P
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <a className="research-text-link" href={`${serializeFeedQuery({ topic: state.from })}#results`}>← Read stories in this topic</a>
-        <p className="mono-kicker font-mono">Research index / {TOPIC_NODES.length} topics · {TOPIC_EDGES.length} relationships</p>
         <h1>Topic graph</h1>
-        <p>Trace a reading path through the topic registry. The map describes how ideas relate; it does not establish causation, check evidence, or rank stories.</p>
+        <p>{TOPIC_NODES.length} topics · {TOPIC_EDGES.length} connections. Not a ranking of stories. <a href="#graph-references">How connections are defined</a></p>
+        <a className="research-text-link" href={`${serializeFeedQuery({ topic: state.from })}#results`}>Read stories in {TOPIC_NODES.find(({ id }) => id === state.from)?.label} <span aria-hidden="true">→</span></a>
       </header>
 
       <nav aria-label="Graph methods" className={styles.methods}>
@@ -38,19 +37,23 @@ export default async function TopicGraphPage({ searchParams }: { searchParams: P
 
       <section className={styles.controlPanel} aria-labelledby="graph-controls-heading">
         <h2 id="graph-controls-heading">{method.title}</h2>
-        <p>{method.description}</p>
         <form className={styles.controls} action={`/topic-graph#${TOPIC_GRAPH_ANCHOR}`} method="get">
           <input type="hidden" name="method" value={state.method} />
           <TopicSelect name="from" label="Starting topic" value={state.from} />
           {hasTarget ? <TopicSelect name="to" label="Destination topic" value={state.to} /> : <input type="hidden" name="to" value={state.to} />}
           <button type="submit" className="btn-primary">Run {method.label}</button>
         </form>
-        <nav className={styles.actions} aria-label="Graph reading presets and export">
-          {GRAPH_PRESETS.map(({ label, state: preset }) => <a className="research-text-link" key={label} href={topicGraphHref(preset, true)}>{label}</a>)}
-          <a className="research-text-link" href={topicGraphHref()}>Reset graph</a>
-          <CopyLinkButton key={href} relativeHref={href} />
-          <a className="btn-secondary" href={download} download="combined-topic-graph.json">Download graph JSON</a>
-        </nav>
+        <details className={styles.tools}>
+          <summary>Presets &amp; export</summary>
+          <nav className={styles.actions} aria-label="Graph presets">
+            {GRAPH_PRESETS.map(({ label, state: preset }) => <a className="research-text-link" key={label} href={topicGraphHref(preset, true)}>{label}</a>)}
+          </nav>
+          <div className={styles.actions} role="group" aria-label="Graph view and export">
+            <a className="research-text-link" href={topicGraphHref()}>Reset graph</a>
+            <CopyLinkButton key={href} relativeHref={href} />
+            <a className="btn-secondary" href={download} download="combined-topic-graph.json">Download graph JSON</a>
+          </div>
+        </details>
       </section>
 
       <StreamedAnchorFocus targets={[TOPIC_GRAPH_ANCHOR]} />
@@ -62,10 +65,11 @@ export default async function TopicGraphPage({ searchParams }: { searchParams: P
         <TopicNeighborhood state={state} />
       </div>
       <details className={styles.sources}>
-        <summary>Algorithm references and limits</summary>
-        <p>These papers explain the methods, not the claims or edges in this graph. Registry edges follow the topic hierarchy. The cross-topic links are editorial readings and can be traversed in either direction, with a reversed label where needed.</p>
+        <summary>Method, references &amp; limits</summary>
+        <p id="graph-references" className="research-anchor" tabIndex={-1}>{method.description} <a href={method.url}>{method.citation}</a></p>
+        <p>Registry links follow the topic hierarchy. Editorial links describe related ideas, not verified claims or cause and effect.</p>
         <ul>
-          {Object.values(GRAPH_METHODS).map(({ label, citation, url }) => <li key={label}><a href={url} className="research-text-link">{label}: {citation} <span aria-hidden="true">↗</span></a></li>)}
+          {Object.values(GRAPH_METHODS).filter(({ label }) => label !== method.label).map(({ label, citation, url }) => <li key={label}><a href={url} className="research-text-link">{label}: {citation} <span aria-hidden="true">↗</span></a></li>)}
         </ul>
       </details>
     </div>

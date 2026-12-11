@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { READER_GUIDE_GROUPS, type PersonaGuide } from "@/lib/page-guides";
 import { EXPLANATION_LABEL, resolveReadingExplanation } from "@/lib/reading-explanation";
+import { RESEARCH_ACTIONS } from "@/lib/route-experience";
 import type { StoryView } from "@/lib/stories";
 import { domainOf } from "@/lib/text";
+import { topicGraphHref } from "@/lib/topic-graph";
 
 const publicationDate = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
@@ -11,21 +13,21 @@ const publicationDate = new Intl.DateTimeFormat("en-US", {
 
 type FeaturedStory = Pick<StoryView, "id" | "title" | "url" | "publishedAt" | "aiReason" | "scopeReason" | "aiModel" | "aiTrail">;
 
-export function ResearchFrontDoor({ title, description, filtered, totalMatching }: { title: string; description?: string; filtered: boolean; totalMatching: number }) {
+export function ResearchFrontDoor({ title, description, topic, filtered, totalMatching }: { title: string; description?: string; topic?: string; filtered: boolean; totalMatching: number }) {
   return (
     <header className="research-arrival" aria-labelledby="arrival-title">
       <div>
-        {filtered ? <p className="research-edition-label">Research index / Filtered view</p> : null}
         <h1 id="arrival-title">{title}</h1>
-        <p className="research-arrival-summary">{description ?? "Browse AI research, see why stories matched, and open the original source."}</p>
+        <p className="research-arrival-summary">{description ?? "Find advanced AI research and go straight to the source."}</p>
       </div>
-      <div className="research-arrival-nav">
-        <p className="research-arrival-status">
-          <span className="research-index-dot" aria-hidden="true" />
-          {new Intl.NumberFormat("en-US").format(totalMatching)} {filtered ? "matching" : "indexed"} {totalMatching === 1 ? "story" : "stories"}
-        </p>
-        <a href="#results" className="research-text-link">Jump to results <span aria-hidden="true">↓</span></a>
-      </div>
+      <nav className="research-arrival-nav" aria-label="Start reviewing">
+        <a href="#results" className="research-arrival-status">
+          {`${totalMatching.toLocaleString("en-US")} ${filtered ? "matching" : "indexed"} ${totalMatching === 1 ? "story" : "stories"}`} <span aria-hidden="true">↓</span>
+        </a>
+        <Link href={topic ? topicGraphHref({ from: topic }) : RESEARCH_ACTIONS.scores.href} className="research-text-link">
+          {topic ? "Map this topic" : "Scoring examples"} <span aria-hidden="true">→</span>
+        </Link>
+      </nav>
     </header>
   );
 }

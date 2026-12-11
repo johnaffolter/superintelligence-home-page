@@ -46,10 +46,11 @@ export default async function HomePage({
   }
   const { stories, hasMore, totalMatching, topicCounts, topicActivity, topicActivityWindow } = feed;
   const activeTopicLabel = activeTopic?.label;
+  const primaryTitle = activeTopicLabel ?? "Research index";
 
   return (
     <div className="research-feed">
-      <ResearchFrontDoor title={activeTopicLabel ?? "Research index"} description={activeTopic?.description} filtered={returnTo !== "/"} totalMatching={totalMatching} />
+      <ResearchFrontDoor title={primaryTitle} description={activeTopic?.description} topic={activeTopic?.id} filtered={returnTo !== "/"} totalMatching={totalMatching} />
 
       <StreamedAnchorFocus targets={["research-controls", FEED_TOPICS_ANCHOR, "results", "research-paths", ...stories.map(({ id }) => feedStoryAnchor(id))]} fallback={storyReturnFallback} />
       <FeedToolbar query={query} />
@@ -58,17 +59,12 @@ export default async function HomePage({
         <aside className="feed-sidebar" aria-label="Explore the research index">
           <FeedTopics query={query} topicCounts={topicCounts} />
           <HotTopics activity={topicActivity} asOf={topicActivityWindow.through} topic={activeTopic?.id} />
-          <nav className="feed-resources" aria-label="Reading resources">
-            <a href="#research-paths">Reader guides</a>
-            <Link href="/review">Selection method</Link>
-          </nav>
         </aside>
 
         <section className="feed-results" aria-labelledby="results">
           <header className="feed-results-heading">
             <div>
-              <h2 id="results" tabIndex={-1}>{activeTopicLabel ? `${activeTopicLabel} results` : "Research results"}</h2>
-              {activeTopic?.aliases.length ? <p>Topic link aliases: {activeTopic.aliases.join(" · ")}</p> : null}
+              <h2 id="results" tabIndex={-1}>{activeTopicLabel ? "Matching stories" : "Research results"}</h2>
               {unrecognizedTopic ? <p>Topic not recognized. Showing all topics with your other filters still applied.</p> : null}
               <p>
                 {stories.length > 0
@@ -81,7 +77,6 @@ export default async function HomePage({
               <a href="#research-controls" className="research-text-link">Change filters <span aria-hidden="true">↑</span></a>
             </div>
           </header>
-          {query.page === 1 ? <FeedScoreExamples stories={stories} returnTo={returnTo} /> : null}
           {stories.length === 0 ? (
             <div className="empty-state">
               {activeTopicLabel || query.q || query.page > 1 || query.sort !== "newest" || query.window !== "all" || query.evidence !== "all" || query.curation !== "all" || query.preset ? (
@@ -109,6 +104,7 @@ export default async function HomePage({
               {hasMore ? <a href={`${serializeFeedQuery({ ...query, page: query.page + 1 })}#results`} className="btn-secondary">Next page →</a> : <span />}
             </nav>
           )}
+          {query.page === 1 ? <FeedScoreExamples stories={stories} returnTo={returnTo} /> : null}
           <nav className="feed-end-links" aria-label="Continue browsing">
             <a href="#results" className="research-text-link">Back to results <span aria-hidden="true">↑</span></a>
             <a href={`#${FEED_TOPICS_ANCHOR}`} className="research-text-link">Browse topics <span aria-hidden="true">↑</span></a>

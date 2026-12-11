@@ -83,10 +83,14 @@ export const ROUTES = {
 } as const satisfies Record<string, RouteExperience>;
 
 export type RouteId = keyof typeof ROUTES;
-export const PRIMARY_ROUTES = ["home", "brief", "pulse", "sources", "method"] as const satisfies readonly RouteId[];
+export const PRIMARY_ROUTES: readonly RouteId[] = ["home", "brief", "topicGraph"];
 export const DIRECTORY_GROUPS = ["read", "inspect", "tools"] as const;
 export const DIRECTORY_ROUTES = (Object.entries(ROUTES) as [RouteId, RouteExperience][])
   .filter(([id, route]) => id !== "story" && route.group !== "account");
+export const SECONDARY_NAV_GROUPS = DIRECTORY_GROUPS.map((group) => ({
+  group,
+  routes: DIRECTORY_ROUTES.filter(([id, route]) => route.group === group && !PRIMARY_ROUTES.includes(id)),
+})).filter(({ routes }) => routes.length > 0);
 
 export function routeForPath(pathname: string): RouteId | undefined {
   if (/^\/stories\/[^/]+\/?$/.test(pathname)) return "story";
@@ -95,7 +99,7 @@ export function routeForPath(pathname: string): RouteId | undefined {
 
 export function primaryRouteForPath(pathname: string): RouteId | undefined {
   const route = routeForPath(pathname);
-  if (route === "story" || route === "topicGraph") return "home";
+  if (route === "story") return "home";
   if (route === "automation") return "sources";
   if (route === "analysis" || route === "queue" || route === "reviewers") return "method";
   return route;

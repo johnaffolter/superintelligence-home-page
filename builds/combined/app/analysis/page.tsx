@@ -32,23 +32,23 @@ export const dynamic = "force-dynamic";
 function AnalysisNavigation({ state }: { state: ReturnType<typeof resolveAnalysisView> }) {
   const { view, links, inspectorHref, benchmarkHref } = state;
   const primary = [
-    { id: "guide", label: RESEARCH_ACTIONS.guide.label, description: "Sources and score definitions", href: links.guide },
-    { id: "worked-examples", label: "Worked examples", description: "Compare fixed samples", href: links.example.split("#")[0] },
-    { id: "live-inspector", label: "Paper inspector", description: "Check a passage", href: inspectorHref.split("#")[0] },
+    { id: "guide", label: "Guide", description: "Sources and score definitions", href: links.guide },
+    { id: "worked-examples", label: "Examples", description: "Compare fixed samples", href: links.example.split("#")[0] },
+    { id: "live-inspector", label: "Inspect", description: "Check a passage", href: inspectorHref.split("#")[0] },
   ];
   return <div className="analysis-nav">
     <nav className="guide-nav analysis-views" aria-label="Reader guides">
       {primary.map(({ id, label, description, href }) => (
         <a key={id} href={href} aria-current={view === id ? "page" : undefined} aria-labelledby={`analysis-label-${id}`} aria-describedby={`analysis-nav-${id}`}>
           <span id={`analysis-label-${id}`}>{label}</span>
-          <span id={`analysis-nav-${id}`} className="analysis-nav-description">{description}</span>
+          <span id={`analysis-nav-${id}`} className="sr-only">{description}</span>
         </a>
       ))}
     </nav>
     <nav className="analysis-test-nav" aria-label="Scoring evidence">
       <a className="analysis-secondary" href={benchmarkHref} aria-current={view === "sim-loop" ? "page" : undefined} aria-labelledby="analysis-label-tests" aria-describedby="analysis-nav-tests">
         <span id="analysis-label-tests">Scoring tests</span>
-        <span id="analysis-nav-tests" className="analysis-nav-description">Replay benchmark cases</span>
+        <span id="analysis-nav-tests" className="sr-only">Replay benchmark cases</span>
       </a>
     </nav>
   </div>;
