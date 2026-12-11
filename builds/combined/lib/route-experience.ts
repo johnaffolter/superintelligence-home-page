@@ -65,6 +65,7 @@ export const ROUTES = {
   home: { path: "/", label: "Research", group: "read", variant: "custom", title: "Research on advanced AI and its risks", description: "Search by topic or keyword, then follow each story back to its source.", primary: action("Search or pick a topic", "/#research-controls") },
   brief: { path: "/brief", label: "Brief", group: "read", variant: "reading", title: "Daily Research Brief", description: "Recent publications to read, with links to their original sources.", primary: action("Read the latest picks", "/brief#daily-heading"), related: [action("Weekly digest", "/brief#weekly-digest"), action("Publishing tools", "/publish")] },
   pulse: { path: "/pulse", label: "Pulse", group: "read", variant: "custom", title: "Superintelligence Pulse", description: "Read evidence notes, editorial analysis, and recorded research runs.", primary: action("Latest research", "/pulse#live-desk"), related: [action("Featured explainer", "/pulse#sample"), action("Run log", "/pulse#desk-run-log")] },
+  topicGraph: { path: "/topic-graph", label: "Topic graph", group: "read", variant: "custom", title: "Topic graph", description: "Trace relationships between research topics and compare graph methods on the same map.", primary: action("Inspect the graph result", "/topic-graph#graph-results"), related: [action("Return to research", "/#results")] },
   story: { path: "/stories", label: "Story evidence", group: "read", variant: "custom", title: "Story evidence", description: "Read the source and see why the index classified it this way.", primary: action("Why the index classified it this way", "#assessment"), related: [action("How to read index scores", "/analysis#score-guide")] },
   sources: { path: "/sources", label: "Sources", group: "inspect", variant: "reference", title: "Sources we index", description: "Check feed coverage and status. Multiple listings aren’t independent corroboration.", primary: action("Browse indexed feeds", "/sources#source-directory"), related: [action("Trace automated intake", "/automation"), action("Download source list (OPML)", "/api/sources.opml")] },
   automation: { path: "/automation", label: "Automated intake", group: "inspect", variant: "reference", title: "From sources to scored stories", description: "Follow the scheduled intake job, see how it assesses the backlog, and inspect what the latest run recorded.", primary: action("See recent jobs", "/automation#automation-runs"), related: [action("Open score rules", "/automation#automation-scoring"), action("Open source directory", "/sources")] },
@@ -94,7 +95,7 @@ export function routeForPath(pathname: string): RouteId | undefined {
 
 export function primaryRouteForPath(pathname: string): RouteId | undefined {
   const route = routeForPath(pathname);
-  if (route === "story") return "home";
+  if (route === "story" || route === "topicGraph") return "home";
   if (route === "automation") return "sources";
   if (route === "analysis" || route === "queue" || route === "reviewers") return "method";
   return route;

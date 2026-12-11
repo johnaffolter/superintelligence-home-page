@@ -5468,6 +5468,11 @@ html.bg-background { background: var(--bg); }
   align-items: start;
 }
 .feed-sidebar { min-width: 0; }
+.hot-topics { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.9rem 0.65rem; border-block-end: 1px solid var(--border); }
+.hot-topics h2 { margin: 0; font: 675 1.025rem/1.35 var(--font-sans), system-ui, sans-serif; }
+.hot-topics ul { margin: 0; padding: 0; list-style: none; }
+.hot-topics p { margin: 0; }
+.hot-topics .research-text-link { align-self: flex-start; min-block-size: 2.75rem; }
 .research-arrival-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
 .feed-topics { padding-inline: 0.65rem; border-block: 1px solid var(--border); }
 .research-feed .feed-disclosure-heading {

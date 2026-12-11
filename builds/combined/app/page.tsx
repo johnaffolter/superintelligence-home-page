@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FeedToolbar, FeedTopics } from "@/components/feed-toolbar";
+import { HotTopics } from "@/components/hot-topics";
 import { InteractiveSiAtlas } from "@/components/interactive-si-atlas";
 import { ResearchFeedGuide, ResearchFrontDoor } from "@/components/research-front-door";
 import { ResearchMethods } from "@/components/research-methods";
@@ -43,7 +44,7 @@ export default async function HomePage({
       </section>
     );
   }
-  const { stories, hasMore, totalMatching, topicCounts } = feed;
+  const { stories, hasMore, totalMatching, topicCounts, topicActivity, topicActivityWindow } = feed;
   const activeTopicLabel = activeTopic?.label;
 
   return (
@@ -56,6 +57,7 @@ export default async function HomePage({
       <div className="feed-workspace">
         <aside className="feed-sidebar" aria-label="Explore the research index">
           <FeedTopics query={query} topicCounts={topicCounts} />
+          <HotTopics activity={topicActivity} asOf={topicActivityWindow.through} topic={activeTopic?.id} />
           <nav className="feed-resources" aria-label="Reading resources">
             <a href="#research-paths">Reader guides</a>
             <Link href="/review">Selection method</Link>
