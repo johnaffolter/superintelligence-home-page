@@ -14,6 +14,7 @@
     "db:migrate": "node db/migrate.mjs",
     "db:seed": "node --import ./scripts/ts-loader.mjs --no-warnings scripts/seed-live.ts",
     "typecheck": "tsc --noEmit",
+    "pilot:decision": "node --env-file-if-exists=../../.env.development.local --env-file-if-exists=.env.development.local --import ./scripts/ts-loader.mjs --no-warnings scripts/run-decision-pilot.ts",
     "test:unit": "node --import ./scripts/ts-loader.mjs --test --no-warnings \"tests/unit/*.test.ts\""
   },
   "dependencies": {
@@ -27,6 +28,7 @@
     "postgres": "4.1.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "v0-cms": "0.1.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -34,6 +36,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "ai-decision-pilot": "npm:ai@7.1.4",
     "typescript": "5.9.3"
   }
 }

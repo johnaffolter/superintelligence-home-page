@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { test } from "node:test";
 import { join } from "node:path";
-import { DIRECTORY_ROUTES, localizeRouteHref, primaryRouteForPath, RESEARCH_ACTIONS, ROUTES, RouteExperienceSchema, routeForPath } from "../../lib/route-experience";
+import { DIRECTORY_ROUTES, localizeRouteHref, PRIMARY_ROUTES, primaryRouteForPath, RESEARCH_ACTIONS, ROUTES, RouteExperienceSchema, routeForPath, SECONDARY_NAV_GROUPS } from "../../lib/route-experience";
 import { parseAnalysisLabQuery, serializeAnalysisLabQuery } from "../../lib/schemas";
 import { SCORE_GUIDE_HREF } from "../../lib/score-reading";
 import { resolveReadingExplanation } from "../../lib/reading-explanation";
@@ -45,7 +45,14 @@ test("section navigation distinguishes nested pages from exact routes", () => {
   assert.ok(DIRECTORY_ROUTES.every(([, route]) => route.group !== "account"));
 });
 
-test("Explore uses the same contextual actions as the route registry", () => {
+test("the primary navigation and More together cover the public directory without duplicates", () => {
+  assert.deepEqual(PRIMARY_ROUTES, ["home", "brief", "topicGraph"]);
+  const destinations = [...PRIMARY_ROUTES, ...SECONDARY_NAV_GROUPS.flatMap(({ routes }) => routes.map(([id]) => id))];
+  assert.deepEqual(destinations.sort(), DIRECTORY_ROUTES.map(([id]) => id).sort());
+  assert.equal(primaryRouteForPath("/topic-graph"), "topicGraph");
+});
+
+test("More uses the same contextual actions as the route registry", () => {
   assert.equal(getPageGuide("/sources")?.href, "#source-directory");
   assert.deepEqual(getPageGuide("/sources")?.related, ROUTES.sources.related);
   assert.equal(getPageGuide("/stories/340")?.related[0].href, "/analysis#score-guide");

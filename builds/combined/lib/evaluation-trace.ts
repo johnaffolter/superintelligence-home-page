@@ -29,7 +29,7 @@ export function traceEvaluation({ tagged, analysis, rules, evidenceDecision }: R
     },
     evidence: {
       status: "computed",
-      outcome: `${baseline.score.toFixed(1)}/10 rules estimate`,
+      outcome: `${baseline.score.toFixed(1)}/10 rule-based estimate`,
       detail: `${analysis.significanceScore}/100 significance · ${analysis.rigorScore}/100 rigor · ${analysis.hypeScore}/100 hype. ${evidenceDecision.profile.label}: ${evidenceDecision.coverage.percent === null ? "no passage to check" : `${evidenceDecision.coverage.matched} of ${evidenceDecision.coverage.total} criteria matched`}. Text matches do not verify claims.`,
     },
     model: {

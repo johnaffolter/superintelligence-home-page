@@ -80,7 +80,11 @@ export default async function ReviewersPage({ searchParams }: { searchParams: Pr
       ) : null}
       <section className="panel-card slot-mb-lg" aria-labelledby="feedback-heading">
         <h2 id="feedback-heading" className="slot-subcard-title">Report what you found</h2>
-        <p>Include the track, task, device, and what happened. A checklist result is not independent user research or approval. Share the track link, never a password or pass.</p>
+        <p>For usability feedback, include the track, task, device, and what happened. A checklist result is not independent user research or approval. Share the track link, never a password or pass.</p>
+        <ul className="stack-list">
+          <li><a href="/analysis?tab=live-inspector#evidence-decision">Review a passage and prepare a feedback draft</a>. You can export it yourself; nothing goes to the live queue.</li>
+          <li><a href="/">Open a story to flag its index decision</a>. Sign in on that story to send a flag to the queue.</li>
+        </ul>
         <nav className="guide-resource-links" aria-label="Reviewer resources">
           <a href={track === "reader" ? "#class-walkthrough" : "/reviewers#class-walkthrough"}>Class walkthrough</a>
           <a href="#demos">Short demos</a>

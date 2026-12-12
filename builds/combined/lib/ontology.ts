@@ -97,6 +97,44 @@ export const ROOT_TOPICS = COMPILED_TOPICS.filter((t) => t.isRoot).map((t) => ({
 
 export const TOPIC_LABEL_BY_ID = new Map<string, string>(ONTOLOGY_TOPICS.map((t) => [t.id, t.label]));
 
+export const BROWSE_TOPIC_GROUPS = [
+  { id: "progress", label: "Progress & scale", topics: ["capabilities-agi", "compute-scaling", "forecasting-timelines"] },
+  { id: "research", label: "Research & self-improvement", topics: ["automating-ai-research", "recursive-self-improvement"] },
+  { id: "oversight", label: "Safety & oversight", topics: ["alignment", "interpretability", "safety-risk", "governance-policy"] },
+] as const satisfies readonly { id: string; label: string; topics: readonly RootTopicId[] }[];
+
+const BROWSE_TOPIC_NOTES: Record<RootTopicId | "self-improvement-memory", { description: string; aliases: readonly string[] }> = {
+  "capabilities-agi": { description: "What frontier models can do, from reasoning to long tasks.", aliases: ["capabilities", "AGI progress"] },
+  "compute-scaling": { description: "Training and inference compute, scaling laws, and infrastructure.", aliases: ["compute", "scaling"] },
+  "forecasting-timelines": { description: "Forecasts of when advanced AI may arrive and how quickly it could improve.", aliases: ["forecasting", "AGI timelines"] },
+  "automating-ai-research": { description: "AI systems that carry out parts of scientific or machine-learning research.", aliases: ["research automation"] },
+  "recursive-self-improvement": { description: "Whether AI can improve itself or help build more capable successors.", aliases: ["RSI", "recursive self-improvement"] },
+  alignment: { description: "Training objectives, scalable oversight, and keeping AI systems under control.", aliases: ["AI alignment", "Alignment & Control", "alignment and control"] },
+  interpretability: { description: "Methods for understanding how models arrive at their outputs.", aliases: ["mechanistic interpretability"] },
+  "safety-risk": { description: "Safety evaluations, dangerous capabilities, and loss-of-control risks.", aliases: ["safety", "AI safety"] },
+  "governance-policy": { description: "Rules, institutions, and policies for frontier AI.", aliases: ["policy", "governance", "AI governance"] },
+  "self-improvement-memory": { description: "How systems retain lessons and revise the tools or procedures they use.", aliases: ["SIM", "self-improvement memory"] },
+};
+
+const topicFilterKey = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
+const TOPIC_ID_BY_FILTER_NAME = new Map([
+  ...Object.entries(BROWSE_TOPIC_NOTES).flatMap(([id, { aliases }]) => aliases.map((alias) => [topicFilterKey(alias), id] as const)),
+  ...ONTOLOGY_TOPICS.map(({ id, label }) => [topicFilterKey(label), id] as const),
+]);
+
+export function normalizeTopicFilter(value: string): string {
+  const key = topicFilterKey(value);
+  return TOPIC_MAP.has(key) ? key : TOPIC_ID_BY_FILTER_NAME.get(key) ?? "";
+}
+
+export function getBrowseTopic(id: string) {
+  const topic = TOPIC_MAP.get(id);
+  if (!topic) return null;
+  const rootId = resolveRootId(id);
+  const note = Object.hasOwn(BROWSE_TOPIC_NOTES, id) ? BROWSE_TOPIC_NOTES[id as keyof typeof BROWSE_TOPIC_NOTES] : null;
+  return { id, label: topic.label, rootId, description: note?.description, aliases: note?.aliases ?? [] };
+}
+
 // Masks geometric/modality/stakeholder "alignment" phrases before testing bare "alignment" so CV/video/enterprise papers
 // never masquerade as AI alignment stories (closes Gap B1 from bake-off analysis.json).
 export function maskNonSafetyAlignment(text: string): string {
@@ -297,16 +335,22 @@ export function tagText(title: string, summary = ""): TagResult {
   };
 }
 
-// Deterministic ontology query expansion: searching "RLHF", "mesa-optimization", or "monosemanticity" surfaces its canonical topic ID.
 export function expandSearchToTopicIds(query: string): string[] {
-  const q = query.trim();
+  const q = query.trim().replace(/\s+/g, " ").toLowerCase();
   if (q.length < 3) return [];
-  const res = tagText(`${q} in frontier AI models`, "");
-  const ids = new Set<string>(res.topics.map((t) => t.id));
-  for (const t of ONTOLOGY_TOPICS) {
-    if (t.label.toLowerCase().includes(q.toLowerCase())) {
-      ids.add(t.id);
+
+  // The whole query must name a topic; a topic term inside a title is not search intent.
+  const direct = new Set<string>();
+  const roots = new Set<RootTopicId>();
+  for (const topic of COMPILED_TOPICS) {
+    if (
+      q === topic.def.id || q === topic.def.label.toLowerCase() ||
+      topic.canonical.some(({ re }) => re.exec(q)?.[0] === q) ||
+      topic.extended.some(({ re }) => re.exec(q)?.[0] === q)
+    ) {
+      direct.add(topic.def.id);
+      roots.add(topic.rootId);
     }
   }
-  return [...ids].slice(0, 5);
+  return [...new Set([...direct, ...roots])].slice(0, 5);
 }

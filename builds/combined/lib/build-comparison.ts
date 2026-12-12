@@ -53,7 +53,7 @@ export const COMPARISON: ComparisonRow[] = ComparisonRowSchema.array().parse([
   },
   {
     id: "scoring",
-    area: "Significance score",
+    area: "Rule-based scoring",
     matt: "One paid model call per story, off when no key, capped at 5 a day.",
     john: "Free 0–100 rule-based score with a point-by-point breakdown, plus a 3-tier model cascade.",
     pickedFrom: "john",

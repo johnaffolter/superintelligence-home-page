@@ -3,7 +3,7 @@ import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
-import { DIRECTORY_GROUPS, DIRECTORY_ROUTES, ROUTE_GROUPS } from "@/lib/route-experience";
+import { ROUTES } from "@/lib/route-experience";
 import { normalizeTheme, THEME_SPECS } from "@/lib/theme";
 import { getCurrentUser } from "@/lib/auth";
 import "./globals.css";
@@ -31,7 +31,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f5f1" },
+    { media: "(prefers-color-scheme: light)", color: THEME_SPECS.light.swatchHex },
     { media: "(prefers-color-scheme: dark)", color: "#121211" },
   ],
 };
@@ -47,7 +47,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang="en"
       data-theme={theme}
-      className={`${darkClass}${display.variable} ${sans.variable} ${mono.variable}`}
+      className={`bg-background font-sans ${darkClass}${display.variable} ${sans.variable} ${mono.variable}`}
     >
       <body>
         <a href="#main-content" className="skip-to-content">
@@ -63,18 +63,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <Link href="/" className="site-footer-title">Superintelligence Research Index</Link>
               <p>For research and education only. Nothing on this site is legal, medical, health, or investment advice.</p>
             </div>
-            <nav className="footer-links" aria-label="Explore the Research Index">
-              {DIRECTORY_GROUPS.map((group) => (
-                <section key={group} aria-labelledby={`footer-${group}`}>
-                  <h2 id={`footer-${group}`}>{ROUTE_GROUPS[group]}</h2>
-                  <ul>
-                    {DIRECTORY_ROUTES.filter(([, route]) => route.group === group).map(([id, route]) => (
-                      <li key={id}><Link href={route.path} prefetch={false}>{route.label}</Link></li>
-                    ))}
-                    {group === "tools" ? <li><a href="/api/feed.atom">Atom feed</a> <span aria-hidden="true">·</span> <a href="/api/sources.opml">OPML</a></li> : null}
-                  </ul>
-                </section>
-              ))}
+            <nav className="footer-links" aria-label="Reference and exports">
+              <Link href={ROUTES.method.path}>Selection method</Link>
+              <Link href={ROUTES.sources.path}>Sources</Link>
+              <a href="/api/feed.atom">Atom feed</a>
+              <a href="/api/sources.opml">Source list (OPML)</a>
             </nav>
           </div>
         </footer>

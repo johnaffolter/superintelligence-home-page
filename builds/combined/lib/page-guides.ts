@@ -14,11 +14,18 @@ export const PERSONA_GUIDES = [
   { id: "pulse", title: "Read a deeper analysis", description: "See how Pulse separates source evidence from editorial judgment in a public sample.", href: "/pulse#sample", action: "Open the Pulse sample" },
 ] as const satisfies readonly (Guide & { id: string })[];
 
-type PersonaGuide = (typeof PERSONA_GUIDES)[number];
-const FIRST_VISIT_GOALS = new Set<PersonaGuide["id"]>(["brief", "evidence", "coverage", "reading-list"]);
+export type PersonaGuide = (typeof PERSONA_GUIDES)[number];
+const GUIDE_BY_ID = new Map(PERSONA_GUIDES.map((guide) => [guide.id, guide]));
+const READER_GUIDE_SECTIONS = [
+  { id: "read", label: "Read & save", entries: ["brief", "pulse", "reading-list"] },
+  { id: "check", label: "Check the evidence", entries: ["evidence", "coverage", "ledger"] },
+  { id: "contribute", label: "Review & share", entries: ["practice", "publishing", "build"] },
+] as const satisfies readonly { id: string; label: string; entries: readonly PersonaGuide["id"][] }[];
 
-export const FIRST_VISIT_GUIDES = PERSONA_GUIDES.filter(({ id }) => FIRST_VISIT_GOALS.has(id));
-export const MORE_RESEARCH_GUIDES = PERSONA_GUIDES.filter(({ id }) => !FIRST_VISIT_GOALS.has(id));
+export const READER_GUIDE_GROUPS = READER_GUIDE_SECTIONS.map(({ entries, ...section }) => ({
+  ...section,
+  guides: entries.map((id) => GUIDE_BY_ID.get(id)!),
+}));
 
 export function getPageGuide(pathname: string): (Guide & { related: RouteAction[] }) | undefined {
   const id = routeForPath(pathname);

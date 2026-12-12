@@ -4,8 +4,9 @@ export { computeBestStoryScore };
 import { ensureSchema, resolveSchemaName, S, sql, withPublicFeedRead, type QuerySql } from "./db";
 import { buildHistoryTasks } from "./history";
 import { getOrComputeJit, scopedJitKey } from "./jit";
-import { expandSearchToTopicIds, ROOT_TOPICS, TOPIC_LABEL_BY_ID } from "./ontology";
+import { expandSearchToTopicIds, normalizeTopicFilter, ROOT_TOPICS, TOPIC_LABEL_BY_ID } from "./ontology";
 import { evaluatePaperRigor } from "./paper-rigor";
+import { topicActivityWindow } from "./topic-activity";
 import {
   AssessmentTrailStepSchema,
   BriefSpecSchema,
@@ -333,25 +334,6 @@ function selectStoryColumns(viewerUserId: string | null, sql: QuerySql = sharedS
   `;
 }
 
-// Allows common topic aliases (e.g. "capabilities" -> "capabilities-agi", "safety" -> "safety-risk")
-const TOPIC_ALIASES: Record<string, string> = {
-  capabilities: "capabilities-agi",
-  safety: "safety-risk",
-  forecasting: "forecasting-timelines",
-  compute: "compute-scaling",
-  policy: "governance-policy",
-  governance: "governance-policy",
-  rsi: "recursive-self-improvement",
-  sim: "self-improvement-memory",
-};
-
-export function normalizeTopicFilter(rawTopic: string): string {
-  const clean = rawTopic.trim().toLowerCase();
-  if (!clean) return "";
-  const resolved = TOPIC_ALIASES[clean] ?? clean;
-  return TOPIC_LABEL_BY_ID.has(resolved) ? resolved : "";
-}
-
 export type TopicCount = {
   id: string;
   label: string;
@@ -529,9 +511,12 @@ async function queryStories(query: FeedQuery, userId: string | null, sql: QueryS
         ${searchClause}
     `,
     getOrComputeJit(scopedJitKey(userId ? "corpus-telemetry" : "public-corpus-telemetry"), 15_000, async () => {
+      const activityWindow = topicActivityWindow(now);
       const [topicCountRows, sourceStatsRows] = await Promise.all([
-        sql<{ topic_id: string; n: string }[]>`
-          SELECT st.topic_id, count(DISTINCT s.id)::text AS n
+        sql<{ topic_id: string; n: string; recent: string; previous: string }[]>`
+          SELECT st.topic_id, count(DISTINCT s.id)::text AS n,
+            count(DISTINCT s.id) FILTER (WHERE s.published_at BETWEEN ${activityWindow.recentFrom}::timestamptz AND ${activityWindow.through}::timestamptz)::text AS recent,
+            count(DISTINCT s.id) FILTER (WHERE s.published_at >= ${activityWindow.previousFrom}::timestamptz AND s.published_at < ${activityWindow.recentFrom}::timestamptz)::text AS previous
           FROM ${S()}.story_topics st
           JOIN ${S()}.stories s ON s.id = st.story_id
           WHERE ${indexEligible(sql)} AND st.is_root = true
@@ -547,13 +532,13 @@ async function queryStories(query: FeedQuery, userId: string | null, sql: QueryS
           WHERE ${indexEligible(sql)}
         `,
       ]);
-      const countMap = new Map(topicCountRows.map((r) => [r.topic_id, Number(r.n)]));
+      const countMap = new Map(topicCountRows.map((row) => [row.topic_id, row]));
       return {
-        topicCounts: ROOT_TOPICS.map((rt) => ({
-          id: rt.id,
-          label: rt.label,
-          count: countMap.get(rt.id) ?? 0,
+        topicCounts: ROOT_TOPICS.map(({ id, label }) => ({ id, label, count: Number(countMap.get(id)?.n ?? 0) })),
+        topicActivity: ROOT_TOPICS.map(({ id, label }) => ({
+          id, label, recent: Number(countMap.get(id)?.recent ?? 0), previous: Number(countMap.get(id)?.previous ?? 0),
         })),
+        topicActivityWindow: activityWindow,
         activeSourceCount: Number(sourceStatsRows[0]?.sources ?? 0),
         activeKindCount: Number(sourceStatsRows[0]?.kinds ?? 0),
       };
@@ -565,6 +550,8 @@ async function queryStories(query: FeedQuery, userId: string | null, sql: QueryS
     hasMore: page < MAX_FEED_PAGE && rows.length > PAGE_SIZE,
     totalMatching: Number(countRows[0]?.n ?? 0),
     topicCounts: corpusMeta.topicCounts,
+    topicActivity: corpusMeta.topicActivity,
+    topicActivityWindow: corpusMeta.topicActivityWindow,
     activeSourceCount: corpusMeta.activeSourceCount,
     activeKindCount: corpusMeta.activeKindCount,
   };

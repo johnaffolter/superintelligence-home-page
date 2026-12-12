@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseFeedQuery, serializeAtomFeedQuery } from "../../lib/schemas.ts";
+import { getFeedPresetSelection, parseFeedQuery, serializeAtomFeedQuery } from "../../lib/schemas.ts";
+
+it("distinguishes an active preset from one overridden by the link", () => {
+  assert.equal(getFeedPresetSelection(parseFeedQuery({ preset: "empirical-papers", page: "2" }))?.modified, false);
+  const override = getFeedPresetSelection(parseFeedQuery({ preset: "empirical-papers", evidence: "all" }));
+  assert.equal(override?.preset.id, "empirical-papers");
+  assert.equal(override?.modified, true);
+  assert.equal(getFeedPresetSelection(parseFeedQuery({ preset: "missing" })), null);
+});
 
 describe("Atom subscription query", () => {
   it("keeps the resolved view filters but follows the first page", () => {

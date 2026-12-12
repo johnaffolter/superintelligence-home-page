@@ -1,19 +1,55 @@
-# Runs the combined build's type check and tests (builds/combined, the final site) on every pull
-# request and every push to main. The acceptance tests use a throwaway Postgres database in the
-# runner with synthetic sample data only; they never touch the live database.
 name: Combined CI
 on:
   pull_request:
+  merge_group:
   push:
-    branches: [main]
+    branches: [main, bakeoff/v0-john]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: combined-ci-${{ github.ref }}
+  group: combined-ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
-    name: Type check and tests (builds/combined)
+  scope:
+    name: Detect Combined changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    outputs:
+      combined: ${{ steps.paths.outputs.combined }}
+      classroom: ${{ steps.paths.outputs.classroom }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+          fetch-depth: 2
+      - name: Check the full event range
+        id: paths
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          changed() {
+            if git diff --quiet --no-ext-diff --no-renames "$BASE" HEAD -- "$@"; then
+              printf 'false'
+            else
+              printf 'true'
+            fi
+          }
+          # On manual runs, new refs, or inaccessible history, do not skip checks.
+          if [[ ! "$BASE" =~ ^[0-9a-f]{40}$ || "$BASE" =~ ^0+$ ]] ||
+            { ! git cat-file -e "$BASE^{commit}" 2>/dev/null &&
+              ! git fetch --no-tags --depth=1 origin "$BASE"; }; then
+            printf 'combined=true\nclassroom=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          printf 'combined=%s\n' "$(changed builds/combined .github/workflows/combined-ci.yml)" >> "$GITHUB_OUTPUT"
+          printf 'classroom=%s\n' "$(changed builds/combined/app/presentation builds/combined/public/presentation-media 'builds/combined/public/team-7-*' builds/combined/scripts/check-classroom-exports.py .github/workflows/combined-ci.yml)" >> "$GITHUB_OUTPUT"
+
+  prechecks:
+    name: Combined typecheck and tests
+    needs: scope
+    if: needs.scope.outputs.combined == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -24,26 +60,58 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_DB: si_combined_ci
-          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_PASSWORD: disposable_ci_only
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres"
+          --health-cmd "pg_isready -U postgres -d si_combined_ci"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgres://postgres@localhost:5432/si_combined_ci
+      DATABASE_URL: postgres://postgres:disposable_ci_only@localhost:5432/si_combined_ci
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: builds/combined/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Type check
         run: npm run typecheck
-      - name: Unit and acceptance tests
+      - name: Unit tests and isolated Postgres acceptance tests
         run: npm run test:unit
+      - name: Verify classroom exports
+        if: needs.scope.outputs.classroom == 'true'
+        run: |
+          if ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          python3 -m venv "$RUNNER_TEMP/classroom-check"
+          "$RUNNER_TEMP/classroom-check/bin/pip" install pymupdf==1.26.7
+          "$RUNNER_TEMP/classroom-check/bin/python" scripts/check-classroom-exports.py
+
+  gate:
+    # Select this stable check in GitHub or Vercel; unrelated changes also get a result.
+    name: Combined preflight
+    if: always()
+    needs: [scope, prechecks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require successful checks for changed inputs
+        shell: bash
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          COMBINED_CHANGED: ${{ needs.scope.outputs.combined }}
+          PRECHECK_RESULT: ${{ needs.prechecks.result }}
+        run: |
+          [[ "$SCOPE_RESULT" == success ]] && {
+            [[ "$COMBINED_CHANGED" == true && "$PRECHECK_RESULT" == success ]] ||
+            [[ "$COMBINED_CHANGED" == false && "$PRECHECK_RESULT" == skipped ]];
+          }

@@ -1,28 +1,41 @@
 import { BEST_SCORE_POLICY, BEST_SCORE_WEIGHTS, getBestStoryScoreBreakdown } from "@/lib/analysis";
 import { storyPath } from "@/lib/editorial";
-import { SCORE_BENCHMARK_HREF, SCORE_GUIDE_HREF, SCORE_LIMIT, selectLiveScoreExamples } from "@/lib/score-reading";
+import { formatRecordedAssessment, SCORE_BENCHMARK_HREF, SCORE_GUIDE_HREF, SCORE_LIMIT, selectLiveScoreExamples, STORY_SCORE_LABELS } from "@/lib/score-reading";
 import { StoryScoreFacts } from "./story-score-facts";
 import { FEED_SCORE_EXAMPLES } from "@/lib/scoring-evaluation";
 import { serializeAnalysisLabQuery } from "@/lib/schemas";
 import type { StoryView } from "@/lib/stories";
 
-export function CompositePoints({ score }: { score: ReturnType<typeof getBestStoryScoreBreakdown> }) {
+type CompositeInput = Parameters<typeof getBestStoryScoreBreakdown>[0];
+
+const formatPoints = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
+export function CompositePoints({ input, kind = "recorded" }: { input: CompositeInput; kind?: "recorded" | "preview" }) {
+  const score = getBestStoryScoreBreakdown(input);
+  const weights = BEST_SCORE_WEIGHTS;
   const rows = [
-    ["Assessment points", score.assessment, BEST_SCORE_WEIGHTS.assessment],
-    ["Significance points", score.significance, BEST_SCORE_WEIGHTS.significance],
-    ["Rigor points", score.rigor, BEST_SCORE_WEIGHTS.rigor],
+    [kind === "preview" ? STORY_SCORE_LABELS.preview : STORY_SCORE_LABELS.assessment, formatRecordedAssessment(input.aiScore), `${formatPoints.format(score.assessment)} / ${weights.assessment}`],
+    [STORY_SCORE_LABELS.significance, `${input.significanceScore}/100`, `${formatPoints.format(score.significance)} / ${weights.significance}`],
+    [STORY_SCORE_LABELS.rigor, `${input.rigorScore}/100`, `${formatPoints.format(score.rigor)} / ${weights.rigor}`],
+    ["Hype deduction", `${input.hypeScore}/100`, score.hypePenalty ? `−${formatPoints.format(score.hypePenalty)}` : "0"],
   ] as const;
   return <>
-    <dl className="scoring-facts">
-      {rows.map(([label, value, maximum]) => <div key={label}><dt>{label}</dt><dd>{value.toFixed(1)} / {maximum}</dd></div>)}
-      <div><dt>Hype deduction</dt><dd>{score.hypePenalty ? `−${score.hypePenalty.toFixed(1)}` : "None"}</dd></div>
-    </dl>
-    <p><strong>{score.score}/100</strong> from {score.raw.toFixed(1)} raw points out of {BEST_SCORE_POLICY.rawMaximum}. The index scales the unrounded total to 100, rounds it for display, and limits it to 0–100. The rows above are rounded for reading.</p>
+    <table className="composite-ledger">
+      <caption className="sr-only">Inputs and contributions to the ranking score</caption>
+      <thead><tr><th scope="col">Factor</th><th scope="col">Input</th><th scope="col">Raw points</th></tr></thead>
+      <tbody>
+        {rows.map(([label, value, points]) => <tr key={label}><th scope="row">{label}</th><td>{value}</td><td>{points}</td></tr>)}
+      </tbody>
+      <tfoot>
+        <tr><th scope="row" colSpan={2}>Net raw points</th><td>{formatPoints.format(score.raw)} / {BEST_SCORE_POLICY.rawMaximum}</td></tr>
+        <tr><th scope="row" colSpan={2}>{kind === "preview" ? STORY_SCORE_LABELS.compositePreview : STORY_SCORE_LABELS.composite}</th><td>{score.score} / 100</td></tr>
+      </tfoot>
+    </table>
+    <p className="composite-note">The index divides the unrounded net points by {BEST_SCORE_POLICY.rawMaximum}, scales to 100, rounds to a whole number, and clips to 0–100. The raw points shown are rounded; a missing assessment adds zero points, not a 0/10 rating.</p>
   </>;
 }
 
 const exampleInputs = { aiScore: 8, significanceScore: 50, rigorScore: 50, hypeScore: 0 } as const;
-const exampleComposite = getBestStoryScoreBreakdown(exampleInputs);
 const exampleWithoutAssessment = getBestStoryScoreBreakdown({ ...exampleInputs, aiScore: null });
 
 export function CompositeRubric() {
@@ -33,14 +46,14 @@ export function CompositeRubric() {
     <details className="advanced-filters-disclosure">
       <summary>Show the exact ranking formula and a worked total</summary>
       <dl className="story-assessment-summary">
-        <div><dt>Assessment · up to {weights.assessment} points</dt><dd>Subtract {assessmentFloor} from the recorded rating, divide by {assessmentRange}, then multiply by {weights.assessment}. Values at or below {assessmentFloor}/10, and missing assessments, contribute zero points.</dd></div>
+        <div><dt>Assessment · up to {weights.assessment} points</dt><dd>Subtract {assessmentFloor} from the recorded rating, divide by {assessmentRange}, multiply by {weights.assessment}, then clip the contribution to 0–{weights.assessment}. Values at or below {assessmentFloor}/10, and missing assessments, contribute zero points.</dd></div>
         <div><dt>Significance · up to {weights.significance} points</dt><dd>Divide significance by 100 and multiply by {weights.significance}. Legacy feed-count points are excluded.</dd></div>
         <div><dt>Rigor · up to {weights.rigor} points</dt><dd>Divide the rigor signal by 100 and multiply by {weights.rigor}.</dd></div>
         <div><dt>Hype · deduct up to {weights.hype} points</dt><dd>Below {hypeThreshold}/100 there is no deduction. At or above {hypeThreshold}, subtract {hypeFloor} from hype, divide by {hypeRange}, and multiply by {weights.hype}. Hype is a signal for unsupported or sweeping wording, not a finding of falsehood.</dd></div>
         <div><dt>Display score</dt><dd>Divide the raw total by {rawMaximum}, multiply by 100, round to a whole number, and limit the result to 0–100. Votes and the number of feeds add nothing.</dd></div>
       </dl>
       <p><strong>Fixed arithmetic example, not an indexed story:</strong> {exampleInputs.aiScore}/10 assessment, {exampleInputs.significanceScore}/100 significance, {exampleInputs.rigorScore}/100 rigor, and {exampleInputs.hypeScore}/100 hype.</p>
-      <CompositePoints score={exampleComposite} />
+      <CompositePoints input={exampleInputs} />
       <p>With the same text signals but no recorded assessment, the composite is <strong>{exampleWithoutAssessment.score}/100</strong>. A missing assessment is not a 0/10 rating.</p>
     </details>
   </>;
@@ -96,7 +109,7 @@ function FixedScoreExamples() {
         <li key={example.id}>
           <h3>{example.label}</h3>
           <p>{example.explanation}</p>
-          <p><strong>{example.rulesScore.toFixed(1)}/10</strong> rules estimate · <strong>{example.composite}/100</strong> composite preview</p>
+          <p><strong>{example.rulesScore.toFixed(1)}/10</strong> {STORY_SCORE_LABELS.preview.toLowerCase()} · <strong>{example.composite}/100</strong> {STORY_SCORE_LABELS.compositePreview.toLowerCase()}</p>
           <a className="research-text-link" href={`${serializeAnalysisLabQuery({ tab: "worked-examples", example: example.id })}#examples-heading`}>{example.title}: see the scoring</a>
         </li>
       ))}

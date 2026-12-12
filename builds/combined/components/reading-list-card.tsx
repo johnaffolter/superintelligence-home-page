@@ -75,9 +75,11 @@ export function ReadingListCard({
               <h3 className="reading-list-item-title"><Link href={item.href}>{item.title}</Link></h3>
               <p className="reading-list-excerpt">{item.excerpt || headlineContext(item.sourceUrl)}</p>
               <div className="reading-list-item-foot">
-                <span>Index evidence label: {item.evidence}</span>
-                {item.scoreHref && <Link href={item.scoreHref}>Score breakdown<span className="sr-only"> for {item.title}</span> <span aria-hidden="true">→</span></Link>}
-                <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer">{domainOf(item.sourceUrl) === "news.google.com" ? "Read via Google News" : "Original source"} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span></a>
+                <span className="reading-list-evidence">Evidence type: {item.evidence}</span>
+                <span className="reading-list-links">
+                  {item.scoreHref && <Link href={item.scoreHref}>Why it ranks<span className="sr-only"> for {item.title}</span> <span aria-hidden="true">→</span></Link>}
+                  <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer">{domainOf(item.sourceUrl) === "news.google.com" ? "Read via Google News" : "Original source"} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span></a>
+                </span>
               </div>
             </li>
           ))}

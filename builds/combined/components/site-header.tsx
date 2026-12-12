@@ -49,14 +49,9 @@ export function SiteHeader({
               </form>
             </>
           ) : (
-            <>
-              <Link href={ROUTES.signin.path} className="btn-ghost btn-small">
-                {ROUTES.signin.label}
-              </Link>
-              <Link href={ROUTES.signup.path} className="btn-primary btn-small">
-                {ROUTES.signup.label}
-              </Link>
-            </>
+            <Link href={ROUTES.signin.path} className="btn-ghost btn-small">
+              {ROUTES.signin.label}
+            </Link>
           )}
         </div>
       </div>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AnalysisResearchPapers } from "@/components/analysis-research-papers";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { EvidenceCalibrationPanel } from "@/components/evidence-calibration-panel";
 import { InteractivePaperFigure } from "@/components/interactive-paper-figure";
@@ -12,7 +13,7 @@ import { WORKED_EVALUATION_EXAMPLES } from "@/lib/canon-stories";
 import { harnessHref, resolveAnalysisView, workedExampleInput, workedExampleLinks } from "@/lib/evidence-replay";
 import { ExampleComparison } from "@/components/example-comparison";
 import { ScoringHandoff } from "@/components/scoring-handoff";
-import { paperInspectionLinks, resolvePaperInspection } from "@/lib/paper-inspection-input";
+import { FICTIONAL_NEWSLETTER, paperInspectionLinks, resolvePaperInspection } from "@/lib/paper-inspection-input";
 import { RESEARCH_ACTIONS } from "@/lib/route-experience";
 import type { UrlQuery } from "@/lib/schemas";
 import {
@@ -23,7 +24,7 @@ import {
 
 export const metadata: Metadata = {
   title: "Research reading guide",
-  description: "Follow primary sources, understand why stories match a topic, and distinguish index scores from evidence for a claim.",
+  description: "Read original research, compare fixed scoring examples, inspect a passage, and see what the index’s tests measure.",
 };
 
 export const dynamic = "force-dynamic";
@@ -31,16 +32,24 @@ export const dynamic = "force-dynamic";
 function AnalysisNavigation({ state }: { state: ReturnType<typeof resolveAnalysisView> }) {
   const { view, links, inspectorHref, benchmarkHref } = state;
   const primary = [
-    { id: "guide", label: "Guide", href: links.guide },
-    { id: "worked-examples", label: "Examples", href: links.example.split("#")[0] },
-    { id: "live-inspector", label: "Inspect", href: inspectorHref.split("#")[0] },
+    { id: "guide", label: "Guide", description: "Sources and score definitions", href: links.guide },
+    { id: "worked-examples", label: "Examples", description: "Compare fixed samples", href: links.example.split("#")[0] },
+    { id: "live-inspector", label: "Inspect", description: "Check a passage", href: inspectorHref.split("#")[0] },
   ];
   return <div className="analysis-nav">
-    <nav className="guide-nav analysis-views" aria-label="Research analysis sections">
-      {primary.map(({ id, label, href }) => <a key={id} href={href} aria-current={view === id ? "page" : undefined}>{label}</a>)}
+    <nav className="guide-nav analysis-views" aria-label="Reader guides">
+      {primary.map(({ id, label, description, href }) => (
+        <a key={id} href={href} aria-current={view === id ? "page" : undefined} aria-labelledby={`analysis-label-${id}`} aria-describedby={`analysis-nav-${id}`}>
+          <span id={`analysis-label-${id}`}>{label}</span>
+          <span id={`analysis-nav-${id}`} className="sr-only">{description}</span>
+        </a>
+      ))}
     </nav>
-    <nav aria-label="Scoring evidence">
-      <a className="analysis-secondary" href={benchmarkHref} aria-current={view === "sim-loop" ? "page" : undefined}>Scoring tests <span aria-hidden="true">↗</span></a>
+    <nav className="analysis-test-nav" aria-label="Scoring evidence">
+      <a className="analysis-secondary" href={benchmarkHref} aria-current={view === "sim-loop" ? "page" : undefined} aria-labelledby="analysis-label-tests" aria-describedby="analysis-nav-tests">
+        <span id="analysis-label-tests">Scoring tests</span>
+        <span id="analysis-nav-tests" className="sr-only">Replay benchmark cases</span>
+      </a>
     </nav>
   </div>;
 }
@@ -59,14 +68,20 @@ export default async function AnalysisLabPage({
     return <>
       <RouteHero route="analysis" title={showExample ? RESEARCH_ACTIONS.scores.label : undefined}
         description={showExample ? "Run the same scoring rules on fixed samples. These are not live ratings." : undefined}
-        primary={false} related={showExample ? [] : undefined} />
+        primary={false} related={[]} />
       <AnalysisNavigation state={state} />
       {showExample ? <div className="guide-utilities" role="group" aria-label="Share the selected example">
         <CopyLinkButton relativeHref={links.example} />
         <a href={links.json} className="btn-secondary btn-small">Replay JSON</a>
         {selectedExample.id !== WORKED_EVALUATION_EXAMPLES[0].id || against ? <Link href={RESEARCH_ACTIONS.scores.href} className="btn-ghost btn-small">Reset examples</Link> : null}
       </div> : null}
+      {!showExample ? <nav className="story-reading-links analysis-jumps" aria-label="On this page">
+        <a href="#reading-case">Featured study</a>
+        <a href="#score-guide">How to read index scores</a>
+        <a href="#research-papers">Research papers</a>
+      </nav> : null}
       <ResearchReadingGuide example={selectedExample} against={against} showExample={showExample} />
+      {!showExample ? <AnalysisResearchPapers /> : null}
     </>;
   }
 
@@ -76,11 +91,7 @@ export default async function AnalysisLabPage({
     const sampleInput = workedExampleInput(selectedExample);
     const sampleRun = paperInspectionLinks(sampleInput, selectedExample.id, against);
     const fixedShare = !custom && sampleRun ? { inputPage: sampleRun.page, page: links.inspector, json: links.json } : null;
-    const secondaryExample = paperInspectionLinks({
-      title: "A newsletter reports an AI alignment result",
-      summary: "A report says a frontier AI study improved oversight accuracy by 18%. That may depend on the tasks. The report does not explain how the baseline was chosen.",
-      url: "", sourceKind: "newsletter", sourceCount: 1,
-    }, selectedExample.id, against);
+    const secondaryExample = paperInspectionLinks(FICTIONAL_NEWSLETTER, selectedExample.id, against);
     return <>
       <header className="inspector-heading">
         <h1 className="feed-heading" id="inspector-heading">{RESEARCH_ACTIONS.inspector.label}</h1>
@@ -128,7 +139,10 @@ export default async function AnalysisLabPage({
           <div className="guide-section-intro">
             <h2 id="harness-intro-heading" className="section-heading">What the tests check</h2>
             <p className="section-lede">These {SI_BENCHMARK_CASES.length} fixed curation cases check scoring behavior. They are not live stories or independent assessments.</p>
-            <Link className="research-text-link" href={RESEARCH_ACTIONS.scoringComparison.href}>{RESEARCH_ACTIONS.scoringComparison.label}</Link>
+            <nav className="story-reading-links" aria-label="Scoring methods and references">
+              <Link href={RESEARCH_ACTIONS.scoringComparison.href}>{RESEARCH_ACTIONS.scoringComparison.label}</Link>
+              <a href={`${links.guide}#papers-evaluation`}>Read the evaluation papers</a>
+            </nav>
           </div>
           <details id="harness-round" tabIndex={-1} className="advanced-filters-disclosure guide-harness-disclosure research-anchor" open={explicitRound}>
             <summary><span>View harness rounds and decoder replay</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
