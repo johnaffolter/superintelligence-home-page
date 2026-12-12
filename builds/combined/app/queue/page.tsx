@@ -8,7 +8,10 @@ import {
   listQueue,
   QUEUE_PAGE_SIZE,
   queueCounts,
+  NOTE_PLACEHOLDER,
+  NOTE_STEPS,
   ReviewVerdictSchema,
+  VERDICT_CRITERIA,
   VERDICT_LABEL,
   type QueueItem,
 } from "@/lib/review-queue";
@@ -49,6 +52,15 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
       <details className="advanced-filters-disclosure">
         <summary>How verdicts are settled</summary>
         <p>A verdict needs at least {CONSENSUS_QUORUM} matching votes from approved reviewers and more than half of all votes.</p>
+        <dl className="verdict-criteria">
+          {VERDICTS.map((v) => (
+            <div key={v}>
+              <dt>{VERDICT_LABEL[v]}</dt>
+              <dd>{VERDICT_CRITERIA[v]}</dd>
+            </div>
+          ))}
+        </dl>
+        <p>A useful note states the {NOTE_STEPS.join(", ").toLowerCase()}: what you expected, what the source shows instead, one concrete example, and the evidence that would settle it.</p>
       </details>
 
       {items.length === 0 ? (
@@ -106,6 +118,10 @@ function QueueRow({ item, canVote }: { item: QueueItem; canVote: boolean }) {
         <form method="post" action={`/api/review/${item.storyId}/verdict`} className="verdict-form">
         <input type="hidden" name="queueId" value={item.queueId} />
           <input type="hidden" name="returnTo" value="/queue" />
+          <label className="verdict-note">
+            <span>Optional note: expected, observed, example, evidence</span>
+            <textarea name="note" maxLength={280} rows={2} placeholder={NOTE_PLACEHOLDER} />
+          </label>
           <fieldset>
             <legend className="sr-only">Your verdict for {item.title}</legend>
             {VERDICTS.map((v) => (

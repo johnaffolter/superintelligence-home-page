@@ -3556,6 +3556,41 @@ article.story h2 a:hover {
   background: var(--accent-soft);
 }
 
+.verdict-note {
+  display: grid;
+  gap: 0.3rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.verdict-note textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.65rem;
+  resize: vertical;
+}
+
+.verdict-criteria {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.verdict-criteria dt {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.verdict-criteria dd {
+  margin: 0;
+}
+
 .verdict-form fieldset {
   border: 0;
   padding: 0;
