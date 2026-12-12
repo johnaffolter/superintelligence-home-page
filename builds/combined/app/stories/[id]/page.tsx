@@ -12,6 +12,7 @@ import { buildAssessmentEvidence, firstLocatedTopicMatch } from "@/lib/assessmen
 import { getCurrentUser } from "@/lib/auth";
 import { DAILY_INTAKE_HREF, WEEKLY_DIGEST_HREF } from "@/lib/editorial";
 import { isFeedStoryReturn, safeFeedReturn } from "@/lib/feed-return";
+import { describeLabel } from "@/lib/label-glossary";
 import { EXPLANATION_LABEL, resolveReadingExplanation } from "@/lib/reading-explanation";
 import { paperInspectionLinks } from "@/lib/paper-inspection-input";
 import { getSourceReadingNote } from "@/lib/story-reading";
@@ -70,6 +71,8 @@ export default async function StoryProvenancePage({
   }) : null;
 
   const leadMatch = firstLocatedTopicMatch(evidence.indexed.topics);
+  const categoryDescription = describeLabel(headlineOnlyReporting ? "Indexed news headline" : story.updateType);
+  const evidenceDescription = describeLabel(story.evidenceLevel);
 
   return (
     <article className={trace.story}>
@@ -82,6 +85,7 @@ export default async function StoryProvenancePage({
           <time dateTime={story.publishedAt.toISOString()}>{publicationDate.format(story.publishedAt)}</time> UTC
         </p>
         <h1>{story.title}</h1>
+        {categoryDescription ? <p className={trace.meta}><span className="sr-only">What this label means: </span>{categoryDescription}</p> : null}
         {story.authors ? <p className={trace.meta}>{story.authors}</p> : null}
       </header>
 
@@ -120,7 +124,7 @@ export default async function StoryProvenancePage({
             <p className={trace.meta}>{SCORE_LIMIT} <a href={SCORE_GUIDE_HREF}>Read the scoring guide</a>.</p>
             <p className={trace.meta}>The shortlist uses scope and the recorded assessment, not the Best composite. Feed counts and votes add no ranking points.</p>
             <p><strong>{story.paperRigor.paperKind.label}:</strong> {story.paperRigor.paperKind.why}</p>
-            {!headlineOnlyReporting ? <p className={trace.meta}>Indexed evidence level: {story.evidenceLevel}</p> : null}
+            {!headlineOnlyReporting ? <p className={trace.meta}>Indexed evidence level: {story.evidenceLevel}{evidenceDescription ? ` — ${evidenceDescription}` : ""}</p> : null}
             {evidence.indexed.topics.length > 0 ? <details className="advanced-filters-disclosure">
               <summary><span>All matched topics</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
               <ul className="stack-list">{evidence.indexed.topics.map(({ id, labels, matches }) => (

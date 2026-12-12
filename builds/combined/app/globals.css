@@ -5649,5 +5649,17 @@ html.bg-background { background: var(--bg); }
 .score-summary-action { font-size: 0.8125rem; color: var(--muted); text-decoration: underline; text-underline-offset: 0.2em; }
 .reading-list-item-foot { align-items: center; }
 .reading-list-evidence { flex: 1 1 12rem; }
+.reading-list-evidence-note { display: block; margin-block-start: 0.125rem; color: var(--muted); font-size: 0.875rem; line-height: 1.45; }
+@media (max-width: 640px) {
+  .story-card .story-reading-links { margin: 0.5rem 0; gap: 0 1rem; }
+  .story-card .story-reading-links a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
+  .story-card .score-summary { min-block-size: 2.75rem; }
+  .story-card .score-meter { flex: none; white-space: nowrap; }
+  .story-card .score-meter-track { inline-size: 3.5rem; }
+  .story-card .score-summary-action { display: inline-flex; align-items: center; white-space: nowrap; }
+  .story-card details > summary.score-summary::after { content: none; }
+  .story-card .score-summary-action::after { content: ""; inline-size: 0.45rem; block-size: 0.45rem; border-inline-end: 1px solid currentColor; border-block-end: 1px solid currentColor; transform: rotate(45deg); margin-inline-start: 0.55rem; }
+  .story-card details[open] > summary .score-summary-action::after { transform: rotate(225deg); }
+}
 .reading-list-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.25rem; margin-inline-start: auto; }
 .reading-list-links a { display: inline-flex; align-items: center; min-block-size: 2.75rem; color: var(--text); text-underline-offset: 0.2em; }
