@@ -19,13 +19,13 @@ applies, an entry cites the requirement (REQ-NNN) or acceptance test (AT-NN) it 
 result with a workaround; Low is minor or cosmetic; "—" means it passed.
 
 **Evidence:** automated tests in `builds/combined/tests/unit/`, `builds/matt/tests/` and
-`builds/john/test/`, run by GitHub Actions on every push to `main` (Section 1); Matt's manual
+`builds/john/test/`, run by GitHub Actions under the workflow conditions described below; Matt's manual
 testing of the live site, Dec 5–7; classmates' test reports in the Canvas release thread
 (see [CLASSMATE_TESTING.md](CLASSMATE_TESTING.md)).
 
 ## 1. Automated tests and CI evidence
 
-Three GitHub Actions workflows run on every pull request and every push to `main`:
+The repository has three GitHub Actions workflows. Build A is path-filtered, and Combined CI detects relevant changes before running its build-specific jobs; a workflow run does not necessarily mean every job ran.
 
 | Workflow | What it runs | Tests |
 |----------|--------------|-------|
@@ -33,16 +33,15 @@ Three GitHub Actions workflows run on every pull request and every push to `main
 | [Build A CI](.github/workflows/build-a-ci.yml) | ESLint, type check, unit tests, then Playwright acceptance tests against Postgres | 17 unit, 33 acceptance |
 | [CI](.github/workflows/ci.yml) (Build B) | Unit, contract and spec acceptance tests | 46 suites; spec acceptance covers 18 of 18 testable requirements |
 
-**Latest runs on `main`:**
-- Commit `76e9db0` (Dec 9, current `main` head, merge of pull request #29):
-  [Combined CI passed](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/48428260830);
-  [Build B CI passed](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/48428260774).
-  Build A CI only runs when `builds/matt/` changes, and nothing there changed after `529aef6`.
-- Commit `529aef6` (Dec 8): [Build A CI passed](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/47991482583);
-  [Build B CI passed](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/47991482616)
-  on a re-run (see C3).
-- Classmate-testing fixes (pull request #32, not yet merged to `main`): Combined typecheck and
-  tests, Combined preflight and Build B tests all passed on the pull request.
+**CI snapshot, checked December 13:** `main` was at commit `c6af1f8` (merge of PR #34).
+[Combined CI passed](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/49165415649),
+[Build A CI passed](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/49165415666), and
+[Build B CI passed](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/49165415656).
+Check the [latest runs on `main`](https://github.com/johnaffolter/superintelligence-home-page/actions?query=branch%3Amain) again before submission.
+
+Earlier, commit `529aef6` had [Build A CI](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/47991482583) and
+[Build B CI](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/47991482616) pass, the latter on a re-run (see C3).
+The classmate-testing fixes in [PR #32](https://github.com/johnaffolter/superintelligence-home-page/pull/32) were merged into `bakeoff/v0-john` and are present on `main`; the live deployment has not been verified here.
 
 | # | What was tested | How | What happened | What we did | Severity |
 |---|-----------------|-----|---------------|-------------|----------|
@@ -92,8 +91,8 @@ People used the site without help. Full responses to classmates are in
 | # | What was tested | How | What happened | What we did | Severity |
 |---|-----------------|-----|---------------|-------------|----------|
 | U1 | First-time use by classmates (Canvas, Dec 4–5) | Francis Tran, Scott Zastrow, Ryan Chen and Niamh O'Neill used the live site on their own | All four understood the site's purpose. Niamh signed up, browsed, searched, filtered, saved, exported and voted with no issues | **Passed** | — |
-| U2 | Phone layout | Francis Tran used the site on a phone | Cluttered and hard to navigate | **Open:** simplify the mobile layout | Low |
-| U3 | Category labels | Scott Zastrow and Ryan Chen | Neither understood why a personal post was labeled "Research synthesis / analysis" | **Open:** a short explanation next to each label (John is working on it; not yet confirmed live) | Low |
+| U2 | Phone layout | Francis Tran used the site on a phone | Cluttered and hard to navigate | **Deferred:** card spacing was tightened in [PR #32](https://github.com/johnaffolter/superintelligence-home-page/pull/32); the broader beginner layout remains deferred. Live revision not checked here | Low |
+| U3 | Category labels | Scott Zastrow and Ryan Chen | They requested clearer category explanations | **Fixed in code:** explanations added in [PR #32](https://github.com/johnaffolter/superintelligence-home-page/pull/32), present on `main`; live revision not checked here | Low |
 | U4 | Too many links and buttons (Matt, Dec 5–7) | Matt used every tab as a first-time reader would | Many buttons only scroll half a page or repeat a tab: Browse research, Find a starting point, Weekly Digest, the Pulse scroll links, Copy link / JSON Twin, a second "Check the scoring", and "Inspect a paper", which repeats Worked examples. Overwhelming for a first-time user | **Open:** remove the redundant ones; decide which with John | Medium |
 | U5 | Pages written for developers, not readers (Matt) | Matt read Publish and share, the feed and data links (Atom, OPML, JSON), Compare builds, the scoring tests and the Pulse thesis and membership sections | Hard to follow without a coding background; Compare builds and Worked examples show early build results from builds that were stopped early | **Open:** remove or simplify; decide with John | Medium |
 | U6 | Plain-language labels (Matt) | Matt read the filters and the provenance details | Unclear names: the filter options, "tier0-ontology", "Det", and the difference between "Tier-0 rating" and "best composite" | **Open:** rename or explain | Low |
