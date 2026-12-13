@@ -3,8 +3,9 @@
 SEIS 606 Project 2 · Team 7 · Matt Baxter and John Affolter
 
 Classmates tested the live combined site (https://si-home-combined.vercel.app) and posted their
-reports in the Canvas release thread. This table responds to every report we received: four
-testers, Dec 4–5. Test details are in [TEST_LOG.md](TEST_LOG.md).
+reports in the Canvas release thread. This table covers the four testers documented in the project
+records from Dec 4–5. Check the release thread for later reports before submitting. Test details
+are in [TEST_LOG.md](TEST_LOG.md).
 
 **Decision:** Fixed, Deferred (not before the final submission), Won't fix or No change needed.
 
@@ -17,6 +18,6 @@ testers, Dec 4–5. Test details are in [TEST_LOG.md](TEST_LOG.md).
 | Save stories into separate lists or folders | Niamh O'Neill | Deferred | A new feature; after the Dec 4 release, code changes are bug fixes only | — |
 | The topic filter helped | Ryan Chen | No change needed | A strength to keep | — |
 | Sign-up, browse, search, filters, save, export and vote all worked; no issues found | Niamh O'Neill | No change needed | Confirms the main flow works end to end | — |
-| Purpose of the site was clear | Francis Tran, Scott Zastrow | No change needed | | — |
+| Purpose of the site was clear | Francis Tran, Scott Zastrow | No change needed | Positive feedback on the site's purpose | — |
 
 *"Where it changed" links the pull request with the fix. The featured-story label was already on `main` before the release.*
