@@ -1,23 +1,28 @@
-# Final Submission Map
+# Final submission
 
-SEIS 606 Project 2 · Team 7 · Matt Baxter and John Affolter · due Dec 13, 2026
+**SEIS 606 Project 2 · Team 7 · Matt Baxter and John Affolter**
 
-Each requirement from the final-submission brief, where it lives, and our own check of it.
-Grades are our self-review against the brief, not the instructor's.
+Due Sunday, December 13, 2026, at 11:59 p.m.
 
-| Requirement | Where | Evidence | Self-grade |
-|-------------|-------|----------|------------|
-| Repo link, CI passing on `main` | https://github.com/johnaffolter/superintelligence-home-page | [CI runs on `main`](https://github.com/johnaffolter/superintelligence-home-page/actions?query=branch%3Amain): both `CI` and `Combined CI` must be green on the latest commit | Met |
-| Final spec | [`specs/002-combined-superintelligence-homepage/spec.md`](specs/002-combined-superintelligence-homepage/spec.md) | Spec for the final combined build, with plan, tasks and gap matrix. The shared spec it builds on is in [`specs/001-…`](specs/001-superintelligence-homepage/spec.md) | Met |
-| Contract with full changelog | [`CONTRACT.md`](CONTRACT.md) | Contract v2.1; its own version history (v0.1 to v2.1) in [§8](CONTRACT.md#8-changelog). Project-wide changes in [`CHANGELOG.md`](CHANGELOG.md), Nov 4 to Dec 13 | Met |
-| Working agreement | [`WORKING_AGREEMENT.md`](WORKING_AGREEMENT.md) | Signed; updated by contract v2.1 | Met |
-| Agent log | [`AGENT_LOG.md`](AGENT_LOG.md) | Human-written entries from both partners: what the agent got wrong, how we caught it, what we did | Met |
-| Test log, including CI evidence | [`TEST_LOG.md`](TEST_LOG.md) | Manual test results, open issues with severity, and linked CI runs | Met |
-| Presentation slides | [`docs/presentation/Team7-Presentation.pptx`](docs/presentation/Team7-Presentation.pptx) | Slides from the Dec 9 presentation. The live version runs at `/presentation` on the combined site | Met |
-| Response to classmate testing | [`CLASSMATE_TESTING.md`](CLASSMATE_TESTING.md) | Every report from four testers, in the required Finding, From, Decision, Reason, Where it changed format | Met |
+## Required materials
 
-## Known open items
+| Requirement | Submission | Evidence or context |
+| --- | --- | --- |
+| Repository and passing CI on `main` | [Repository](https://github.com/johnaffolter/superintelligence-homepage) | On December 13, `main` was at `c6af1f8`; [Combined CI](https://github.com/johnaffolter/superintelligence-homepage/actions/runs/49165415649), [Build A CI](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/49165415666), and [Build B CI](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/49165415656) passed. Check the [latest runs](https://github.com/johnaffolter/superintelligence-home-page/actions?query=branch%3Amain) again before submitting. |
+| Final specification | [Combined spec](specs/002-combined-superintelligence-homepage/spec.md) | [Original shared spec](specs/001-superintelligence-homepage/spec.md) |
+| Contract and full changelog | [Contract](CONTRACT.md), including its [version history](CONTRACT.md#8-changelog) | [Project changelog](CHANGELOG.md) |
+| Working agreement | [Working agreement](WORKING_AGREEMENT.md) | Team responsibilities and process |
+| Agent log | [Agent log](AGENT_LOG.md) | Human entries and separately labeled transcript evidence |
+| Test log and CI evidence | [Test log](TEST_LOG.md) | Automated, manual, edge-case, usability and security-probing records |
+| Presentation slides | [Team 7 presentation](docs/presentation/Team7-Presentation.pptx) | [Live presentation](https://si-home-combined.vercel.app/presentation) |
+| Response to classmate testing | [Classmate testing response](CLASSMATE_TESTING.md) | Findings, testers, decisions, reasons and change locations |
 
-- **SC-004 relevance check:** the two-partner review of 20 stories has not been recorded in the test log.
-- **Test log open issues:** E4 (Subscribe and Share & export buttons cut off) and U5 (developer-facing pages) are still marked Open with their severity.
-- **Classmate testing:** the simpler beginner mobile layout and saving stories into lists are Deferred as new features after the Dec 4 release.
+**Final build:** [Combined site](https://si-home-combined.vercel.app) · [Source and setup](builds/combined/README.md)
+
+## Before submitting
+
+- Record both partners' judgments for the 20-story relevance check (SC-004); the results are not yet in the test log.
+- Confirm the deployed revision and recheck the latest `main` CI runs, especially if another change is merged.
+- Check the class release thread for any additional tester reports and add responses if needed.
+- Review the open and deferred findings in [TEST_LOG.md](TEST_LOG.md) and [CLASSMATE_TESTING.md](CLASSMATE_TESTING.md); do not represent them as resolved without verification.
+- Each partner should review the submission and add any required agent-log entries in their own words.
