@@ -33,11 +33,12 @@ let passed = 0, failed = 0;
 const check = (label, fn) => { try { fn(); passed++; console.log("✓ " + label); } catch (e) { failed++; console.log("✗ " + label + "\n    " + e.message.split("\n").join("\n    ")); } };
 
 async function waitForServer(child) {
-  for (let i = 0; i < 100; i++) {
+  // Shared CI runners can take over 10 s to boot the fixture server; a healthy run still returns on first response.
+  for (let i = 0; i < 300; i++) {
     if (child.exitCode !== null) throw new Error("Fixture server exited early.");
     try { await fetch(B + "/api/me"); return; } catch { await new Promise((r) => setTimeout(r, 100)); }
   }
-  throw new Error("Fixture server did not start within 10 s.");
+  throw new Error("Fixture server did not start within 30 s.");
 }
 
 (async () => {
