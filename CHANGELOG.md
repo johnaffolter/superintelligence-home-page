@@ -10,6 +10,8 @@ made the change. The contract also keeps its own version history in
 
 | Date | Person | Change | Commit(s) |
 |------|--------|--------|-----------|
+| 2026-12-13 | John / v0 | Response to classmate testing: every evidence label now has a plain-language description on the brief and story page, with a test that fails if a label ships without one; phone story cards keep the score row on one line. Slides added to `docs/presentation/`; `SUBMISSION.md` maps each submission requirement to its evidence. | [PR #32](https://github.com/johnaffolter/superintelligence-home-page/pull/32) |
+| 2026-12-09 | John / v0 | Combined: assessment evidence lineage, clearer story review and score explanations; release branch merged with the main submission records. | `5c0a923`, `f9a52b6`, `76e9db0` |
 | 2026-12-08 | John / v0 | Linked the shared risk register and added Combined-specific governance checks for editorial classification, account boundaries, and release evidence. | `7f48325` |
 | 2026-12-08 | John / v0 | Combined branch: enforced shared signup, vote and save limits; bounded feed reads for guests and signed-in readers; paginated Saved without truncating exports. | `910815a` |
 | 2026-12-08 | John / v0 | Combined branch: clarified the research-note label after readers questioned why discussions were categorized as research. The assessment shows the index’s explanation and states that the label does not establish a research finding. | `2156162` |

@@ -34,11 +34,15 @@ Three GitHub Actions workflows run on every pull request and every push to `main
 | [CI](.github/workflows/ci.yml) (Build B) | Unit, contract and spec acceptance tests | 46 suites; spec acceptance covers 18 of 18 testable requirements |
 
 **Latest runs on `main`:**
+- Commit `76e9db0` (Dec 9, current `main` head, merge of pull request #29):
+  [Combined CI passed](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/48428260830);
+  [Build B CI passed](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/48428260774).
+  Build A CI only runs when `builds/matt/` changes, and nothing there changed after `529aef6`.
 - Commit `529aef6` (Dec 8): [Build A CI passed](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/47991482583);
   [Build B CI passed](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/47991482616)
   on a re-run (see C3).
-- Combined CI was added on Dec 8; its first run is on the commit that adds this log. The 43 tests
-  passed locally against Postgres before it was added.
+- Classmate-testing fixes (pull request #32, not yet merged to `main`): Combined typecheck and
+  tests, Combined preflight and Build B tests all passed on the pull request.
 
 | # | What was tested | How | What happened | What we did | Severity |
 |---|-----------------|-----|---------------|-------------|----------|

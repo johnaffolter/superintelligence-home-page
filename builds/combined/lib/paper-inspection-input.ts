@@ -46,6 +46,16 @@ export function inspectionShare(links: InspectionLinks, fixed: FixedInspectionSh
   return { kind: "custom", page: `${links.page}#evidence-decision`, json: links.json } as const;
 }
 
+export const FICTIONAL_NEWSLETTER = {
+  title: "A newsletter reports an AI alignment result",
+  summary: "A report says a frontier AI study improved oversight accuracy by 18%. That may depend on the tasks. The report does not explain how the baseline was chosen.",
+  url: "", sourceKind: "newsletter", sourceCount: 1,
+} satisfies PaperInspectionInput;
+
+export function isFictionalNewsletter(input: PaperInspectionInput) {
+  return paperInspectionLinks(input)?.page === paperInspectionLinks(FICTIONAL_NEWSLETTER)?.page;
+}
+
 export const PAPER_INSPECTION_SAMPLES = [
   { id: "add-ci", label: "Add uncertainty and a comparison" },
   { id: "negate-baseline", label: "Say no comparison was made" },

@@ -44,7 +44,7 @@ export function ResearchReadingGuide({ example, against, showExample }: { exampl
           <p><strong>{evaluation.rules.baseline.verdict === "reject" ? "Rejected by a rule" : evaluation.tagged.inScope ? "In scope" : "Out of scope"}.</strong>{" "}{exampleNote ?? (evaluation.rules.baseline.verdict === "reject" ? evaluation.rules.cascade.explanation : evaluation.tagged.scopeReason.replace(/^(?:In|Out of) scope:\s*/i, ""))}</p>
           <dl className="story-score-grid">
             <div><dt>{STORY_SCORE_LABELS.preview}</dt><dd>{evaluation.rules.baseline.score.toFixed(1)}/10</dd></div>
-            <div><dt>Composite preview</dt><dd>{evaluation.composite.score}/100</dd></div>
+            <div><dt>{STORY_SCORE_LABELS.compositePreview}</dt><dd>{evaluation.composite.score}/100</dd></div>
             <div><dt>{STORY_SCORE_LABELS.significance}</dt><dd>{evaluation.analysis.significanceScore}/100</dd></div>
             <div><dt>{STORY_SCORE_LABELS.rigor}</dt><dd>{evaluation.analysis.rigorScore}/100</dd></div>
           </dl>
@@ -59,7 +59,7 @@ export function ResearchReadingGuide({ example, against, showExample }: { exampl
           <details className="advanced-filters-disclosure">
             <summary><span>Show points and matched signals</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
             <p>This composite uses the rule-based estimate in place of a recorded assessment, so you can see how the ranking formula works. This sample is not ranked in the feed.</p>
-            <CompositePoints score={evaluation.composite} />
+            <CompositePoints kind="preview" input={{ ...evaluation.analysis, aiScore: evaluation.rules.baseline.score }} />
             <p><strong>Matched topics:</strong> {evaluation.tagged.rootTopics.map(({ label }) => label).join(", ") || "None"}.</p>
             <p><strong>Evidence markers:</strong> {[...new Set(evaluation.analysis.paperRigor.presentMarkers.map(({ label }) => label))].join(", ") || "None"}.</p>
           </details>
@@ -88,7 +88,7 @@ export function ResearchReadingGuide({ example, against, showExample }: { exampl
     <>
       {showExample ? examples : null}
       {!showExample ? <section className="panel-card reading-section slot-mb-lg" aria-labelledby="reading-case">
-        <h2 id="reading-case" className="slot-subcard-title">{context.title}</h2>
+        <h2 id="reading-case" tabIndex={-1} className="slot-subcard-title research-anchor">{context.title}</h2>
         <p>{context.explanation}</p>
         <p><strong>What the study does not establish:</strong> {context.limit}</p>
         <nav className="story-reading-links" aria-label="Read this study">

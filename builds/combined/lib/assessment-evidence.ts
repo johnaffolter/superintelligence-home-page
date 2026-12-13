@@ -75,3 +75,11 @@ export function buildAssessmentEvidence(story: EvidenceStory) {
 }
 
 export type AssessmentEvidence = ReturnType<typeof buildAssessmentEvidence>;
+
+export function firstLocatedTopicMatch(topics: AssessmentEvidence["indexed"]["topics"]) {
+  for (const { labels, matches } of topics) {
+    const located = matches.find(({ location }) => location !== null)?.location;
+    if (located) return { labels, ...located };
+  }
+  return null;
+}

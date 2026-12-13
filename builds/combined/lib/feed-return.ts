@@ -9,13 +9,24 @@ const pulseReturns = new Set([
 const pulseCardReturn = /^\/pulse#desk-story-\d{1,20}$/;
 const relatedStoryReturn = /^(\/stories\/\d{1,20})(?:\?returnTo=([^&#]+))?#related-research$/;
 
+export const FEED_TOPICS_ANCHOR = "feed-topics";
+
+export function feedStoryAnchor(id: string) {
+  return `feed-story-${id}` as const;
+}
+
+export function isFeedStoryReturn(value: string) {
+  return /^\/(?:\?[^#]*)?#feed-story-\d{1,20}$/.test(value);
+}
+
 export function deskStoryAnchor(id: string) {
   return `desk-story-${id}` as const;
 }
 
 function isReadingEntry(value: string) {
   if (value.length > 2_000 || /[\u0000-\u0020\u007f\\]/.test(value)) return false;
-  return value === "/" || value === DAILY_INTAKE_HREF || value === WEEKLY_DIGEST_HREF || pulseReturns.has(value) || pulseCardReturn.test(value) || value === "/saved" || /^\/saved\?page=[1-9]\d{0,2}$/.test(value) || value.startsWith("/?");
+  if (value.startsWith("/?") && !value.includes("#feed-story-")) return true;
+  return value === "/" || isFeedStoryReturn(value) || value === DAILY_INTAKE_HREF || value === WEEKLY_DIGEST_HREF || pulseReturns.has(value) || pulseCardReturn.test(value) || value === "/saved" || /^\/saved\?page=[1-9]\d{0,2}$/.test(value);
 }
 
 export function safeFeedReturn(value: unknown): string {

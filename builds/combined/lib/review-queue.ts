@@ -15,6 +15,24 @@ export const VERDICT_LABEL: Record<ReviewVerdict, string> = {
   off_topic: "Not about superintelligence",
 };
 
+// Acceptance criteria per verdict: what must be true for the verdict to be the right one.
+// Context says what exists, constraints say what is allowed, criteria say what must be observably true.
+export const VERDICT_CRITERIA: Record<ReviewVerdict, string> = {
+  confirm: "The assessment matches what the linked source actually supports.",
+  overrated: "The source supports less than the assessment claims, for example a headline with no evidence behind it.",
+  underrated: "The source supports more than the assessment claims, for example primary results the score ignored.",
+  off_topic: "The source is not about superintelligence, so no assessment should apply.",
+};
+
+// A useful note names an expectation, the observed conflict, a concrete example, and the evidence that would settle it.
+export const NOTE_STEPS = ["Expected", "Observed", "Example", "Evidence"] as const;
+export const NOTE_PLACEHOLDER = "Expected: … Observed: … Example: … Evidence: …";
+
+export function describeNote(note: string): { complete: boolean; missing: string[] } {
+  const missing = NOTE_STEPS.filter((step) => !new RegExp(`\\b${step}\\s*:`, "i").test(note));
+  return { complete: missing.length === 0, missing: [...missing] };
+}
+
 export const VerdictInputSchema = z.object({
   queueId: z.string().regex(/^\d{1,18}$/),
   verdict: ReviewVerdictSchema,

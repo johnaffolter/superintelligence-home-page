@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { FIRST_VISIT_GUIDES, MORE_RESEARCH_GUIDES } from "@/lib/page-guides";
+import { READER_GUIDE_GROUPS, type PersonaGuide } from "@/lib/page-guides";
 import { EXPLANATION_LABEL, resolveReadingExplanation } from "@/lib/reading-explanation";
-import { localizeRouteHref, ROUTES } from "@/lib/route-experience";
+import { RESEARCH_ACTIONS } from "@/lib/route-experience";
 import type { StoryView } from "@/lib/stories";
 import { domainOf } from "@/lib/text";
+import { topicGraphHref } from "@/lib/topic-graph";
 
 const publicationDate = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
@@ -12,23 +13,46 @@ const publicationDate = new Intl.DateTimeFormat("en-US", {
 
 type FeaturedStory = Pick<StoryView, "id" | "title" | "url" | "publishedAt" | "aiReason" | "scopeReason" | "aiModel" | "aiTrail">;
 
-export function ResearchFrontDoor({ story, signedIn }: { story?: FeaturedStory; signedIn: boolean }) {
+export function ResearchFrontDoor({ title, description, topic, filtered, totalMatching }: { title: string; description?: string; topic?: string; filtered: boolean; totalMatching: number }) {
+  return (
+    <header className="research-arrival" aria-labelledby="arrival-title">
+      <div>
+        <h1 id="arrival-title">{title}</h1>
+        <p className="research-arrival-summary">{description ?? "Find advanced AI research and go straight to the source."}</p>
+      </div>
+      <nav className="research-arrival-nav" aria-label="Start reviewing">
+        <a href="#results" className="research-arrival-status">
+          {`${totalMatching.toLocaleString("en-US")} ${filtered ? "matching" : "indexed"} ${totalMatching === 1 ? "story" : "stories"}`} <span aria-hidden="true">↓</span>
+        </a>
+        <Link href={topic ? topicGraphHref({ from: topic }) : RESEARCH_ACTIONS.scores.href} className="research-text-link">
+          {topic ? "Map this topic" : "Scoring examples"} <span aria-hidden="true">→</span>
+        </Link>
+      </nav>
+    </header>
+  );
+}
+
+export function ResearchFeedGuide({ story, signedIn }: { story?: FeaturedStory; signedIn: boolean }) {
   const explanation = resolveReadingExplanation(story ?? {});
 
   return (
-    <>
-      <section className="research-arrival" aria-labelledby="arrival-title">
-        <div className="research-arrival-intro">
-          <p className="research-edition-label">Superintelligence Research Index</p>
-          <h1 id="arrival-title">Read the research.<br /><em>Question the signal.</em></h1>
-          <p className="research-arrival-summary">Search AI capabilities, safety, and governance by topic or keyword. Open a story to see why it was included, then follow the original source. No account needed.</p>
-          <div className="research-arrival-actions">
-            <a href={localizeRouteHref("home", ROUTES.home.primary.href)} className="btn-primary">{ROUTES.home.primary.label} <span aria-hidden="true">↓</span></a>
-          </div>
-        </div>
-        <article className="research-dispatch" aria-labelledby="dispatch-title">
+    <section className="research-feed-guide" aria-label="More ways to explore the index">
+      <nav className="research-paths" aria-label="Reader guides">
+        <details className="research-paths-more">
+          <summary id="research-paths" className="feed-disclosure-heading research-anchor">Reader guides <span className="disclosure-chevron" aria-hidden="true" /></summary>
+          {READER_GUIDE_GROUPS.map(({ id, label, guides }) => (
+            <section className="research-guide-group" key={id} aria-labelledby={`reader-guide-${id}`}>
+              <h2 id={`reader-guide-${id}`}>{label}</h2>
+              <ResearchPathList guides={guides} signedIn={signedIn} />
+            </section>
+          ))}
+        </details>
+      </nav>
+      <details className="research-dispatch">
+        <summary className="feed-disclosure-heading">{story ? "Latest indexed story" : "How to read the index"} <span className="disclosure-chevron" aria-hidden="true" /></summary>
+        <div className="research-dispatch-body">
           <p className="research-edition-label">{story ? "Latest story by publication date" : "How to read the index"}</p>
-          <h2 id="dispatch-title">{story?.title ?? "A ranking is a starting point"}</h2>
+          <h2 id="dispatch-title" className="font-serif">{story?.title ?? "A ranking is a starting point"}</h2>
           {story && <p className="research-dispatch-meta"><time dateTime={story.publishedAt.toISOString()}>{publicationDate.format(story.publishedAt)}</time>{domainOf(story.url) && <> · {domainOf(story.url)}</>}</p>}
           <div className="research-arrival-actions">
             {story ? <>
@@ -37,25 +61,18 @@ export function ResearchFrontDoor({ story, signedIn }: { story?: FeaturedStory; 
             </> : <Link href="/review" prefetch={false} className="research-text-link">See how stories are assessed <span aria-hidden="true">→</span></Link>}
           </div>
           {story && <p className="research-dispatch-meta">Shown because it is newest, not because it scored highest or reports a new finding.</p>}
-          <details className="research-paths-more"><summary>Why this item is here</summary><dl className="research-dispatch-note">
+          <dl className="research-dispatch-note">
             <dt>{story ? EXPLANATION_LABEL[explanation.origin] : "Method and limits"}</dt>
             <dd>{explanation.origin !== "unavailable" ? explanation.text : story ? "Read the source before drawing a conclusion." : "Topic matches and assessment scores don’t establish whether a claim is true."}</dd>
             {explanation.origin !== "unavailable" && <dd className="research-dispatch-meta">An indexing judgment, not independent verification.</dd>}
-          </dl></details>
-        </article>
-      </section>
-      <nav id="research-paths" tabIndex={-1} className="research-paths" aria-label="Reader guides">
-        <details className="research-paths-more">
-          <summary>Reader guides: choose a starting point</summary>
-          <ResearchPathList guides={FIRST_VISIT_GUIDES} signedIn={signedIn} />
-          <ResearchPathList guides={MORE_RESEARCH_GUIDES} signedIn={signedIn} />
-        </details>
-      </nav>
-    </>
+          </dl>
+        </div>
+      </details>
+    </section>
   );
 }
 
-function ResearchPathList({ guides, signedIn }: { guides: typeof FIRST_VISIT_GUIDES; signedIn: boolean }) {
+function ResearchPathList({ guides, signedIn }: { guides: readonly PersonaGuide[]; signedIn: boolean }) {
   return (
     <ul>
       {guides.map((goal) => {

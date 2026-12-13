@@ -6,7 +6,7 @@ import { WeeklyDigestSection } from "@/components/weekly-digest";
 import { PublicFeedBusyError } from "@/lib/db";
 import { ALIGNMENT_FEED_HREF } from "@/lib/editorial";
 import { describeResearchPool, getResearchBrief } from "@/lib/research-intake";
-import { SCORE_GUIDE_HREF } from "@/lib/score-reading";
+import { SCORE_GUIDE_HREF, STORY_SCORE_LABELS } from "@/lib/score-reading";
 
 export const dynamic = "force-dynamic";
 
@@ -75,7 +75,7 @@ export default async function BriefPage() {
             {brief.landmarks.map((item) => (
               <li key={item.id} className="stack-row highlighted">
                 <div className="stack-row-head">
-                  <span className="sig-badge landmark">Significance {item.significanceScore}/100</span>
+                  <span className="sig-badge landmark">{STORY_SCORE_LABELS.significance} {item.significanceScore}/100</span>
                   <span className="stack-row-meta">
                     {item.sourceCount} indexed {item.sourceCount === 1 ? "feed" : "feeds"} ·{" "}
                     {dateFormat.format(new Date(item.publishedAt))}

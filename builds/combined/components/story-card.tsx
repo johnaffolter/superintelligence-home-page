@@ -1,17 +1,20 @@
 import Link from "next/link";
 import { StoryActionsBar } from "@/components/story-actions-bar";
+import { ScoreMeter } from "@/components/score-meter";
 import { StoryScoreFacts } from "@/components/story-score-facts";
 import { assessmentOrigin, SCORE_LIMIT, STORY_SCORE_LABELS } from "@/lib/score-reading";
 import type { StoryView } from "@/lib/stories";
 import { domainOf, feedExcerpt, formatRelativeTime } from "@/lib/text";
 
-export function StoryCard({ story, returnTo = "/", signedIn }: { story: StoryView; returnTo?: string; signedIn: boolean }) {
+export function StoryCard({ story, returnTo = "/", signedIn, headingLevel = 2, headingId }: { story: StoryView; returnTo?: string; signedIn: boolean; headingLevel?: 2 | 3; headingId?: string }) {
+  const Heading = headingLevel === 3 ? "h3" : "h2";
   const domain = domainOf(story.url);
   const primarySource = story.sources[0];
   const extraFeedCount = Math.max(0, story.sources.length - 1);
   const summary = feedExcerpt(story.summary);
   const isNewsRedirect = domain === "news.google.com";
-  const storyHref = `/stories/${story.id}?returnTo=${encodeURIComponent(returnTo)}`;
+  const readingReturn = headingId ? `${returnTo}#${headingId}` : returnTo;
+  const storyHref = `/stories/${story.id}?returnTo=${encodeURIComponent(readingReturn)}`;
 
   return (
     <article className="story-card">
@@ -22,9 +25,9 @@ export function StoryCard({ story, returnTo = "/", signedIn }: { story: StoryVie
         <time dateTime={story.publishedAt.toISOString()} title={story.publishedAt.toUTCString()}>{formatRelativeTime(story.publishedAt)}</time>
         {domain && <><span className="kicker-sep" aria-hidden="true">·</span><span className="mono">{domain}</span></>}
       </div>
-      <h2 className="story-headline"><Link href={storyHref}>{story.title}</Link></h2>
+      <Heading className="story-headline" id={headingId} tabIndex={headingId ? -1 : undefined}><Link href={storyHref}>{story.title}</Link></Heading>
       {summary.text ? (
-        <p className="story-summary feed-excerpt"><strong>{summary.wasTocBoilerplate ? "Indexed section outline" : summary.shortened ? "Indexed excerpt" : "Indexed summary"}.</strong> {summary.text}
+        <p className="story-summary feed-excerpt" data-story-preview=""><strong>{summary.wasTocBoilerplate ? "Indexed section outline" : summary.shortened ? "Indexed excerpt" : "Indexed summary"}.</strong> {summary.text}
           {summary.shortened ? <> <a className="research-text-link" href={`${storyHref}#evidence-heading`}>Read the full indexed summary</a></> : null}
         </p>
       ) : <p className="story-summary feed-excerpt"><strong>{summary.wasTocBoilerplate ? "No readable summary." : "Headline only."}</strong> {summary.wasTocBoilerplate ? "The indexed text contained only a section list." : "No summary was recorded."}{isNewsRedirect ? " The index has no direct publisher link for this item." : null}</p>}
@@ -38,7 +41,10 @@ export function StoryCard({ story, returnTo = "/", signedIn }: { story: StoryVie
         <a href={story.url} target="_blank" rel="noopener noreferrer">{isNewsRedirect ? "Open Google News link" : "Open source"} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span></a>
       </div>
       <details className="advanced-filters-disclosure">
-        <summary>{STORY_SCORE_LABELS.composite}: {story.bestScore}/100 · Score details</summary>
+        <summary className="score-summary">
+          <ScoreMeter label={STORY_SCORE_LABELS.composite} value={story.bestScore} max={100} />
+          <span className="score-summary-action">Score details</span>
+        </summary>
         <p className="field-hint">{SCORE_LIMIT}</p>
         <StoryScoreFacts story={story} />
         <p className="field-hint">Assessment method: {assessmentOrigin(story)}.</p>

@@ -1,0 +1,45 @@
+.page { display: flex; flex-direction: column; gap: 1rem; padding-block: 1.25rem 2.75rem; }
+.header { max-inline-size: 46rem; }
+.header h1 { margin: 0.25rem 0; font: 650 clamp(2.2rem, 6vw, 4rem)/1.05 var(--font-sans), system-ui, sans-serif; letter-spacing: -0.055em; }
+.header p { margin: 0.45rem 0 0; line-height: 1.55; }
+.header > a { min-block-size: 2.75rem; }
+.methods, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.55rem; }
+.methods { border-block: 1px solid var(--border); }
+.methods a { display: inline-flex; align-items: center; min-block-size: 2.75rem; padding: 0.4rem 0.7rem; border-block-end: 2px solid transparent; color: var(--text); font-weight: 650; text-decoration: none; }
+.methods a:hover, .branches a:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
+.methods a[aria-current] { border-block-end-color: var(--landmark-fg); color: var(--landmark-fg); }
+.controlPanel { display: flex; flex-direction: column; gap: 0.75rem; }
+.tools { border-block-start: 1px solid var(--border); }
+.tools summary, .sources summary { min-block-size: 2.75rem; padding-block: 0.65rem; cursor: pointer; font-size: 0.9375rem; font-weight: 650; }
+.tools summary:hover, .sources summary:hover, .header p a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.header p a { color: var(--text); text-decoration: underline; text-underline-offset: 0.2em; }
+.controlPanel h2, .panel h2 { margin: 0; font: 660 clamp(1.15rem, 2.5vw, 1.5rem)/1.25 var(--font-sans), system-ui, sans-serif; letter-spacing: -0.025em; }
+.controls { display: flex; flex-wrap: wrap; align-items: end; gap: 0.65rem; }
+.controls label { flex: 1 1 14rem; max-inline-size: 25rem; min-inline-size: 0; }
+.controls :is(select, button) { min-block-size: 2.75rem; }
+.controls select { max-inline-size: 100%; }
+.actions :is(a, button) { min-block-size: 2.75rem; }
+.actions { column-gap: 0.9rem; }
+.workspace { display: grid; gap: 0.75rem; align-items: start; }
+.panel { display: flex; flex-direction: column; gap: 0.65rem; min-inline-size: 0; padding: clamp(0.85rem, 2.5vw, 1.2rem); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text); }
+.panel > a { align-self: flex-start; min-block-size: 2.75rem; }
+.note, .routeSummary { margin: 0; color: var(--text-secondary); font-size: 0.875rem; line-height: 1.5; }
+.route, .branches, .ranks, .sources ul { margin: 0; padding: 0; list-style: none; }
+.routeNode, .origin { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.45rem 0.75rem; font-weight: 650; }
+.routeNode a { min-block-size: 2.75rem; }
+.connector { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; margin-inline-start: 1.15rem; padding: 0.55rem 0.75rem; border-inline-start: 2px solid var(--landmark-fg); color: var(--text-secondary); font-size: 0.875rem; }
+.connector p { flex-basis: 100%; margin: 0; }
+.edgeLabel { color: var(--text); font-weight: 650; }
+.origin { border-color: var(--landmark-fg); }
+.origin span, .branches span { display: block; font-size: 0.875rem; font-weight: 400; color: var(--text-secondary); line-height: 1.4; }
+.branches { margin-inline-start: 1rem; border-inline-start: 1px solid var(--border); }
+.branches a { display: block; min-block-size: 2.75rem; padding: 0.5rem 0.75rem; color: var(--text); text-decoration: none; }
+.branches strong { display: block; }
+.branches li + li { border-block-start: 1px solid var(--border); }
+.ranks li { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; border-block-end: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.ranks a { min-block-size: 2.75rem; }
+.sources { padding: 0.25rem 0; color: var(--text-secondary); }
+.sources summary { display: list-item; min-block-size: 2.75rem; padding-block: 0.55rem; color: var(--text); cursor: pointer; font-weight: 650; }
+.sources p { max-inline-size: 72ch; margin-block-start: 0; }
+.sources li a { min-block-size: 2.75rem; }
+@media (min-width: 49rem) { .workspace { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }

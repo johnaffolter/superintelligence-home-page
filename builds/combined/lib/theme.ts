@@ -19,7 +19,7 @@ export const THEME_SPECS: Record<ThemeMode, ThemeSlotSpec> = {
     label: "Paper (Light)",
     shortLabel: "Paper",
     isDarkScheme: false,
-    description: "Warm archival newsprint with crisp 0.5px ink hairlines and antique brass accents.",
+    description: "Warm archival paper, near-black ink, and subtle brass accents.",
     swatchHex: "#f6f5f1",
   },
   dark: {

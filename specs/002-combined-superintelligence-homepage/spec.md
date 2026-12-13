@@ -3,7 +3,7 @@
 **Feature Directory:** `specs/002-combined-superintelligence-homepage/`  
 **Target Workspace:** `builds/combined/`  
 **Created:** 2026-11-23  
-**Governing Documents:** `.specify/memory/constitution.md` (v1.2.0), `specs/001-superintelligence-homepage/spec.md`, `CONTRACT.md` (v1.0) — all preserved unchanged.
+**Governing Documents:** `.specify/memory/constitution.md` (v1.2.0), `specs/001-superintelligence-homepage/spec.md`, `CONTRACT.md` (v2.1; v2.0 chose this combined build as the final version).
 
 ---
 
