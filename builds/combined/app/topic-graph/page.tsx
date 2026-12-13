@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { StreamedAnchorFocus } from "@/components/streamed-anchor-focus";
 import { BROWSE_TOPIC_GROUPS } from "@/lib/ontology";
-import { serializeFeedQuery } from "@/lib/schemas";
 import { GRAPH_METHODS, GRAPH_PRESETS, TOPIC_EDGES, TOPIC_GRAPH_ANCHOR, TOPIC_NODES, parseGraphState, topicGraphHref } from "@/lib/topic-graph";
 import { inspectTopicGraph, topicGraphReceipt } from "@/lib/topic-graph-algorithms";
 import { GraphResult, TopicNeighborhood } from "./graph-result";
@@ -24,19 +23,38 @@ export default async function TopicGraphPage({ searchParams }: { searchParams: P
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <h1>Topic graph</h1>
-        <p>{TOPIC_NODES.length} topics · {TOPIC_EDGES.length} connections. Not a ranking of stories. <a href="#graph-references">How connections are defined</a></p>
-        <a className="research-text-link" href={`${serializeFeedQuery({ topic: state.from })}#results`}>Read stories in {TOPIC_NODES.find(({ id }) => id === state.from)?.label} <span aria-hidden="true">→</span></a>
+        <p className={styles.eyebrow}>Explore the research index</p>
+        <h1>See how topics connect.</h1>
+        <p>Explore a map of {TOPIC_NODES.length} research topics and {TOPIC_EDGES.length} curated connections. Choose a topic, then follow a connection to explore its neighborhood.</p>
+        <p className={styles.caveat}>Connections describe the index’s topic structure—not citations, evidence strength, or proof of cause and effect. <a href="#graph-references">About this map</a></p>
       </header>
 
+      <section className={styles.controlPanel} aria-labelledby="graph-controls-heading">
+        <h2 id="graph-controls-heading">Choose where to explore</h2>
+        <form className={styles.controls} action={`/topic-graph#topic-map`} method="get">
+          <input type="hidden" name="method" value={state.method} />
+          <input type="hidden" name="to" value={state.to} />
+          <TopicSelect name="from" label="Focus topic" value={state.from} />
+          <button type="submit" className="btn-primary">Explore topic</button>
+        </form>
+      </section>
+
+      <TopicNeighborhood state={state} />
+
+      <section className={styles.analysis} aria-labelledby="graph-analysis-heading">
+      <div className={styles.analysisHeading}>
+        <p className={styles.eyebrow}>Go deeper</p>
+        <h2 id="graph-analysis-heading">Analyze the map</h2>
+        <p>Choose a question and inspect the calculation below. These methods describe this curated map, not the quality of a claim.</p>
+      </div>
       <nav aria-label="Graph methods" className={styles.methods}>
         {(Object.keys(GRAPH_METHODS) as (keyof typeof GRAPH_METHODS)[]).map((key) => (
           <a key={key} href={topicGraphHref({ ...state, method: key })} aria-current={key === state.method ? "page" : undefined}>{GRAPH_METHODS[key].label}</a>
         ))}
       </nav>
 
-      <section className={styles.controlPanel} aria-labelledby="graph-controls-heading">
-        <h2 id="graph-controls-heading">{method.title}</h2>
+      <section className={styles.controlPanel} aria-labelledby="graph-method-heading">
+        <h2 id="graph-method-heading">{method.title}</h2>
         <form className={styles.controls} action={`/topic-graph#${TOPIC_GRAPH_ANCHOR}`} method="get">
           <input type="hidden" name="method" value={state.method} />
           <TopicSelect name="from" label="Starting topic" value={state.from} />
@@ -56,17 +74,16 @@ export default async function TopicGraphPage({ searchParams }: { searchParams: P
         </details>
       </section>
 
-      <StreamedAnchorFocus targets={[TOPIC_GRAPH_ANCHOR]} />
-      <div className={styles.workspace}>
-        <section aria-labelledby={TOPIC_GRAPH_ANCHOR} className={styles.panel}>
-          <h2 id={TOPIC_GRAPH_ANCHOR} className="research-anchor" tabIndex={-1}>{method.label} result</h2>
-          <GraphResult state={state} result={result} />
-        </section>
-        <TopicNeighborhood state={state} />
-      </div>
-      <details className={styles.sources}>
+      <StreamedAnchorFocus targets={[TOPIC_GRAPH_ANCHOR, "topic-map"]} />
+      <section aria-labelledby={TOPIC_GRAPH_ANCHOR} className={styles.panel}>
+        <h2 id={TOPIC_GRAPH_ANCHOR} className="research-anchor" tabIndex={-1}>{method.label} result</h2>
+        <p className={styles.note}>{method.description}</p>
+        <GraphResult state={state} result={result} />
+      </section>
+      </section>
+      <details id="graph-references" className={`${styles.sources} research-anchor`}>
         <summary>Method, references &amp; limits</summary>
-        <p id="graph-references" className="research-anchor" tabIndex={-1}>{method.description} <a href={method.url}>{method.citation}</a></p>
+        <p>{method.description} <a href={method.url}>{method.citation}</a></p>
         <p>Registry links follow the topic hierarchy. Editorial links describe related ideas, not verified claims or cause and effect.</p>
         <ul>
           {Object.values(GRAPH_METHODS).filter(({ label }) => label !== method.label).map(({ label, citation, url }) => <li key={label}><a href={url} className="research-text-link">{label}: {citation} <span aria-hidden="true">↗</span></a></li>)}
