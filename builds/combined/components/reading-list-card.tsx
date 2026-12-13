@@ -70,7 +70,9 @@ export function ReadingListCard({
 
       {items.length ? (
         <ol className="reading-list-list">
-          {items.map((item) => (
+          {items.map((item) => {
+            const evidenceNote = describeLabel(item.evidence);
+            return (
             <li className="reading-list-item" key={item.id}>
               <MetaLine parts={item.kicker} className="reading-list-meta" />
               <h3 className="reading-list-item-title"><Link href={item.href}>{item.title}</Link></h3>
@@ -78,7 +80,7 @@ export function ReadingListCard({
               <div className="reading-list-item-foot">
                 <span className="reading-list-evidence">
                   Evidence type: {item.evidence}
-                  {describeLabel(item.evidence) ? <span className="reading-list-evidence-note">{describeLabel(item.evidence)}</span> : null}
+                  {evidenceNote ? <span className="reading-list-evidence-note">{evidenceNote}</span> : null}
                 </span>
                 <span className="reading-list-links">
                   {item.scoreHref && <Link href={item.scoreHref}>Why it ranks<span className="sr-only"> for {item.title}</span> <span aria-hidden="true">→</span></Link>}
@@ -86,7 +88,8 @@ export function ReadingListCard({
                 </span>
               </div>
             </li>
-          ))}
+            );
+          })}
         </ol>
       ) : (
         <div className="reading-list-empty">{empty}</div>
