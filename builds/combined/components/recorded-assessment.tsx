@@ -15,8 +15,8 @@ const statusLabels = {
 } satisfies Record<NonNullable<AssessmentTrailStep["status"]>, string>;
 
 export function RecordedAssessment({ story, evidence }: { story: StoryDetailView; evidence: AssessmentEvidence }) {
-  return <section className="panel-card slot-mb-lg" aria-labelledby="cascade-heading">
-    <h2 id="cascade-heading" tabIndex={-1} className="slot-subcard-title research-anchor">Recorded verdicts</h2>
+  return <section className={trace.detailBody} aria-labelledby="cascade-heading">
+    <h3 id="cascade-heading" tabIndex={-1} className="research-anchor">Stored assessment</h3>
     <p><strong>{assessmentOrigin(story)}</strong> · {formatRecordedAssessment(story.aiScore)}. This is the stored assessment, not a fresh model call or a fact check.</p>
     <p>{evidence.job ? <>Written by scheduled <a href={evidence.job.href}>assessment run {evidence.job.id}</a>. The receipt reports batch totals, not this story’s verdict.</> : <>No scheduled job ID was recorded for this story. <a href="/automation#automation-scoring">See how assessment jobs work</a>.</>}</p>
     {evidence.recordedInput === "changed" ? <p>The indexed title, summary, or URL changed after assessment. The original text is not reconstructed here.</p> :

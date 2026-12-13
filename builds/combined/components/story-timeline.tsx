@@ -8,8 +8,8 @@ const dateTime = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeSty
 
 export function StoryTimeline({ story }: { story: StoryDetailView }) {
   return (
-    <section className="panel-card slot-mb-lg reading-section" aria-labelledby="coverage-heading">
-      <h2 id="coverage-heading" tabIndex={-1} className="slot-subcard-title research-anchor">Timeline</h2>
+    <section className={styles.detailBody} aria-labelledby="coverage-heading">
+      <h3 id="coverage-heading" tabIndex={-1} className="research-anchor">Recorded dates</h3>
       <ol className={styles.timeline}>
         {storyTimeline(story).map((event) => (
           <li key={event.kind}>
@@ -19,7 +19,7 @@ export function StoryTimeline({ story }: { story: StoryDetailView }) {
         ))}
       </ol>
       <p className={styles.meta}>UTC · {story.machineAssessedAt ? "Individual verdict times aren’t recorded." : "No machine assessment time recorded."}</p>
-      <h3 id="feed-receipts" tabIndex={-1} className="research-anchor">{`Indexed by ${story.sources.length} ${story.sources.length === 1 ? "feed" : "feeds"}`}</h3>
+      <h4 id="feed-receipts" tabIndex={-1} className="research-anchor">{`Indexed by ${story.sources.length} ${story.sources.length === 1 ? "feed" : "feeds"}`}</h4>
       {story.sources.length ? (
         <>
           <p className={styles.meta}>Feed coverage does not establish independent reporting.</p>

@@ -1,7 +1,7 @@
 .content { display: flex; flex-direction: column; gap: 2.25rem; padding-block-end: 2rem; }
 .section { display: flex; flex-direction: column; gap: .8rem; min-width: 0; }
 .section h2, .section p, .section dl { margin: 0; }
-.section [tabindex] { scroll-margin-top: 6rem; }
+.section [id][tabindex="-1"] { scroll-margin-block-start: var(--research-anchor-offset); }
 .flow { display: grid; gap: 1px; margin: 0; padding: 0; list-style-position: inside; background: var(--border); border: 1px solid var(--border); border-radius: .65rem; overflow: hidden; }
 .flow li { min-width: 0; padding: 1rem; background: var(--surface); color: var(--text); }
 .flow li::marker { color: var(--muted); font-weight: 700; }

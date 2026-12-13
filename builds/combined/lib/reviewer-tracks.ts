@@ -11,7 +11,7 @@ export const REVIEW_TRACKS: Record<ReviewTrack, { title: string; goal: string; t
     goal: "Can someone on a phone find an interesting story and get to the original?",
     tasks: [
       { title: "Find an alignment story", action: "Open the filtered feed. Try another topic and return using Back.", expected: "The active topic is apparent and Back restores your previous results.", href: "/?topic=alignment", label: "Open Alignment feed" },
-      { title: "Find the original publication", action: "Use Open source to visit the publication, then return and use Why it matters & evidence to see the index’s assessment.", expected: "The publication and the in-app explanation are clearly different destinations.", href: "/", label: "Open research feed" },
+      { title: "Find the original publication", action: "Use Open source to visit the publication, then return and use Why it matched to see the index’s assessment.", expected: "The publication and the in-app explanation are clearly different destinations.", href: "/", label: "Open research feed" },
     ],
   },
   researcher: {

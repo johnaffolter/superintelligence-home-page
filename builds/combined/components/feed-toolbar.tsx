@@ -1,20 +1,14 @@
 import Link from "next/link";
 import { dailyCap, JUDGE_MIN_SCORE } from "@/lib/assess";
-import { FEED_PRESETS, serializeAtomFeedQuery, serializeFeedQuery, type FeedQuery } from "@/lib/schemas";
+import { FEED_TOPICS_ANCHOR } from "@/lib/feed-return";
+import { BROWSE_TOPIC_GROUPS, getBrowseTopic, normalizeTopicFilter } from "@/lib/ontology";
+import { FEED_PRESETS, getFeedPresetSelection, serializeAtomFeedQuery, serializeFeedQuery, type FeedQuery } from "@/lib/schemas";
 import { STORY_SCORE_LABELS } from "@/lib/score-reading";
-import { normalizeTopicFilter, type TopicCount } from "@/lib/stories";
+import { HIGH_SIGNAL_POLICY, type TopicCount } from "@/lib/stories";
 import { ShareMenu } from "./share-menu";
 import { SubscribeMenu } from "./subscribe-menu";
 
-export function FeedToolbar({
-  query,
-  topicCounts,
-  totalMatching,
-}: {
-  query: FeedQuery;
-  topicCounts: TopicCount[];
-  totalMatching: number;
-}) {
+export function FeedToolbar({ query }: { query: FeedQuery }) {
   const activeTopic = normalizeTopicFilter(query.topic);
   const currentHref = serializeFeedQuery(query);
   const jsonTwinHref = `/api/stories${currentHref === "/" ? "" : currentHref.slice(1)}`;
@@ -27,33 +21,30 @@ export function FeedToolbar({
     (query.evidence !== "all" ? 1 : 0) +
     (query.curation !== "all" ? 1 : 0);
 
-  const hasCustomState =
-    Boolean(activeTopic) ||
-    Boolean(query.q) ||
-    query.sort !== "newest" ||
-    hasAdvancedFilter ||
-    Boolean(query.preset);
+  const presetSelection = getFeedPresetSelection(query);
+  const hasCustomState = Boolean(activeTopic || query.q || query.preset) || query.sort !== "newest" || hasAdvancedFilter;
 
   return (
     <section className="workspace-toolbar" aria-label="Feed filters and presets">
-      {/* Row 2: Unclipped Primary Search + Sort + Progressive Advanced Filters (Hick's Law) */}
-      <form key={currentHref} method="get" action="/" className="toolbar-search-zone" aria-label="Search, sort, era and rigor controls">
+      <form key={currentHref} method="get" action="/#results" className="toolbar-search-zone" aria-label="Search, sort and filter stories">
         {activeTopic && <input type="hidden" name="topic" value={activeTopic} />}
 
         <div className="primary-controls-grid">
           <label className="control-field search-field">
-            <span className="field-caption">Search research, authors and topics</span>
+            <span className="field-caption">Search research</span>
             <input
               type="search"
+              id="research-controls"
+              className="research-anchor"
               name="q"
               defaultValue={query.q}
-              placeholder="e.g. scalable oversight, sparse autoencoders, SIM, SWE-bench…"
+              placeholder="Title, author, or research topic"
               maxLength={120}
             />
           </label>
 
           <label className="control-field sort-field">
-            <span className="field-caption">Sort ranking</span>
+            <span className="field-caption">Sort by</span>
             <select name="sort" defaultValue={query.sort}>
               <option value="newest">Newest first</option>
               <option value="best">{STORY_SCORE_LABELS.composite} (/100)</option>
@@ -66,7 +57,7 @@ export function FeedToolbar({
 
           <div className="apply-btn-cell">
             <button type="submit" className="btn-primary">
-              Apply
+              Search
             </button>
           </div>
         </div>
@@ -75,8 +66,7 @@ export function FeedToolbar({
         <details className="advanced-filters-disclosure smooth-disclosure" open={hasAdvancedFilter}>
           <summary>
             <span aria-hidden="true" className="disclosure-chevron" />
-            <span>More filters</span>
-            <span className="disclosure-hint">Era, rigor &amp; curation</span>
+            <span>Filters</span>
             {activeAdvancedCount > 0 && (
               <span className="active-filter-count">{activeAdvancedCount} active</span>
             )}
@@ -100,7 +90,7 @@ export function FeedToolbar({
             <label className="control-field">
               <span className="field-caption">Evidence signals (heuristic)</span>
               <select name="evidence" defaultValue={query.evidence}>
-                <option value="all">All phrase-matched in-scope ({totalMatching})</option>
+                <option value="all">Any evidence signal</option>
                 <option value="empirical">Empirical rigor (35+/100)</option>
                 <option value="safety-eval">Safety, scheming &amp; alignment evals</option>
                 <option value="multi-source">Indexed in multiple feeds (2+)</option>
@@ -108,59 +98,93 @@ export function FeedToolbar({
               </select>
             </label>
 
-            <label className="control-field">
-              <span className="field-caption">Editorial curation threshold</span>
-              <select name="curation" defaultValue={query.curation}>
-              <option value="all">All eligible index stories</option>
-              <option value="high-signal">High-signal (8.2+ &amp; low hype)</option>
-              <option value="daily-top">Daily top {dailyCap()} ({JUDGE_MIN_SCORE.toFixed(1)}+)</option>
+            <div className="control-field">
+              <label htmlFor="feed-curation" className="field-caption">Curation</label>
+              <select name="curation" id="feed-curation" defaultValue={query.curation} aria-describedby={query.curation === "high-signal" ? "feed-curation-hint" : undefined}>
+                <option value="all">No additional curation filter</option>
+                <option value="high-signal">High-signal stories</option>
+                <option value="daily-top">Daily top {dailyCap()} (assessment {JUDGE_MIN_SCORE.toFixed(1)}+/10)</option>
               </select>
-            </label>
+              {query.curation === "high-signal" && <p id="feed-curation-hint" className="field-hint">Assessment ≥ {HIGH_SIGNAL_POLICY.minimumAssessment}/10, significance ≥ {HIGH_SIGNAL_POLICY.minimumSignificance}/100 without feed-count points, hype below {HIGH_SIGNAL_POLICY.hypeExclusiveMaximum}/100.</p>}
+            </div>
           </div>
         </details>
       </form>
 
       <div className="toolbar-top-bar">
-        <details className="advanced-filters-disclosure" open={Boolean(query.preset)}>
-          <summary>Research views {query.preset ? "· preset active" : ""}</summary>
-          <nav className="view-lenses" aria-label="Named view presets">
-            {FEED_PRESETS.map((preset) => {
-              const isSelected = query.preset === preset.id || (!query.preset && !hasCustomState && preset.id === "all-si");
-              return <Link key={preset.id} href={`/?preset=${encodeURIComponent(preset.id)}`} className="lens-tab" aria-current={isSelected ? "true" : undefined} title={preset.description}>{preset.label}</Link>;
-            })}
+        <details className="advanced-filters-disclosure">
+          <summary>
+            <span>View presets{presetSelection ? ` · ${presetSelection.modified ? "Based on " : ""}${presetSelection.preset.label}` : ""}</span>
+          </summary>
+          <p className="feed-directory-note">Presets replace your filters and sort.</p>
+          <nav aria-label="View presets">
+            <ul className="feed-preset-list">
+              {FEED_PRESETS.map((preset) => {
+                const isCurrent = (presetSelection?.preset.id === preset.id && !presetSelection.modified) || (!hasCustomState && preset.id === "all-si");
+                return <li key={preset.id}><a
+                  href={`${serializeFeedQuery({ preset: preset.id })}#results`}
+                  className="feed-directory-entry"
+                  aria-current={isCurrent ? "true" : undefined}
+                  aria-labelledby={`preset-label-${preset.id}`}
+                  aria-describedby={`preset-description-${preset.id}`}
+                >
+                  <strong id={`preset-label-${preset.id}`}>{preset.label}</strong>
+                  <span id={`preset-description-${preset.id}`} className="feed-directory-note">{preset.description}</span>
+                </a></li>;
+              })}
+            </ul>
           </nav>
         </details>
         <div className="utility-group">
-          {hasCustomState && <Link href="/" className="btn-secondary btn-small">Reset</Link>}
+          {(hasCustomState || query.page > 1) && <Link href="/" className="btn-secondary btn-small">Reset</Link>}
           <SubscribeMenu atomHref={atomHref} />
           <ShareMenu currentHref={currentHref} jsonHref={jsonTwinHref} atomHref={atomHref} />
         </div>
       </div>
 
-      {/* Row 3: Canonical 9-Domain Superintelligence Taxonomy Index */}
-      <nav className="taxonomy-strip" aria-label="Filter by superintelligence topic; counts cover the full corpus">
-        <Link
-          href={serializeFeedQuery({ ...query, topic: "", preset: "", page: 1 })}
-          className="taxonomy-chip"
-          aria-current={!activeTopic ? "true" : undefined}
-        >
-          <span>All domains</span>
-        </Link>
-        {topicCounts.map((t) => {
-          const isCurrent = activeTopic === t.id;
-          return (
-            <Link
-              key={t.id}
-              href={`${serializeFeedQuery({ ...query, topic: t.id, preset: "", page: 1 })}#results`}
-              className="taxonomy-chip"
-              aria-current={isCurrent ? "true" : undefined}
-            >
-              <span>{t.label}</span>
-              <span className="taxonomy-count">{t.count}</span>
-            </Link>
-          );
-        })}
-      </nav>
     </section>
+  );
+}
+
+export function FeedTopics({ query, topicCounts }: { query: FeedQuery; topicCounts: TopicCount[] }) {
+  const activeTopic = getBrowseTopic(query.topic);
+  const counts = new Map(topicCounts.map(({ id, count }) => [id, count]));
+  const topicHref = (id: string) => `${serializeFeedQuery({ ...query, topic: id, preset: "", page: 1 })}#results`;
+  const nestedTopic = activeTopic && activeTopic.id !== activeTopic.rootId ? activeTopic : null;
+
+  return (
+    <details className="feed-topics">
+      <summary id={FEED_TOPICS_ANCHOR} className="feed-disclosure-heading research-anchor">
+        <span>Browse topics <span className="feed-selection">{activeTopic?.label ?? "All topics"}</span></span>
+        <span className="disclosure-chevron" aria-hidden="true" />
+      </summary>
+      <nav className="feed-topic-nav" aria-label="Filter by topic">
+        <p className="feed-directory-note">Full-index counts. Other filters stay in place.</p>
+        <a href={topicHref("")} className="feed-directory-entry" aria-current={!activeTopic ? "true" : undefined}><strong>All topics</strong></a>
+        <div className="feed-topic-groups">
+          {BROWSE_TOPIC_GROUPS.map((group) => (
+            <section key={group.id} aria-labelledby={`topic-group-${group.id}`}>
+              <h2 id={`topic-group-${group.id}`}>{group.label}</h2>
+              <ul>
+                {group.topics.map((id) => {
+                  const topic = getBrowseTopic(id)!;
+                  const count = counts.get(id);
+                  return <li key={id}>
+                    <a href={topicHref(id)} className="feed-directory-entry" aria-current={activeTopic?.id === id ? "true" : undefined} aria-labelledby={`topic-label-${id}`} aria-describedby={`topic-description-${id}${count !== undefined ? ` topic-count-${id}` : ""}`}>
+                      <span className="feed-directory-label"><strong id={`topic-label-${id}`}>{topic.label}</strong>{count !== undefined ? <span id={`topic-count-${id}`} className="taxonomy-count">{count}<span className="sr-only"> {count === 1 ? "story" : "stories"} in the full index</span></span> : null}</span>
+                      <span id={`topic-description-${id}`} className="feed-directory-note">{topic.description}</span>
+                    </a>
+                    {nestedTopic?.rootId === id ? <a href={topicHref(nestedTopic.id)} className="feed-directory-entry feed-subtopic-entry" aria-current="true">
+                      <strong>{nestedTopic.label}</strong>
+                      <span className="feed-directory-note">Active subtopic</span>
+                    </a> : null}
+                  </li>;
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </nav>
+    </details>
   );
 }

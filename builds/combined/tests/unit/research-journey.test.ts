@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { FIRST_VISIT_GUIDES, getPageGuide, MORE_RESEARCH_GUIDES, PERSONA_GUIDES } from "../../lib/page-guides";
+import { getPageGuide, READER_GUIDE_GROUPS, PERSONA_GUIDES } from "../../lib/page-guides";
 import { SCORE_GUIDE, SCORE_GUIDE_HREF, SCORE_LIMIT, STORY_SCORE_LABELS } from "../../lib/score-reading";
 import { ROUTES } from "../../lib/route-experience";
 
-test("first-visit paths prioritize reader, skeptic, coverage and account needs without losing specialist tools", () => {
-  assert.deepEqual(FIRST_VISIT_GUIDES.map(({ id }) => id), ["brief", "evidence", "coverage", "reading-list"]);
-  assert.deepEqual(new Set([...FIRST_VISIT_GUIDES, ...MORE_RESEARCH_GUIDES]), new Set(PERSONA_GUIDES));
+test("reader guide groups sort each task into one place without losing any destinations", () => {
+  assert.deepEqual(READER_GUIDE_GROUPS.map(({ id }) => id), ["read", "check", "contribute"]);
+  const guides = READER_GUIDE_GROUPS.flatMap(({ guides }) => guides);
+  assert.equal(guides.length, PERSONA_GUIDES.length);
+  assert.deepEqual(new Set(guides), new Set(PERSONA_GUIDES));
 });
 
 const source = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
@@ -23,25 +25,40 @@ test("research cards link to evidence and distinguish unverified signals", () =>
   assert.match(card, /story\.formalRung !== "none"/);
 });
 
-test("story details introduce scope and feed provenance before scoring", () => {
+test("story details lead with the source and keep evidence behind named disclosures", () => {
   const story = source("app/stories/[id]/page.tsx");
   const timeline = source("components/story-timeline.tsx");
-  assert.ok(story.indexOf('id="assessment"') < story.indexOf('<StoryTimeline story={story} />'));
-  assert.ok(story.indexOf('<StoryTimeline story={story} />') < story.indexOf('aria-labelledby="decision-heading"'));
-  assert.match(story, /href="#evidence-heading"[\s\S]+href="#assessment"[\s\S]+href="#coverage-heading"[\s\S]+href="#related-research"/);
-  assert.match(timeline, /id="coverage-heading" tabIndex=\{-1\}/);
-  assert.match(timeline, /id="feed-receipts" tabIndex=\{-1\}/);
   const scores = source("components/story-score-facts.tsx");
   const verdicts = source("components/recorded-assessment.tsx");
-  assert.match(story, /Why it matched[\s\S]+Why this category\?[\s\S]+What wasn&apos;t verified[\s\S]+<StoryScoreFacts story=\{story\} layout="grid"/);
-  assert.match(story, /id="decision-heading" tabIndex=\{-1\}/);
+  assert.match(story, /id="evidence-heading"[\s\S]+Read the source[\s\S]+id="assessment"[\s\S]+A match does not verify[\s\S]+id="story-evidence"/);
+  assert.doesNotMatch(story, /aria-label="In this story"/);
+  assert.match(story, /<StreamedAnchorFocus revealDetails targets=\{\[[^\]]+"decision-heading"[^\]]+"coverage-heading"[^\]]+"cascade-heading"/);
+  assert.match(source("components/streamed-anchor-focus.tsx"), /details\.open = true;[\s\S]+target\.focus/);
+  assert.match(story, /<summary><span>Score breakdown<\/span>[\s\S]+id="decision-heading" tabIndex=\{-1\}[\s\S]+<CompositePoints input=\{story\}/);
+  assert.match(story, /<summary><span>Timeline and feed receipts<\/span>[^\n]+\n\s*<StoryTimeline story=\{story\}/);
+  assert.match(story, /<summary><span>Recorded verdicts<\/span>[^\n]+\n\s*<RecordedAssessment story=\{story\}/);
+  assert.match(story, /firstLocatedTopicMatch\(evidence.indexed.topics\)/);
+  assert.match(story, /id="story-evidence"[\s\S]+<summary><span>Indexed entities and code links/);
+  assert.match(story, /id="related-research"[\s\S]+<StoryReviewHandoff storyId=\{story.id\}/);
+  assert.match(timeline, /id="coverage-heading" tabIndex=\{-1\}/);
+  assert.match(timeline, /id="feed-receipts" tabIndex=\{-1\}/);
   assert.match(scores, /formatRecordedAssessment\(story\.aiScore\)/);
   assert.match(scores, /STORY_SCORE_LABELS\.significance/);
   assert.match(timeline, /does not establish independent reporting/);
   assert.match(story, /No direct publisher URL is recorded/);
-  assert.match(story, /<RecordedAssessment story=\{story\}/);
   assert.match(verdicts, /id="cascade-heading" tabIndex=\{-1\}/);
   assert.match(verdicts, /<details[^>]*>\s*<summary>Technical details/);
+});
+
+test("the lead topic quote must be located in the displayed indexed text", async () => {
+  const { firstLocatedTopicMatch } = await import("../../lib/assessment-evidence");
+  const unlocated = { id: "specific", labels: ["Specific"], matches: [{ phrase: "not in excerpt", location: null }] };
+  const located = { id: "visible", labels: ["Visible"], matches: [
+    { phrase: "also absent", location: null },
+    { phrase: "ai safety", location: { field: "summary" as const, quote: "AI Safety" } },
+  ] };
+  assert.equal(firstLocatedTopicMatch([unlocated]), null);
+  assert.deepEqual(firstLocatedTopicMatch([unlocated, located]), { labels: ["Visible"], field: "summary", quote: "AI Safety" });
 });
 
 test("story timelines use only recorded times in order and do not fabricate review timestamps", async () => {

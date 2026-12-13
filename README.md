@@ -28,7 +28,7 @@ The plan we build against (working agreement, spec, versioned contract) is in ou
 
 [Contract §6](CONTRACT.md#6-choosing-the-final-version) records Combined as the final build: it pairs Build A's key phrases with Build B's topic filters and explainable scores. Combined uses username-only signup (REQ-012), includes an investment-advice notice (AT-16), and offers a classroom moderation sandbox that does not grant production administration.
 
-The production branch is `main`, and the Combined feed is scheduled to refresh daily at 12:00 UTC. The live URL alone does not identify the revision it serves. Before submission, confirm the deployed SHA, update the test log with results for that revision, and record the two-partner 20-story relevance check (SC-004). Preliminary bake-off scores are not final results.
+[SUBMISSION.md](SUBMISSION.md) maps every final-submission requirement to its file and evidence. The production branch is `main`, and the Combined feed is scheduled to refresh daily at 12:00 UTC. The two-partner 20-story relevance check (SC-004) is still open. Preliminary bake-off scores are not final results.
 
 Build B's stack, deploy settings and status are in [builds/john/README.md](builds/john/README.md#build-information).
 

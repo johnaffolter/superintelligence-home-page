@@ -14,6 +14,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: { "/analysis": ["./.v0-cms/analysis-papers/*.md"] },
   ...(process.env.NODE_ENV === "development" && process.env.SI_HOME_PREVIEW === "1"
     ? { distDir: ".next-si-home" }
     : {}),

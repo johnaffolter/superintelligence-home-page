@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { parseFeedXml } from "../../lib/feeds.ts";
-import { parseFeedQuery, serializeFeedQuery } from "../../lib/schemas.ts";
+import { FEED_PRESETS, parseFeedQuery, serializeFeedQuery } from "../../lib/schemas.ts";
 
 describe("RSS / Atom / Google News Parser & URL Workspace State", () => {
   it("parses Atom 1.0 feeds cleanly", () => {
@@ -63,5 +63,20 @@ describe("RSS / Atom / Google News Parser & URL Workspace State", () => {
     assert.equal(badState.sort, "newest");
     assert.equal(badState.page, 1);
     assert.equal(serializeFeedQuery(badState), "/");
+  });
+
+  it("round-trips preset state through share, pagination and JSON query strings", () => {
+    for (const { id } of FEED_PRESETS) {
+      const preset = parseFeedQuery({ preset: id });
+      assert.equal(serializeFeedQuery(preset), `/?preset=${id}`);
+
+      const overrides = parseFeedQuery({ preset: id, topic: "", sort: "newest", window: "all", evidence: "all", curation: "all", page: "2" });
+      const share = new URL(serializeFeedQuery(overrides), "https://example.test");
+      const json = new URL(`/api/stories${share.search}`, share.origin);
+      assert.deepEqual(parseFeedQuery(share.searchParams), overrides);
+      assert.deepEqual(parseFeedQuery(json.searchParams), overrides);
+      assert.deepEqual(parseFeedQuery(Object.fromEntries(share.searchParams)), overrides);
+    }
+    assert.equal(serializeFeedQuery({ preset: "alignment-safety" }), "/?preset=alignment-safety");
   });
 });

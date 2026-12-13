@@ -88,38 +88,38 @@ export type FeedPreset = {
 export const FEED_PRESETS: FeedPreset[] = [
   {
     id: "all-si",
-    label: "All Superintelligence",
-    description: "Newest verified superintelligence developments across all 9 canonical topics (2015–present)",
+    label: "Full index",
+    description: "All eligible stories across nine topics, newest first.",
     query: { topic: "", q: "", sort: "newest", window: "all", curation: "all", evidence: "all" },
   },
   {
     id: "best-stories",
-    label: "Best Stories",
-    description: "Heuristic composite of available assessment, significance and rigor; feed counts do not add points",
+    label: "High-signal stories",
+    description: "Applies the high-signal filter, then sorts by the Best composite score.",
     query: { topic: "", q: "", sort: "best", window: "all", curation: "high-signal", evidence: "all" },
   },
   {
     id: "alignment-safety",
-    label: "Alignment & Control",
-    description: "Disambiguated AI alignment, scalable oversight, scheming, corrigibility & AI control",
+    label: "Ranked alignment",
+    description: "Limits results to Alignment and sorts by the Best composite score.",
     query: { topic: "alignment", q: "", sort: "best", window: "all", curation: "all", evidence: "all" },
   },
   {
     id: "empirical-papers",
-    label: "High-Rigor Papers",
-    description: "Papers with backed quantitative claims, baselines, sample sizes, uncertainty or open artifacts",
+    label: "Rigor signals",
+    description: "Shows stories with rigor scores of at least 35/100. This is a text-based signal, not a fact check.",
     query: { topic: "", q: "", sort: "rigor", window: "all", curation: "all", evidence: "empirical" },
   },
   {
     id: "foundational-canon",
-    label: "Foundational Canon (pre-2022)",
-    description: "Landmark early papers on concrete safety, debate, mesa-optimization, scaling laws & RLHF (2015–2021)",
+    label: "Foundations through 2021",
+    description: "Limits results to the index’s pre-2022 records and sorts by the Best composite score.",
     query: { topic: "", q: "", sort: "best", window: "pre-2022", curation: "all", evidence: "all" },
   },
   {
     id: "frontier-landmarks",
-    label: "Daily Top 5 (8.0+)",
-    description: "Calibrated 8.0+/10 significance threshold capped at top 5 developments per day",
+    label: "Daily shortlist",
+    description: "Keeps each day’s top qualifying assessments, then sorts those stories by significance.",
     query: { topic: "", q: "", sort: "significance", window: "all", curation: "daily-top", evidence: "all" },
   },
 ];
@@ -149,14 +149,18 @@ export function parseFeedQuery(raw: Record<string, string | string[] | undefined
   return parsed;
 }
 
+export function getFeedPresetSelection(query: FeedQuery) {
+  const preset = FEED_PRESETS.find(({ id }) => id === query.preset);
+  return preset ? { preset, modified: Object.entries(preset.query).some(([key, value]) => query[key as keyof FeedQuery] !== value) } : null;
+}
+
 export function serializeFeedQuery(query: Partial<FeedQuery>): string {
   const sp = new URLSearchParams();
-  if (query.topic) sp.set("topic", query.topic);
-  if (query.q) sp.set("q", query.q);
-  if (query.sort && query.sort !== "newest") sp.set("sort", query.sort);
-  if (query.window && query.window !== "all") sp.set("window", query.window);
-  if (query.curation && query.curation !== "all") sp.set("curation", query.curation);
-  if (query.evidence && query.evidence !== "all") sp.set("evidence", query.evidence);
+  const defaults = parseFeedQuery({ preset: query.preset });
+  for (const key of ["topic", "q", "sort", "window", "curation", "evidence"] as const) {
+    const value = query[key];
+    if (value !== undefined && value !== defaults[key]) sp.set(key, value);
+  }
   if (query.preset) sp.set("preset", query.preset);
   if (query.page && query.page > 1) sp.set("page", String(query.page));
   const qs = sp.toString();
@@ -206,10 +210,21 @@ export function parseAnalysisLabQuery(raw: UrlQuery): AnalysisLabQuery {
   return AnalysisLabQuerySchema.parse(Object.fromEntries(Object.entries(raw).map(([key, value]) => [key, firstQueryValue(value)])));
 }
 
+const ANALYSIS_TAB_ALIASES = {
+  "reading-guide": "guide",
+  examples: "worked-examples",
+  "paper-inspector": "live-inspector",
+  "scoring-tests": "sim-loop",
+} as const satisfies Record<string, AnalysisTab>;
+const AnalysisTabAliasSchema = z.enum(Object.keys(ANALYSIS_TAB_ALIASES) as (keyof typeof ANALYSIS_TAB_ALIASES)[]);
+
 export function parseAnalysisViewQuery(raw: UrlQuery) {
+  const input = firstQueryValue(raw.tab);
+  const alias = AnalysisTabAliasSchema.safeParse(input).data;
+  const tab = alias ? ANALYSIS_TAB_ALIASES[alias] : AnalysisTabSchema.safeParse(input).data;
   return {
-    query: parseAnalysisLabQuery(raw),
-    tab: AnalysisTabSchema.safeParse(firstQueryValue(raw.tab)).data,
+    query: parseAnalysisLabQuery({ ...raw, tab }),
+    tab,
     example: firstQueryValue(raw.example)?.trim(),
     harness: SimTrackSchema.safeParse(firstQueryValue(raw.track)).success || SimRoundSchema.safeParse(firstQueryValue(raw.round)).success,
   };

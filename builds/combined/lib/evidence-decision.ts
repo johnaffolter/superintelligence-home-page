@@ -124,6 +124,23 @@ export const REVIEW_ACTIONS = {
 
 type ReviewAction = keyof typeof REVIEW_ACTIONS;
 
+export const REVIEW_BASES = {
+  integrity: "Input integrity rule",
+  passage: "No passage supplied",
+  scope: "No matching review scope",
+  fidelity: "Gap between the formal statement and claim",
+  criterion: "Missing or partial essential criterion",
+  claim: "Strong claim without enough support in the passage",
+  verification: "No essential gap flagged; claims still need verification",
+} as const;
+
+export const ReviewDecisionBasisSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("criterion"), criterionId: z.enum(Object.keys(CRITERION) as CriterionId[]) }),
+  z.object({ kind: z.enum(["integrity", "passage", "scope", "fidelity", "claim", "verification"]) }),
+]);
+
+type ReviewDecisionBasis = z.infer<typeof ReviewDecisionBasisSchema>;
+
 export function evaluateEvidenceDecision(
   input: Pick<z.infer<typeof EvidenceInputSchema>, "summary" | "url" | "sourceKind" | "sourceCount">,
   paper: PaperRigorSummary,
@@ -147,23 +164,19 @@ export function evaluateEvidenceDecision(
   const uncitedClaim = paper.rubric === "empirical" && paper.claims.unbacked > 0;
   const claimedUrl = URL.parse(input.url);
   const sourceHost = claimedUrl && ["http:", "https:"].includes(claimedUrl.protocol) && !claimedUrl.username && !claimedUrl.password ? claimedUrl.hostname : null;
-  const action: ReviewAction = rules.baseline.verdict === "reject" ? "integrity-stop"
-    : !input.summary.trim() ? "need-passage"
-    : reviewScope === "outside-scope" ? "outside-scope"
-    : gap || uncitedClaim || paper.formalProof.fidelityGap || paper.hypeScore >= 55 ? "check-evidence"
-    : "read-original";
-  const nextCheck = action === "integrity-stop" ? rules.cascade.explanation
-    : action === "need-passage" ? "A headline alone is not enough to score reporting coverage."
-    : action === "outside-scope" ? rules.cascade.explanation
-    : paper.formalProof.fidelityGap ? "Compare the formal statement against the original claim before interpreting the proof."
-    : gap ? gap.check
-    : uncitedClaim || paper.hypeScore >= 55 ? "Find the evidence supporting the strongest claim in the original."
-    : "Check that the cited text, methods, and results support the claim. Look separately for independent corroboration.";
+  const step = (action: ReviewAction, basis: ReviewDecisionBasis, nextCheck: string) => ({ action, basis, nextCheck });
+  const { action, basis, nextCheck } = rules.baseline.verdict === "reject" ? step("integrity-stop", { kind: "integrity" }, rules.cascade.explanation)
+    : !input.summary.trim() ? step("need-passage", { kind: "passage" }, "A headline alone is not enough to score reporting coverage.")
+    : reviewScope === "outside-scope" ? step("outside-scope", { kind: "scope" }, rules.cascade.explanation)
+    : paper.formalProof.fidelityGap ? step("check-evidence", { kind: "fidelity" }, "Compare the formal statement against the original claim before interpreting the proof.")
+    : gap ? step("check-evidence", { kind: "criterion", criterionId: gap.id }, gap.check)
+    : uncitedClaim || paper.hypeScore >= 55 ? step("check-evidence", { kind: "claim" }, "Find the evidence supporting the strongest claim in the original.")
+    : step("read-original", { kind: "verification" }, "Check that the cited text, methods, and results support the claim. Look separately for independent corroboration.");
   const matchedCriteria = criteria.filter(({ status }) => status === "matched").length;
   return {
     version: EVIDENCE_DECISION_VERSION,
     profile: { id: paper.rubric, label: EVIDENCE_PROFILE_LABELS[paper.rubric] },
-    action, actionLabel: REVIEW_ACTIONS[action], nextCheck, reviewScope,
+    action, actionLabel: REVIEW_ACTIONS[action], basis, nextCheck, reviewScope,
     coverage: { matched: matchedCriteria, total: criteria.length, percent: input.summary.trim() ? Math.round(100 * matchedCriteria / criteria.length) : null },
     criteria,
     source: {
