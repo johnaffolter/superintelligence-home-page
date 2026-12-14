@@ -3,7 +3,10 @@
 .header h1 { margin: 0.25rem 0; font: 650 clamp(2.2rem, 6vw, 4rem)/1.05 var(--font-sans), system-ui, sans-serif; letter-spacing: -0.055em; }
 .header p { margin: 0.45rem 0 0; line-height: 1.55; }
 .header > a { min-block-size: 2.75rem; }
-.methods, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.55rem; }
+.pageNav, .methods, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.55rem; }
+.pageNav { border-block: 1px solid var(--border); }
+.pageNav a { display: inline-flex; align-items: center; min-block-size: 2.75rem; padding-inline: 0.5rem; color: var(--text); font-weight: 650; text-decoration: none; }
+.pageNav a:hover, .pageNav a:focus-visible { color: var(--landmark-fg); text-decoration: underline; text-underline-offset: 0.2em; }
 .methods { border-block: 1px solid var(--border); }
 .methods a { display: inline-flex; align-items: center; min-block-size: 2.75rem; padding: 0.4rem 0.7rem; border-block-end: 2px solid transparent; color: var(--text); font-weight: 650; text-decoration: none; }
 .methods a:hover, .branches a:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }

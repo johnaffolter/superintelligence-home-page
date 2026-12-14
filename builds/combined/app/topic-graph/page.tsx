@@ -32,6 +32,14 @@ export default async function TopicGraphPage({ searchParams }: { searchParams: P
         <p className={styles.caveat}>Connections describe the index’s topic structure—not citations, evidence strength, or proof of cause and effect. <a href="#graph-references">About this map</a></p>
       </header>
 
+      <nav aria-label="On this page" className={styles.pageNav}>
+        <a href="#universe-heading">Full map</a>
+        <a href="#topic-map">Connections</a>
+        <a href="#topic-stories">Stories</a>
+        <a href="#graph-analysis-heading">Methods</a>
+        <a href="#graph-references">References &amp; limits</a>
+      </nav>
+
       <section className={styles.controlPanel} aria-labelledby="graph-controls-heading">
         <h2 id="graph-controls-heading">Choose where to explore</h2>
         <form className={styles.controls} action={`/topic-graph#topic-map`} method="get">
@@ -44,7 +52,7 @@ export default async function TopicGraphPage({ searchParams }: { searchParams: P
 
       <section className={styles.overview} aria-labelledby="universe-heading">
         <div className={styles.overviewIntro}>
-          <div><p className={styles.eyebrow}>The complete map</p><h2 id="universe-heading">A wider view of the ideas</h2><p>See every topic and relationship in the index. Select a point or browse the complete topic list to explore its connections.</p><p>Topics are arranged by editorial family for readability. Distance and depth do not measure similarity; this is not a UMAP projection or a graph of resolved entities.</p></div>
+          <div><p className={styles.eyebrow}>The complete map</p><h2 id="universe-heading" className="research-anchor" tabIndex={-1}>A wider view of the ideas</h2><p>See every topic and relationship in the index. Select a point or browse the complete topic list to explore its connections.</p><p>Topics are arranged by editorial family for readability. Distance and depth do not measure similarity; this is not a UMAP projection or a graph of resolved entities.</p></div>
           <div className={styles.mapCount}><strong>{TOPIC_NODES.length}</strong><span>topics</span><strong>{TOPIC_EDGES.length}</strong><span>connections</span></div>
         </div>
         <TopicUniverse nodes={TOPIC_NODES.map((node) => ({ ...node, href: `${topicGraphHref({ ...state, from: node.id })}#topic-map` }))} edges={TOPIC_EDGES} focus={state.from} />
@@ -71,12 +79,12 @@ export default async function TopicGraphPage({ searchParams }: { searchParams: P
       <section className={styles.analysis} aria-labelledby="graph-analysis-heading">
       <div className={styles.analysisHeading}>
         <p className={styles.eyebrow}>Go deeper</p>
-        <h2 id="graph-analysis-heading">Analyze the map</h2>
+        <h2 id="graph-analysis-heading" className="research-anchor" tabIndex={-1}>Analyze the map</h2>
         <p>Choose a question and inspect the calculation below. These methods describe this curated map, not the quality of a claim.</p>
       </div>
       <nav aria-label="Graph methods" className={styles.methods}>
         {(Object.keys(GRAPH_METHODS) as (keyof typeof GRAPH_METHODS)[]).map((key) => (
-          <a key={key} href={topicGraphHref({ ...state, method: key })} aria-current={key === state.method ? "page" : undefined}>{GRAPH_METHODS[key].label}</a>
+          <a key={key} href={`${topicGraphHref({ ...state, method: key })}#graph-analysis-heading`} aria-current={key === state.method ? "page" : undefined}>{GRAPH_METHODS[key].label}</a>
         ))}
       </nav>
 
@@ -101,7 +109,7 @@ export default async function TopicGraphPage({ searchParams }: { searchParams: P
         </details>
       </section>
 
-      <StreamedAnchorFocus targets={[TOPIC_GRAPH_ANCHOR, "topic-map"]} />
+      <StreamedAnchorFocus targets={[TOPIC_GRAPH_ANCHOR, "topic-map", "topic-stories", "universe-heading", "graph-analysis-heading"]} />
       <section aria-labelledby={TOPIC_GRAPH_ANCHOR} className={styles.panel}>
         <h2 id={TOPIC_GRAPH_ANCHOR} className="research-anchor" tabIndex={-1}>{method.label} result</h2>
         <p className={styles.note}>{method.description}</p>

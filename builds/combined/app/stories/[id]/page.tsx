@@ -19,6 +19,7 @@ import { getSourceReadingNote } from "@/lib/story-reading";
 import { SCORE_GUIDE_HREF, SCORE_LIMIT } from "@/lib/score-reading";
 import { getStoryById } from "@/lib/stories";
 import { cleanDisplaySummary } from "@/lib/text";
+import { topicGraphHref } from "@/lib/topic-graph";
 
 const publicationDate = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
 
@@ -129,7 +130,7 @@ export default async function StoryProvenancePage({
             {evidence.indexed.topics.length > 0 ? <details className="advanced-filters-disclosure">
               <summary><span>All matched topics</span><span className="disclosure-chevron" aria-hidden="true" /></summary>
               <ul className="stack-list">{evidence.indexed.topics.map(({ id, labels, matches }) => (
-                <li className="stack-row slot-text-sm" key={id}><strong>{labels.join(" / ")}</strong>: {matches.map(({ phrase, location }) => location ? `“${location.quote}” (indexed ${location.field})` : `“${phrase}” (not located in the displayed text)`).join(", ")}.</li>
+                <li className="stack-row slot-text-sm" key={id}><strong><a href={`${topicGraphHref({ from: id })}#topic-map`}>{labels.join(" / ")}</a></strong>: {matches.map(({ phrase, location }) => location ? `“${location.quote}” (indexed ${location.field})` : `“${phrase}” (not located in the displayed text)`).join(", ")}.</li>
               ))}</ul>
             </details> : null}
             {story.paperRigor.presentMarkers.length > 0 ? <details className="advanced-filters-disclosure">

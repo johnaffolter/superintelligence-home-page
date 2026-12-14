@@ -49,7 +49,7 @@ const editorialEdges = [
 const groupForRoot = new Map<string, number>(BROWSE_TOPIC_GROUPS.flatMap((group, i) => group.topics.map((id) => [id, i] as const)));
 export const TOPIC_NODES = ONTOLOGY_TOPICS.map((topic) => {
   const browse = getBrowseTopic(topic.id)!;
-  return { ...browse, kind: topic.parent ? "subtopic" : "root", group: groupForRoot.get(browse.rootId)!, phrases: topic.canonicalPhrases };
+  return { ...browse, parentId: topic.parent ?? null, kind: topic.parent ? "subtopic" : "root", group: groupForRoot.get(browse.rootId)!, phrases: topic.canonicalPhrases, extendedTerms: topic.extendedTerms ?? [] };
 });
 
 const nodeIds = new Set(TOPIC_NODES.map((node) => node.id));
@@ -85,9 +85,9 @@ export const GRAPH_METHODS = {
     url: "https://doi.org/10.1016/S0169-7552(98)00110-X",
   },
   graphsage: {
-    label: "GraphSAGE",
+    label: "GraphSAGE-inspired",
     title: "Compare topic neighborhoods",
-    description: "A small mean-aggregation model learns to predict the editorial groups from topic phrases and adjacent topics. It is fitted to this same map; similarity is exploratory, not held-out evidence of accuracy.",
+    description: "A simplified GraphSAGE-inspired classifier averages selected neighbors’ phrase features, then learns the editorial groups using a linear softmax model. Cosine similarity compares its predicted group profiles, not learned graph embeddings. It is trained and evaluated on the same map; similarity is exploratory, not evidence of accuracy.",
     citation: "Hamilton, Ying & Leskovec · NeurIPS, 2017",
     url: "https://arxiv.org/abs/1706.02216",
   },

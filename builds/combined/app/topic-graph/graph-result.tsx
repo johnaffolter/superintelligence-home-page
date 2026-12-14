@@ -23,12 +23,13 @@ export function GraphResult({ state, result }: { state: GraphState; result: Retu
   return <>
     <p className={styles.note}>{sage ? "Highest cosine similarities between learned group profiles; an indirect suggestion is not a graph edge." : "Top topics by share of the entire walk, excluding your starting topic."}</p>
     <ol className={styles.ranks}>
-      {result.scores.filter(({ id }) => id !== state.from).slice(0, 5).map(({ id, score }) => (
-        <li key={id}>
+      {result.scores.filter(({ id }) => id !== state.from).slice(0, 5).map(({ id, score }) => {
+        const direct = TOPIC_NEIGHBORS.get(state.from)?.find((edge) => edge.to === id);
+        return <li key={id}>
           <a href={topicGraphHref({ ...state, from: id }, true)} className="research-text-link">{label(id)}</a>
-          <span>{sage ? score.toFixed(3) : `${(score * 100).toFixed(1)}%`}</span>
-        </li>
-      ))}
+          <span>{direct ? "Direct" : "Indirect"} · {sage ? score.toFixed(3) : `${(score * 100).toFixed(1)}%`}</span>
+        </li>;
+      })}
     </ol>
     {sage && <p className={styles.note}>Neighbors sampled for {label(state.from)}: {sage.anchor.sampled.map(label).join(" · ")}.</p>}
   </>;
@@ -67,6 +68,14 @@ export function TopicNeighborhood({ state }: { state: GraphState }) {
       </div>
       <a className="research-text-link" href={feedHref(anchor.id)}>Read {anchor.label} stories <span aria-hidden="true">→</span></a>
     </div>
+    <details className={styles.mapDetails}>
+      <summary>Topic definition and matching terms</summary>
+      <p>{anchor.description ?? `This ${anchor.kind} is part of the ${label(anchor.rootId)} topic family in the index.`}</p>
+      <p><strong>Taxonomy:</strong> {anchor.parentId ? <>Subtopic of <a href={`${topicGraphHref({ ...state, from: anchor.parentId })}#topic-map`}>{label(anchor.parentId)}</a>.</> : "Top-level topic."} {anchor.aliases.length ? <>Browse aliases: {anchor.aliases.join(", ")}.</> : null}</p>
+      <p><strong>Canonical matching phrases:</strong> {anchor.phrases.join(" · ") || "None recorded."}</p>
+      {anchor.extendedTerms.length > 0 && <p><strong>Additional matching patterns:</strong> {anchor.extendedTerms.join(" · ")}. An asterisk means a word-prefix wildcard, not an exact phrase.</p>}
+      <p>These terms are rules for finding possible mentions in indexed titles and summaries, not complete definitions or proof of a claim. Some topics require additional context; a subtopic match can also contribute to its parent.</p>
+    </details>
     <div className={styles.mapCanvas}>
       <div className={styles.mapOrigin}>
         <span>FOCUS · {anchor.kind === "root" ? "TOPIC" : "SUBTOPIC"}</span>
