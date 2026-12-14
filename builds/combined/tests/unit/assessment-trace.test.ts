@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { evaluateAssessmentRules, runModelCascade } from "../../lib/assessment-rubric";
+import { evaluateAssessmentRules, GatewayAttemptError, runModelCascade } from "../../lib/assessment-rubric";
 import { assessmentOrigin, formatRecordedAssessment } from "../../lib/score-reading";
 import { parsePublicAssessmentTrail } from "../../lib/stories";
 import { assessmentInputFingerprint, buildAssessmentEvidence } from "../../lib/assessment-evidence";
@@ -22,6 +22,17 @@ test("trace distinguishes a metered response from an attempted or skipped call",
   const skipped = await runModelCascade({ rules, text, models: [model], reserve: async () => false, judge: async () => assert.fail("model must not be called") });
   assert.equal(skipped.trail[0].status, "skipped");
   assert.equal(skipped.trail[0].gateway, undefined);
+});
+
+test("failed Gateway attempts retain only bounded receipt metadata", async () => {
+  const receipt = { durationMs: 320, startedAt: "2026-12-13T12:00:00.000Z", outcome: "invalid-output" as const, inputTokens: 25, outputTokens: 9 };
+  const result = await runModelCascade({ rules, text, models: [model], reserve: async () => true, judge: async () => { throw new GatewayAttemptError(receipt); } });
+  assert.equal(result.trail[0].status, "unavailable");
+  assert.deepEqual(result.trail[0].gateway, receipt);
+  const [publicStep] = parsePublicAssessmentTrail([{ ...result.trail[0], gateway: { ...receipt, responseId: "private", rawPrompt: "private" } }]);
+  assert.deepEqual(publicStep.gateway, receipt);
+  const [legacy] = parsePublicAssessmentTrail([{ tier: 1, model: "test-model", verdict: "unsure", confidence: 0, gateway: { durationMs: 2, startedAt: "invalid", outcome: "unknown" } }]);
+  assert.deepEqual(legacy.gateway, { durationMs: 2, startedAt: undefined, outcome: undefined });
 });
 
 test("an accepted model records its guarded score without publishing private SDK metadata", async () => {

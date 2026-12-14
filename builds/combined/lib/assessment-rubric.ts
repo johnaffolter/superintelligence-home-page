@@ -33,6 +33,16 @@ export const GatewayJudgmentSchema = z.object({
 });
 
 type Judgment = z.infer<typeof GatewayJudgmentSchema>;
+
+export class GatewayAttemptError extends Error {
+  readonly receipt: NonNullable<AssessmentTrailStep["gateway"]>;
+
+  constructor(receipt: NonNullable<AssessmentTrailStep["gateway"]>) {
+    super("Gateway attempt did not return a usable response");
+    this.receipt = receipt;
+  }
+}
+
 type ModelTier = 1 | 2;
 type Model = { tier: ModelTier; id: string };
 
@@ -162,8 +172,9 @@ export async function runModelCascade({ rules, text, models, reserve, judge }: {
       });
       if (!note) return { accepted: { tier, model, verdict, score, judgment } as const, trail };
       if (nearBaseline && sufficientlyConfident && !conflicts) previous = { judgment, score };
-    } catch {
-      trail.push({ ...step, status: "unavailable", verdict: "unsure", confidence: 0, note: "Model unavailable or returned no valid response" });
+    } catch (error) {
+      const gateway = error instanceof GatewayAttemptError ? error.receipt : undefined;
+      trail.push({ ...step, gateway, status: "unavailable", verdict: "unsure", confidence: 0, note: "Model unavailable or returned no valid response" });
     }
   }
   return { accepted: null, trail };
