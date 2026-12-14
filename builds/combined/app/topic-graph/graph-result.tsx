@@ -31,6 +31,15 @@ export function GraphResult({ state, result }: { state: GraphState; result: Retu
         </li>;
       })}
     </ol>
+    {result.scores.filter(({ id }) => id !== state.from).length > 5 && <details className={styles.mapDetails}>
+      <summary>See remaining ranked topics</summary>
+      <ol className={styles.ranks} start={6}>
+        {result.scores.filter(({ id }) => id !== state.from).slice(5).map(({ id, score }) => <li key={id}>
+          <a href={topicGraphHref({ ...state, from: id }, true)} className="research-text-link">{label(id)}</a>
+          <span>{TOPIC_NEIGHBORS.get(state.from)?.some((edge) => edge.to === id) ? "Direct" : "Indirect"} · {sage ? score.toFixed(3) : `${(score * 100).toFixed(1)}%`}</span>
+        </li>)}
+      </ol>
+    </details>}
     {sage && <p className={styles.note}>Neighbors sampled for {label(state.from)}: {sage.anchor.sampled.map(label).join(" · ")}.</p>}
   </>;
 }
@@ -83,13 +92,29 @@ export function TopicNeighborhood({ state }: { state: GraphState }) {
         <span>{adjacent.length} direct {adjacent.length === 1 ? "connection" : "connections"}</span>
       </div>
       {adjacent.length ? <ul className={styles.mapBranches} aria-label={`Direct connections to ${anchor.label}`}>
-        {adjacent.map((edge) => <li key={edge.to}>
-          <a className={styles.mapNode} href={`${topicGraphHref({ ...state, from: edge.to })}#topic-map`}>
-            <span className={styles.mapRelation}>{edge.label}</span>
-            <strong>{label(edge.to)} <span aria-hidden="true">↗</span></strong>
-            <span>{edge.edge.basis === "ontology" ? "Topic hierarchy" : "Editorial connection"}</span>
-          </a>
-        </li>)}
+        {adjacent.map((edge) => {
+          const related = nodes.get(edge.to)!;
+          const detailId = `connection-${related.id}`;
+          return <li key={edge.to}>
+            <a className={styles.mapNode} href={`${topicGraphHref({ ...state, from: edge.to })}#topic-map`}>
+              <span className={styles.mapRelation}>{edge.label}</span>
+              <strong>{related.label} <span aria-hidden="true">↗</span></strong>
+              <span>{edge.edge.basis === "ontology" ? "Topic hierarchy" : "Editorial connection"}</span>
+            </a>
+            <button className={styles.inspectConnection} type="button" popoverTarget={detailId}>Inspect connection<span className="sr-only"> to {related.label}</span></button>
+            <div className={styles.connectionPopover} id={detailId} popover="auto" aria-labelledby={`${detailId}-heading`}>
+              <div className={styles.popoverHeading}><p className={styles.eyebrow}>Connection details</p><button type="button" popoverTarget={detailId} popoverTargetAction="hide" aria-label="Close connection details">Close</button></div>
+              <h3 id={`${detailId}-heading`}>{anchor.label} → {related.label}</h3>
+              <p><strong>Relationship:</strong> {edge.label}</p>
+              <p><strong>Basis:</strong> {edge.edge.basis === "ontology" ? "Topic hierarchy" : "Editorial connection"} · <strong>Route cost:</strong> {edge.cost}</p>
+              <p>{edge.edge.reason}</p>
+              <p><strong>Topic family:</strong> {label(related.rootId)} · <strong>Direct connections:</strong> {TOPIC_NEIGHBORS.get(related.id)?.length ?? 0}</p>
+              <p><strong>Matching phrases:</strong> {related.phrases.join(" · ") || "None recorded."}</p>
+              <p className={styles.note}>This describes the index, not a citation or proof of a claim.</p>
+              <a className="research-text-link" href={`${topicGraphHref({ ...state, from: related.id })}#topic-map`}>Explore {related.label} <span aria-hidden="true">→</span></a>
+            </div>
+          </li>;
+        })}
       </ul> : <p className={styles.note}>This topic has no direct connections in the map. Choose another topic above.</p>}
     </div>
     <details className={styles.mapDetails}>

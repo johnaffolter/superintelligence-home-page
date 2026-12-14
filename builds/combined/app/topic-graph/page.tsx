@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { StreamedAnchorFocus } from "@/components/streamed-anchor-focus";
 import { BROWSE_TOPIC_GROUPS } from "@/lib/ontology";
-import { GRAPH_METHODS, GRAPH_PRESETS, TOPIC_EDGES, TOPIC_GRAPH_ANCHOR, TOPIC_NEIGHBORS, TOPIC_NODES, parseGraphState, topicGraphHref } from "@/lib/topic-graph";
+import { GRAPH_METHODS, GRAPH_PRESETS, GRAPH_VIEW_PRESETS, TOPIC_EDGES, TOPIC_GRAPH_ANCHOR, TOPIC_NEIGHBORS, TOPIC_NODES, parseGraphState, topicGraphHref } from "@/lib/topic-graph";
 import { inspectTopicGraph, topicGraphReceipt } from "@/lib/topic-graph-algorithms";
 import { GraphResult, TopicNeighborhood } from "./graph-result";
 import { TopicUniverse } from "./topic-universe";
@@ -56,6 +56,12 @@ export default async function TopicGraphPage({ searchParams }: { searchParams: P
         <div className={styles.overviewIntro}>
           <div><p className={styles.eyebrow}>The complete map</p><h2 id="universe-heading" className="research-anchor" tabIndex={-1}>A wider view of the ideas</h2><p>See every topic and relationship in the index. Select a point or browse the complete topic list to explore its connections.</p><p>Choose a view below. In the neighborhood view, direct connections form the inner ring. Distance and depth do not measure similarity; this is not a UMAP projection or a graph of resolved entities.</p></div>
           <div className={styles.mapCount}><strong>{TOPIC_NODES.length}</strong><span>topics</span><strong>{TOPIC_EDGES.length}</strong><span>connections</span></div>
+        </div>
+        <div className={styles.viewPresets}>
+          <div><h3>View presets</h3><p>Switch the arrangement and emphasis without changing your focus topic or method.</p></div>
+          <nav aria-label="Map view presets">
+            {GRAPH_VIEW_PRESETS.map(({ label, layout, emphasis }) => <a key={label} href={`${topicGraphHref({ ...state, layout, emphasis })}#universe-heading`} aria-current={state.layout === layout && state.emphasis === emphasis ? "true" : undefined}>{label}</a>)}
+          </nav>
         </div>
         <form className={styles.viewControls} action="/topic-graph#universe-heading" method="get">
           <input type="hidden" name="from" value={state.from} /><input type="hidden" name="to" value={state.to} /><input type="hidden" name="method" value={state.method} />
@@ -125,6 +131,12 @@ export default async function TopicGraphPage({ searchParams }: { searchParams: P
         <h2 id={TOPIC_GRAPH_ANCHOR} className="research-anchor" tabIndex={-1}>{method.label} result</h2>
         <p className={styles.note}>{method.description}</p>
         <GraphResult state={state} result={result} />
+        <details className={styles.mapDetails}>
+          <summary>Calculation inputs and parameters</summary>
+          <p>Starting topic: <strong>{TOPIC_NODES.find((node) => node.id === state.from)!.label}</strong>{hasTarget ? <> · Destination: <strong>{TOPIC_NODES.find((node) => node.id === state.to)!.label}</strong></> : null}. These are graph inputs, not story scores.</p>
+          <dl className={styles.parameters}>{Object.entries(result.parameters).map(([name, value]) => <div key={name}><dt>{name.replace(/([A-Z])/g, " $1")}</dt><dd>{String(value)}</dd></div>)}</dl>
+          <p><a href={method.url}>Read the original method reference</a>. The downloadable JSON contains the same parameters and complete result.</p>
+        </details>
       </section>
       </section>
       <section className={styles.paperSection} aria-labelledby="paper-heading">

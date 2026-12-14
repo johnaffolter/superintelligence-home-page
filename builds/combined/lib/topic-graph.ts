@@ -115,6 +115,15 @@ const StateSchema = z.object({
   emphasis: z.enum(["balanced", "focus", "connections"]).catch("balanced"),
 });
 export type GraphState = z.infer<typeof StateSchema>;
+export const GRAPH_VIEW_PRESETS = [
+  { label: "Family overview", layout: "families", emphasis: "balanced" },
+  { label: "Family connections", layout: "families", emphasis: "connections" },
+  { label: "Circle overview", layout: "circle", emphasis: "balanced" },
+  { label: "Circle connections", layout: "circle", emphasis: "connections" },
+  { label: "Focus neighborhood", layout: "neighborhood", emphasis: "focus" },
+  { label: "Neighborhood connections", layout: "neighborhood", emphasis: "connections" },
+] as const satisfies readonly ({ label: string } & Pick<GraphState, "layout" | "emphasis">)[];
+
 export const GRAPH_PRESETS = [
   { label: "From Alignment to policy", state: { from: "alignment", to: "governance-policy", method: "astar" } },
   { label: "From compute to research", state: { from: "compute-scaling", to: "automating-ai-research", method: "astar" } },

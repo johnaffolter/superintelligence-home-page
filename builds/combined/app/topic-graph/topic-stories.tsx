@@ -30,8 +30,11 @@ export async function TopicStories({ state, label }: { state: GraphState; label:
           <div className={styles.storyTileBody}>
             <p className={styles.storyMeta}>{story.sources[0]?.name ?? "Research index"} · <time dateTime={story.publishedAt.toISOString()}>{formatRelativeTime(story.publishedAt)}</time></p>
             <h3><Link href={`/stories/${story.id}?returnTo=${encodeURIComponent(returnTo)}`}>{story.title}</Link></h3>
-            {excerpt.text && <p className={styles.storyExcerpt}>{excerpt.text}</p>}
-            <Link href={`/stories/${story.id}?returnTo=${encodeURIComponent(returnTo)}`} className={styles.storyAction}>Read indexed story<span className="sr-only">: {story.title}</span> <span aria-hidden="true">→</span></Link>
+            {excerpt.text && <p className={styles.storyExcerpt}><strong>Indexed excerpt: </strong>{excerpt.text}</p>}
+            <div className={styles.storyLinks}>
+              <Link href={`/stories/${story.id}?returnTo=${encodeURIComponent(returnTo)}#evidence-heading`} className={styles.storyAction}>Summary &amp; source<span className="sr-only">: {story.title}</span> <span aria-hidden="true">→</span></Link>
+              <Link href={`/stories/${story.id}?returnTo=${encodeURIComponent(returnTo)}#decision-heading`} className={styles.storyAction}>Score breakdown<span className="sr-only">: {story.title}</span> <span aria-hidden="true">→</span></Link>
+            </div>
           </div>
         </article>;
       })}

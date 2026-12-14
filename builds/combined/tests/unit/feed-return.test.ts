@@ -20,6 +20,10 @@ test("feed cards return to the same story without dropping the reader’s filter
 test("topic story returns preserve the graph state without accepting external destinations", () => {
   const back = "/topic-graph?from=interpretability&to=governance-policy&method=astar#topic-stories";
   assert.equal(safeFeedReturn(back), back);
+  const withView = "/topic-graph?from=interpretability&to=governance-policy&method=astar&layout=neighborhood&emphasis=focus#topic-stories";
+  assert.equal(safeFeedReturn(withView), withView);
+  assert.equal(safeFeedReturn(withView.replace("emphasis=focus", "emphasis=focus&next=https://example.com")), "/");
+  assert.equal(safeFeedReturn(withView.replace("layout=neighborhood", "layout=unknown")), "/");
   assert.equal(safeFeedReturn("//example.com/topic-graph?from=interpretability&to=governance-policy&method=astar#topic-stories"), "/");
   assert.equal(safeFeedReturn(`${back}?next=https://example.com`), "/");
 });
