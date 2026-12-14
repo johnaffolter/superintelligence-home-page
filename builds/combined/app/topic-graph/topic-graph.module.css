@@ -81,6 +81,11 @@
 .mapCount { display: flex; align-items: baseline; gap: .4rem; color: var(--text-secondary); font-size: .875rem; }
 .mapCount strong { color: var(--text); font-size: 1.1rem; }
 .mapCount span + strong { margin-inline-start: .65rem; }
+.viewControls { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
+.viewControls label { display: flex; flex: 1 1 14rem; flex-direction: column; gap: .3rem; min-width: 0; font-size: .875rem; font-weight: 650; }
+.viewControls select { width: 100%; min-height: 2.75rem; padding: .5rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: inherit; }
+.viewControls button, .viewControls a { min-height: 2.75rem; }
+.viewControls a { display: inline-flex; align-items: center; color: var(--text); text-underline-offset: .2em; }
 .universeWrap { overflow: hidden; border: 1px solid var(--graph-canvas); border-radius: var(--radius-sm); background: var(--graph-canvas); color: var(--graph-ink); }
 .universeTopline { display: flex; justify-content: space-between; gap: 1rem; padding: .9rem 1rem 0; color: var(--graph-ink); font-size: .875rem; font-weight: 650; letter-spacing: .04em; }
 .universeTopline span:last-child { color: var(--graph-hierarchy); font-weight: 500; }

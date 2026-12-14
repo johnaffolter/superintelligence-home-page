@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { layoutTopicGraph, type MapEmphasis, type MapLayout } from "@/lib/topic-graph-layout";
 import styles from "./topic-graph.module.css";
 
 type Node = { id: string; label: string; group: number; kind: string; href: string };
@@ -10,7 +11,7 @@ type Edge = { from: string; to: string; basis: "ontology" | "editorial" };
 
 const palette = { background: "#101e27", text: "#e6f5f2", muted: "#87b8b8", editorial: "#c2aa79", focus: "#f4d99b" };
 
-export function TopicUniverse({ nodes, edges, focus }: { nodes: Node[]; edges: Edge[]; focus: string }) {
+export function TopicUniverse({ nodes, edges, focus, layout, emphasis }: { nodes: Node[]; edges: Edge[]; focus: string; layout: MapLayout; emphasis: MapEmphasis }) {
   const container = useRef<HTMLDivElement>(null);
   const zoom = useRef<(factor: number) => void>(() => {});
   const [unavailable, setUnavailable] = useState(false);
@@ -20,26 +21,21 @@ export function TopicUniverse({ nodes, edges, focus }: { nodes: Node[]; edges: E
     const host = container.current;
     if (!host) return;
     const focusNeighbors = new Set(edges.flatMap((edge) => edge.from === focus ? [edge.to] : edge.to === focus ? [edge.from] : []));
-    const positions = new Map<string, THREE.Vector3>();
-    const grouped = Array.from(new Set(nodes.map((node) => node.group))).sort();
-    for (const [groupIndex, group] of grouped.entries()) {
-      const members = nodes.filter((node) => node.group === group);
-      members.forEach((node, i) => {
-        const angle = (i / members.length) * Math.PI * 2 + groupIndex * 0.6;
-        const radius = node.kind === "root" ? 2.1 : 3.15;
-        positions.set(node.id, new THREE.Vector3((groupIndex - (grouped.length - 1) / 2) * 6.2 + Math.cos(angle) * radius, Math.sin(angle) * radius * 0.8, (i % 3 - 1) * 1.1));
-      });
-    }
+    const positions = new Map(Array.from(layoutTopicGraph(nodes, edges, focus, layout), ([id, point]) => [id, new THREE.Vector3(point.x, point.y, point.z)]));
+    const edgeOpacity = (highlighted: boolean) => highlighted ? .95 : emphasis === "focus" ? .1 : emphasis === "connections" ? .65 : .3;
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("webgl2", { antialias: true, alpha: true });
+      if (!context) throw new Error("WebGL unavailable");
+      renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true, alpha: true });
     } catch {
       setUnavailable(true);
       const canvas = document.createElement("canvas");
       host.appendChild(canvas);
       const point = (id: string, width: number, height: number) => {
         const p = positions.get(id)!;
-        return { x: width / 2 + p.x * width / 23, y: height / 2 - p.y * height / 7.5 };
+        return { x: width / 2 + p.x * width / 23, y: height / 2 - p.y * height / (layout === "families" ? 7.5 : 16) };
       };
       const draw = () => {
         const width = host.clientWidth;
@@ -59,7 +55,7 @@ export function TopicUniverse({ nodes, edges, focus }: { nodes: Node[]; edges: E
           ctx.lineTo(b.x, b.y);
           ctx.setLineDash(edge.basis === "editorial" ? [4, 4] : []);
           ctx.strokeStyle = edge.basis === "ontology" ? palette.muted : palette.editorial;
-          ctx.globalAlpha = highlighted ? .95 : .32;
+          ctx.globalAlpha = edgeOpacity(highlighted);
           ctx.lineWidth = highlighted ? 1.7 : 1;
           ctx.stroke();
         }
@@ -153,7 +149,7 @@ export function TopicUniverse({ nodes, edges, focus }: { nodes: Node[]; edges: E
       if (!from || !to) continue;
       const highlighted = edge.from === focus || edge.to === focus;
       const geometry = new THREE.BufferGeometry().setFromPoints([from, to]);
-      const options = { color: edge.basis === "ontology" ? palette.muted : palette.editorial, transparent: true, opacity: highlighted ? .95 : .3 };
+      const options = { color: edge.basis === "ontology" ? palette.muted : palette.editorial, transparent: true, opacity: edgeOpacity(highlighted) };
       const material = edge.basis === "editorial" ? new THREE.LineDashedMaterial({ ...options, dashSize: .16, gapSize: .12 }) : new THREE.LineBasicMaterial(options);
       const line = new THREE.Line(geometry, material);
       if (edge.basis === "editorial") line.computeLineDistances();
@@ -243,7 +239,7 @@ export function TopicUniverse({ nodes, edges, focus }: { nodes: Node[]; edges: E
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [nodes, edges, focus, resetView]);
+  }, [nodes, edges, focus, layout, emphasis, resetView]);
 
   return <div className={styles.universeWrap}>
     <div className={styles.universeTopline}><span>Topic network</span><span>{unavailable ? "2D view" : "3D view"}</span></div>

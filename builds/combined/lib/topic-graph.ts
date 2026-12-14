@@ -111,16 +111,18 @@ const StateSchema = z.object({
   from: z.string().max(120).transform(normalizeTopicFilter).refine((id) => nodeIds.has(id)).catch("alignment"),
   to: z.string().max(120).transform(normalizeTopicFilter).refine((id) => nodeIds.has(id)).catch("governance-policy"),
   method: z.enum(["pagerank", "graphsage", "astar", "qlearning"]).catch("astar"),
+  layout: z.enum(["families", "circle", "neighborhood"]).catch("families"),
+  emphasis: z.enum(["balanced", "focus", "connections"]).catch("balanced"),
 });
 export type GraphState = z.infer<typeof StateSchema>;
 export const GRAPH_PRESETS = [
   { label: "From Alignment to policy", state: { from: "alignment", to: "governance-policy", method: "astar" } },
   { label: "From compute to research", state: { from: "compute-scaling", to: "automating-ai-research", method: "astar" } },
   { label: "From memory to research", state: { from: "self-improvement-memory", to: "automating-ai-research", method: "qlearning" } },
-] as const satisfies readonly { label: string; state: GraphState }[];
+] as const satisfies readonly { label: string; state: Pick<GraphState, "from" | "to" | "method"> }[];
 
 export function parseGraphState(raw: Record<string, unknown>) {
-  return StateSchema.parse({ from: raw.from, to: raw.to, method: raw.method });
+  return StateSchema.parse({ from: raw.from, to: raw.to, method: raw.method, layout: raw.layout, emphasis: raw.emphasis });
 }
 
 export function topicGraphHref(state: Partial<GraphState> = {}, anchor = false) {

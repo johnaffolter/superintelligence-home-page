@@ -82,10 +82,10 @@ test("Q-learning runs seeded training and keeps its route separate from the A* b
 });
 
 test("graph state resolves aliases, rejects repeated values and round-trips presets", () => {
-  assert.deepEqual(parseGraphState({ from: "SIM", method: ["qlearning", "astar"], to: "nonsense" }), { from: "self-improvement-memory", to: "governance-policy", method: "astar" });
+  assert.deepEqual(parseGraphState({ from: "SIM", method: ["qlearning", "astar"], to: "nonsense" }), { from: "self-improvement-memory", to: "governance-policy", method: "astar", layout: "families", emphasis: "balanced" });
   for (const { state } of GRAPH_PRESETS) {
     const url = new URL(topicGraphHref(state, true), "https://example.com");
-    assert.deepEqual(parseGraphState(Object.fromEntries(url.searchParams)), state);
+    assert.deepEqual(parseGraphState(Object.fromEntries(url.searchParams)), { ...state, layout: "families", emphasis: "balanced" });
     assert.equal(url.hash, "#graph-results");
   }
 });
