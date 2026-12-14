@@ -25,6 +25,14 @@ test("research cards link to evidence and distinguish unverified signals", () =>
   assert.match(card, /story\.formalRung !== "none"/);
 });
 
+test("legacy and current story returns share one focusable result target", () => {
+  const feed = source("app/page.tsx");
+  assert.match(feed, /resume\.storyId \? feedStoryAnchor\(resume\.storyId\) : "results"/);
+  assert.match(feed, /alias=\{legacyReturn\}/);
+  assert.match(feed, /headingId=\{anchor\}/);
+  assert.match(feed, /<h2 id="results" tabIndex=\{-1\}/);
+});
+
 test("story details lead with the source and keep evidence behind named disclosures", () => {
   const story = source("app/stories/[id]/page.tsx");
   const timeline = source("components/story-timeline.tsx");

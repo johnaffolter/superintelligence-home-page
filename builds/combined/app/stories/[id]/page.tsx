@@ -49,6 +49,7 @@ export default async function StoryProvenancePage({
     : feedReturn.startsWith("/pulse#desk-story-") ? "the Pulse story card"
     : feedReturn.startsWith("/pulse#") ? "the Pulse evidence card"
     : feedReturn.startsWith("/stories/") ? "the previous story"
+    : feedReturn.startsWith("/topic-graph?") ? "topic stories"
     : feedReturn.startsWith("/saved") ? "saved stories"
     : isFeedStoryReturn(feedReturn) ? "the story in the feed" : "research feed";
   const user = await getCurrentUser().catch(() => null);

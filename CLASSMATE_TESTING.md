@@ -3,8 +3,9 @@
 SEIS 606 Project 2 · Team 7 · Matt Baxter and John Affolter
 
 Classmates tested the live combined site (https://si-home-combined.vercel.app) and posted their
-reports in the Canvas release thread. This table covers five classmate reports from Dec 4–11. Check the release thread for any later reports before submitting. Test details
-are in [TEST_LOG.md](TEST_LOG.md).
+reports in the Canvas release thread. This table covers five classmate reports from Dec 4–11.
+The linked changes are in the repository; this response does not verify their live deployment
+or a classmate retest. Test details are in [TEST_LOG.md](TEST_LOG.md).
 
 **Decisions:** Fixed, Already addressed, Partially addressed, Deferred, or No change needed.
 
@@ -21,4 +22,10 @@ are in [TEST_LOG.md](TEST_LOG.md).
 | Add an AI-assisted or administrator-led way to fact-check a story | Dec 11 classmate report | Deferred | This is a new review workflow. Automated scores and topic tags are not fact-checks. Any future implementation should cite the evidence for individual claims and identify who reviewed them. | No change in this release |
 | The UI looked professional and account creation was a welcome option | Dec 11 classmate report | No change needed | Keep the current visual direction and optional sign-up. The report does not say the tester completed sign-up. | — |
 
-*"Where it changed" links the pull request with the fix. The featured-story label was already on `main` before the release.*
+## Before submitting
+
+- Check Canvas for later reports and add any missing responses.
+- Confirm the live Combined revision and ask for a classmate retest if possible.
+- Review the remaining items in [SUBMISSION.md](SUBMISSION.md).
+
+The featured-story label was already on `main` before the release.

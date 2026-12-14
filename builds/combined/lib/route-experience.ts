@@ -83,7 +83,7 @@ export const ROUTES = {
 } as const satisfies Record<string, RouteExperience>;
 
 export type RouteId = keyof typeof ROUTES;
-export const PRIMARY_ROUTES: readonly RouteId[] = ["home", "brief", "topicGraph"];
+export const PRIMARY_ROUTES: readonly RouteId[] = ["home", "brief"];
 export const DIRECTORY_GROUPS = ["read", "inspect", "tools"] as const;
 export const DIRECTORY_ROUTES = (Object.entries(ROUTES) as [RouteId, RouteExperience][])
   .filter(([id, route]) => id !== "story" && route.group !== "account");

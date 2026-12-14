@@ -2,15 +2,19 @@
 
 import { useEffect } from "react";
 
-export function StreamedAnchorFocus({ targets, fallback, revealDetails = false }: {
+export function StreamedAnchorFocus({ targets, fallback, alias, revealDetails = false }: {
   targets: readonly string[];
   fallback?: { prefix: string; target: string };
+  alias?: { from: string; to: string };
   revealDetails?: boolean;
 }) {
   useEffect(() => {
     const id = window.location.hash.slice(1);
     if (document.activeElement !== document.body) return;
-    const targetId = targets.includes(id) ? id : fallback && id.startsWith(fallback.prefix) ? fallback.target : null;
+    const targetId = targets.includes(id) ? id
+      : alias?.from === id ? alias.to
+      : fallback && id.startsWith(fallback.prefix) ? fallback.target
+      : null;
     const target = targetId && document.getElementById(targetId);
     if (!target) return;
     if (revealDetails) {
@@ -21,6 +25,6 @@ export function StreamedAnchorFocus({ targets, fallback, revealDetails = false }
     // A cross-page fragment can arrive before the streamed target is in the document.
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: "start", behavior: "instant" });
-  }, [targets, fallback, revealDetails]);
+  }, [targets, fallback, alias, revealDetails]);
   return null;
 }

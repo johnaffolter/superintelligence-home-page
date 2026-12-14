@@ -72,28 +72,28 @@ for (const edge of TOPIC_EDGES) {
 export const GRAPH_METHODS = {
   pagerank: {
     label: "PageRank",
-    title: "Which topics are well connected from here?",
+    title: "Find well-connected topics",
     description: "A weighted random walk restarts mostly at your starting topic. Higher graph rank means more connected in this map, not better evidence or more recent news.",
     citation: "Brin & Page · Anatomy of a Large-Scale Hypertextual Web Search Engine, 1998",
     url: "https://doi.org/10.1016/S0169-7552(98)00110-X",
   },
   graphsage: {
     label: "GraphSAGE",
-    title: "Which topics have similar neighborhoods?",
+    title: "Compare topic neighborhoods",
     description: "A small mean-aggregation model learns to predict the editorial groups from topic phrases and adjacent topics. It is fitted to this same map; similarity is exploratory, not held-out evidence of accuracy.",
     citation: "Hamilton, Ying & Leskovec · NeurIPS, 2017",
     url: "https://arxiv.org/abs/1706.02216",
   },
   astar: {
     label: "A* search",
-    title: "How do these two topics connect?",
+    title: "Find a path between two topics",
     description: "Find the lowest-cost path. Registry edges cost 1; editorial edges cost 2. The minimum number of remaining hops is a lower bound on cost. An editorial connection is not a causal or citation claim.",
     citation: "Hart, Nilsson & Raphael · IEEE, 1968",
     url: "https://doi.org/10.1109/TSSC.1968.300136",
   },
   qlearning: {
     label: "Q-learning",
-    title: "What route does a simulated learner find?",
+    title: "Compare a simulated route",
     description: "A tabular learner explores the same map, paying the edge cost at each step until it reaches the destination. Compare its learned route with the A* minimum. It uses no visitor behavior or live rewards.",
     citation: "Watkins & Dayan · Machine Learning, 1992",
     url: "https://www.gatsby.ucl.ac.uk/~dayan/papers/wd92.html",

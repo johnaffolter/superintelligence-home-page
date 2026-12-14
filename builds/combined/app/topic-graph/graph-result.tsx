@@ -56,21 +56,39 @@ function GraphRoute({ from, path }: { from: string; path: GraphPath | null }) {
 export function TopicNeighborhood({ state }: { state: GraphState }) {
   const anchor = nodes.get(state.from)!;
   const adjacent = TOPIC_NEIGHBORS.get(anchor.id) ?? [];
-  return <aside className={styles.panel} aria-labelledby="neighborhood-heading">
-    <h2 id="neighborhood-heading">Direct connections</h2>
-    <div className={styles.origin}>
-      <span>{anchor.kind === "root" ? "Root topic" : "Subtopic"}</span>
-      <strong>{anchor.label}</strong>
+  const registryCount = adjacent.filter((edge) => edge.edge.basis === "ontology").length;
+  const editorialCount = adjacent.length - registryCount;
+  return <section className={styles.map} aria-labelledby="topic-map">
+    <div className={styles.mapHeading}>
+      <div>
+        <p className={styles.eyebrow}>Your topic neighborhood</p>
+        <h2 id="topic-map" className="research-anchor" tabIndex={-1}>Connections to {anchor.label}</h2>
+        <p>Choose a connected topic to recenter the map. Each branch describes one direct relationship.</p>
+      </div>
+      <a className="research-text-link" href={feedHref(anchor.id)}>Read {anchor.label} stories <span aria-hidden="true">→</span></a>
     </div>
-    {adjacent.length ? <ul className={styles.branches}>
-      {adjacent.map((edge) => <li key={edge.to}>
-        <a href={topicGraphHref({ ...state, from: edge.to }, true)}>
-          <span>{edge.label}</span>
-          <strong>{label(edge.to)}</strong>
-          <span>{edge.edge.basis === "ontology" ? "Registry" : "Editorial"} · {edge.edge.reason}</span>
-        </a>
-      </li>)}
-    </ul> : <p className={styles.note}>This topic has no direct connections in the map.</p>}
-    <a className="research-text-link" href={feedHref(anchor.id)}>Browse {anchor.label} stories <span aria-hidden="true">→</span></a>
-  </aside>;
+    <div className={styles.mapCanvas}>
+      <div className={styles.mapOrigin}>
+        <span>FOCUS · {anchor.kind === "root" ? "TOPIC" : "SUBTOPIC"}</span>
+        <strong>{anchor.label}</strong>
+        <span>{adjacent.length} direct {adjacent.length === 1 ? "connection" : "connections"}</span>
+      </div>
+      {adjacent.length ? <ul className={styles.mapBranches} aria-label={`Direct connections to ${anchor.label}`}>
+        {adjacent.map((edge) => <li key={edge.to}>
+          <a className={styles.mapNode} href={`${topicGraphHref({ ...state, from: edge.to })}#topic-map`}>
+            <span className={styles.mapRelation}>{edge.label}</span>
+            <strong>{label(edge.to)} <span aria-hidden="true">↗</span></strong>
+            <span>{edge.edge.basis === "ontology" ? "Topic hierarchy" : "Editorial connection"}</span>
+          </a>
+        </li>)}
+      </ul> : <p className={styles.note}>This topic has no direct connections in the map. Choose another topic above.</p>}
+    </div>
+    <details className={styles.mapDetails}>
+      <summary>Why these connections? <span>{registryCount} hierarchy · {editorialCount} editorial</span></summary>
+      <p>Hierarchy links come from the topic registry. Editorial links are curated relationships between ideas, not verified claims or citations.</p>
+      <ul className={styles.connectionReasons}>
+        {adjacent.map((edge) => <li key={edge.to}><strong>{label(edge.to)}</strong><span>{edge.edge.reason}</span></li>)}
+      </ul>
+    </details>
+  </section>;
 }

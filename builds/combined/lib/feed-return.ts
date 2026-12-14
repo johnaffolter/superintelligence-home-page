@@ -8,6 +8,13 @@ const pulseReturns = new Set([
 
 const pulseCardReturn = /^\/pulse#desk-story-\d{1,20}$/;
 const relatedStoryReturn = /^(\/stories\/\d{1,20})(?:\?returnTo=([^&#]+))?#related-research$/;
+const feedStoryId = /^[1-9]\d{0,19}$/;
+export const FEED_RESUME_ANCHOR = "resume-result";
+
+export function resolveFeedResume(value: unknown, storyIds: readonly string[]) {
+  if (typeof value !== "string" || !feedStoryId.test(value)) return null;
+  return storyIds.includes(value) ? { storyId: value } : { storyId: null };
+}
 
 export const FEED_TOPICS_ANCHOR = "feed-topics";
 
@@ -26,6 +33,7 @@ export function deskStoryAnchor(id: string) {
 function isReadingEntry(value: string) {
   if (value.length > 2_000 || /[\u0000-\u0020\u007f\\]/.test(value)) return false;
   if (value.startsWith("/?") && !value.includes("#feed-story-")) return true;
+  if (/^\/topic-graph\?from=[a-z0-9-]+&to=[a-z0-9-]+&method=(?:pagerank|graphsage|astar|qlearning)#topic-stories$/.test(value)) return true;
   return value === "/" || isFeedStoryReturn(value) || value === DAILY_INTAKE_HREF || value === WEEKLY_DIGEST_HREF || pulseReturns.has(value) || pulseCardReturn.test(value) || value === "/saved" || /^\/saved\?page=[1-9]\d{0,2}$/.test(value);
 }
 
