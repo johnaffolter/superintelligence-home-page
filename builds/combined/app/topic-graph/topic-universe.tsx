@@ -5,11 +5,12 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import styles from "./topic-graph.module.css";
 
-type Node = { id: string; label: string; group: number; kind: string };
+type Node = { id: string; label: string; group: number; kind: string; href: string };
 type Edge = { from: string; to: string; basis: "ontology" | "editorial" };
 
 export function TopicUniverse({ nodes, edges, focus }: { nodes: Node[]; edges: Edge[]; focus: string }) {
   const container = useRef<HTMLDivElement>(null);
+  const zoom = useRef<(factor: number) => void>(() => {});
   const [unavailable, setUnavailable] = useState(false);
   const [resetView, setResetView] = useState(0);
 
@@ -69,10 +70,20 @@ export function TopicUniverse({ nodes, edges, focus }: { nodes: Node[]; edges: E
           }
         }
       };
+      const selectNode = (event: MouseEvent) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = event.clientX - rect.left, y = event.clientY - rect.top;
+        const closest = nodes.map((node) => {
+          const point = positions.get(node.id)!;
+          return { node, distance: Math.hypot(x - (rect.width / 2 + point.x * rect.width / 25), y - (rect.height / 2 - point.y * rect.height / 10)) };
+        }).sort((a, b) => a.distance - b.distance)[0];
+        if (closest && closest.distance <= 18) window.location.assign(closest.node.href);
+      };
+      canvas.addEventListener("click", selectNode);
       const observer = new ResizeObserver(draw);
       observer.observe(host);
       draw();
-      return () => { observer.disconnect(); canvas.remove(); };
+      return () => { observer.disconnect(); canvas.removeEventListener("click", selectNode); canvas.remove(); };
     }
     setUnavailable(false);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -88,6 +99,7 @@ export function TopicUniverse({ nodes, edges, focus }: { nodes: Node[]; edges: E
     controls.enableDamping = false;
     controls.enableZoom = false;
     const disposables: Array<{ dispose: () => void }> = [];
+    const markers: THREE.Mesh[] = [];
     for (const edge of edges) {
       const from = positions.get(edge.from);
       const to = positions.get(edge.to);
@@ -106,6 +118,8 @@ export function TopicUniverse({ nodes, edges, focus }: { nodes: Node[]; edges: E
       const material = new THREE.MeshBasicMaterial({ color: isFocus ? 0xf4d99b : related ? 0xb9e3dd : 0x75999e });
       const sphere = new THREE.Mesh(geometry, material);
       sphere.position.copy(position);
+      sphere.userData.href = node.href;
+      markers.push(sphere);
       scene.add(sphere);
       disposables.push(geometry, material);
       const canvas = document.createElement("canvas");
@@ -126,6 +140,25 @@ export function TopicUniverse({ nodes, edges, focus }: { nodes: Node[]; edges: E
       disposables.push(texture, spriteMaterial);
     }
     const render = () => renderer.render(scene, camera);
+    zoom.current = (factor) => {
+      const distance = THREE.MathUtils.clamp(camera.position.length() * factor, controls.minDistance, controls.maxDistance);
+      camera.position.setLength(distance);
+      controls.update();
+      render();
+    };
+    const raycaster = new THREE.Raycaster();
+    let start: { x: number; y: number } | null = null;
+    const pointerDown = (event: PointerEvent) => { start = { x: event.clientX, y: event.clientY }; };
+    const pointerUp = (event: PointerEvent) => {
+      if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      const pointer = new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
+      raycaster.setFromCamera(pointer, camera);
+      const selected = raycaster.intersectObjects(markers)[0]?.object;
+      if (selected?.userData.href) window.location.assign(selected.userData.href as string);
+    };
+    renderer.domElement.addEventListener("pointerdown", pointerDown);
+    renderer.domElement.addEventListener("pointerup", pointerUp);
     const resize = () => {
       const width = host.clientWidth;
       const height = host.clientHeight;
@@ -143,6 +176,9 @@ export function TopicUniverse({ nodes, edges, focus }: { nodes: Node[]; edges: E
     return () => {
       observer.disconnect();
       controls.removeEventListener("change", render);
+      renderer.domElement.removeEventListener("pointerdown", pointerDown);
+      renderer.domElement.removeEventListener("pointerup", pointerUp);
+      zoom.current = () => {};
       controls.dispose();
       disposables.forEach((item) => item.dispose());
       renderer.dispose();
@@ -153,8 +189,12 @@ export function TopicUniverse({ nodes, edges, focus }: { nodes: Node[]; edges: E
   return <div className={styles.universeWrap}>
     <div ref={container} className={styles.universe} role="img" aria-label={`${unavailable ? "Two-dimensional" : "Three-dimensional"} overview of ${nodes.length} topics and ${edges.length} connections. The selected topic and its direct connections are highlighted. Use the topic links below for an accessible list.`} />
     <div className={styles.universeFooter}>
-      <p>{unavailable ? "2D view: 3D graphics are unavailable in this browser" : "Drag to rotate · The focus and its direct connections are highlighted"}</p>
-      {!unavailable && <button type="button" className={styles.resetView} onClick={() => setResetView((version) => version + 1)}>Reset view</button>}
+      <p>{unavailable ? "2D view · Select a point or use the topic list below" : "Drag to rotate · Select a point to explore · Use the topic list for keyboard navigation"}</p>
+      {!unavailable && <div className={styles.universeActions}>
+        <button type="button" className={styles.resetView} onClick={() => zoom.current(.8)}>Zoom in</button>
+        <button type="button" className={styles.resetView} onClick={() => zoom.current(1.25)}>Zoom out</button>
+        <button type="button" className={styles.resetView} onClick={() => setResetView((version) => version + 1)}>Reset view</button>
+      </div>}
     </div>
     <div className={styles.legend} aria-label="Map legend"><span><i className={styles.legendRegistry} /> Topic hierarchy</span><span><i className={styles.legendEditorial} /> Editorial connection</span><span><i className={styles.legendFocus} /> Focus topic</span></div>
   </div>;

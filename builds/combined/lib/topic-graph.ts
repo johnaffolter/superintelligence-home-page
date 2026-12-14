@@ -37,6 +37,13 @@ const editorialEdges = [
   ["safety-risk", "capabilities-agi", "evaluates", "Safety evaluations test some frontier capabilities under explicit conditions, not general intelligence as a whole."],
   ["forecasting-timelines", "governance-policy", "informs", "Forecasts can inform planning horizons, not mandate a particular policy."],
   ["self-improvement-memory", "automating-ai-research", "informs", "Recording failed and retained changes can help structure repeated research trials."],
+  ["cot-monitoring", "ai-control", "informs", "Monitoring reasoning traces can be one input to a control evaluation, but does not guarantee that behavior is visible or safe."],
+  ["scalable-oversight-sub", "safety-risk", "informs", "Oversight techniques can inform safety assessments, but their effectiveness depends on the task and conditions."],
+  ["deception-scheming", "ai-control", "informs", "Tests for deceptive behavior can inform evaluations of control, but passing one test does not establish safety."],
+  ["frontier-hardware", "automating-ai-research", "constrains", "Available computing infrastructure can limit the scale and pace of automated research experiments."],
+  ["long-horizon-agents", "safety-risk", "informs", "Assessments of sustained autonomous activity can inform risk analysis under specified conditions."],
+  ["reasoning", "automating-ai-research", "informs", "Reasoning and theorem-proving systems can contribute to research tasks, without demonstrating end-to-end research autonomy."],
+  ["synthetic-self-play", "capabilities-agi", "informs", "Self-play is one training approach whose results may inform capability assessments; it does not establish general intelligence."],
 ].map(([from, to, relation, reason]) => ({ from, to, relation, reason, basis: "editorial" }));
 
 const groupForRoot = new Map<string, number>(BROWSE_TOPIC_GROUPS.flatMap((group, i) => group.topics.map((id) => [id, i] as const)));

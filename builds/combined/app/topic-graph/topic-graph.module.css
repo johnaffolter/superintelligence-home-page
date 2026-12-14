@@ -113,9 +113,25 @@
 .storyImage { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 8.64; overflow: hidden; border-block-end: 1px solid var(--border); background: var(--bg); color: var(--text-secondary); }
 .storyImage img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
 .storyImageLabel { position: absolute; bottom: .6rem; left: .6rem; padding: .25rem .4rem; background: var(--surface); color: var(--text); font-size: .75rem; font-weight: 700; }
-.previewUnavailable { padding: 1rem; font-size: .875rem; text-align: center; }
-.storyTileBody { display: flex; flex: 1; flex-direction: column; gap: .5rem; padding: .9rem; }
-.storyMeta { min-height: 2.8em; margin: 0; color: var(--text-secondary); font-size: .875rem; line-height: 1.4; }
+.noPreview { min-height: 3rem; aspect-ratio: auto; justify-content: flex-start; }
+.previewUnavailable { padding: .75rem 1rem; font-size: .875rem; }
+.storyTileBody { display: flex; flex: 1; flex-direction: column; gap: .65rem; padding: 1rem; }
+.storyTile { background: var(--surface); color: var(--text); }
+.storyTile:focus-within { outline: 2px solid var(--landmark-fg); outline-offset: 2px; }
+.storyMeta { margin: 0; color: var(--text-secondary); font-size: .875rem; line-height: 1.4; }
+.storyExcerpt { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; margin: 0; color: var(--text-secondary); font-size: .875rem; line-height: 1.55; }
+.storyAction { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
+.topicDirectory { border-block-start: 1px solid var(--border); }
+.topicDirectory summary { padding-block: .75rem; cursor: pointer; font-weight: 650; }
+.directoryGroups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+.directoryGroup h3 { margin: 0 0 .4rem; font-size: .875rem; color: var(--text-secondary); }
+.directoryGroup ul { margin: 0; padding: 0; list-style: none; }
+.directoryGroup a { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2.75rem; color: var(--text); text-decoration: none; border-block-end: 1px solid var(--border); }
+.directoryGroup a:hover, .directoryGroup a:focus-visible { color: var(--landmark-fg); text-decoration: underline; }
+.directoryGroup a span { flex-shrink: 0; color: var(--text-secondary); font-size: .875rem; }
+.universeActions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.universe canvas { cursor: grab; }
+.universe canvas:active { cursor: grabbing; }
 .storyTile h3 { margin: 0; font-size: 1rem; line-height: 1.4; }
 .storyTile h3 a { color: var(--text); text-decoration: none; }
 .storyTile h3 a:hover, .storyTile h3 a:focus-visible { text-decoration: underline; text-underline-offset: .2em; }

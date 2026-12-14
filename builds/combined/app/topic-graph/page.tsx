@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { StreamedAnchorFocus } from "@/components/streamed-anchor-focus";
 import { BROWSE_TOPIC_GROUPS } from "@/lib/ontology";
-import { GRAPH_METHODS, GRAPH_PRESETS, TOPIC_EDGES, TOPIC_GRAPH_ANCHOR, TOPIC_NODES, parseGraphState, topicGraphHref } from "@/lib/topic-graph";
+import { GRAPH_METHODS, GRAPH_PRESETS, TOPIC_EDGES, TOPIC_GRAPH_ANCHOR, TOPIC_NEIGHBORS, TOPIC_NODES, parseGraphState, topicGraphHref } from "@/lib/topic-graph";
 import { inspectTopicGraph, topicGraphReceipt } from "@/lib/topic-graph-algorithms";
 import { GraphResult, TopicNeighborhood } from "./graph-result";
 import { TopicUniverse } from "./topic-universe";
@@ -44,10 +44,22 @@ export default async function TopicGraphPage({ searchParams }: { searchParams: P
 
       <section className={styles.overview} aria-labelledby="universe-heading">
         <div className={styles.overviewIntro}>
-          <div><p className={styles.eyebrow}>The complete map</p><h2 id="universe-heading">A wider view of the ideas</h2><p>See every topic and relationship in the index. Rotate the map, then use the connections below to explore.</p></div>
+          <div><p className={styles.eyebrow}>The complete map</p><h2 id="universe-heading">A wider view of the ideas</h2><p>See every topic and relationship in the index. Select a point or browse the complete topic list to explore its connections.</p></div>
           <div className={styles.mapCount}><strong>{TOPIC_NODES.length}</strong><span>topics</span><strong>{TOPIC_EDGES.length}</strong><span>connections</span></div>
         </div>
-        <TopicUniverse nodes={TOPIC_NODES} edges={TOPIC_EDGES} focus={state.from} />
+        <TopicUniverse nodes={TOPIC_NODES.map((node) => ({ ...node, href: `${topicGraphHref({ ...state, from: node.id })}#topic-map` }))} edges={TOPIC_EDGES} focus={state.from} />
+        <details className={styles.topicDirectory}>
+          <summary>Browse all {TOPIC_NODES.length} topics and their connections</summary>
+          <div className={styles.directoryGroups}>
+            {BROWSE_TOPIC_GROUPS.map((group, index) => <section className={styles.directoryGroup} key={group.id}>
+              <h3>{group.label}</h3>
+              <ul>{TOPIC_NODES.filter((node) => node.group === index).toSorted((a, b) => a.label.localeCompare(b.label)).map((node) => {
+                const count = TOPIC_NEIGHBORS.get(node.id)?.length ?? 0;
+                return <li key={node.id}><a href={`${topicGraphHref({ ...state, from: node.id })}#topic-map`} aria-current={node.id === state.from ? "true" : undefined}>{node.label}<span>{count} {count === 1 ? "link" : "links"}</span></a></li>;
+              })}</ul>
+            </section>)}
+          </div>
+        </details>
       </section>
 
       <TopicNeighborhood state={state} />
