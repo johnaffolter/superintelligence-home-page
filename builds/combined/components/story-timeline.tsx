@@ -41,7 +41,8 @@ export function StoryTimeline({ story }: { story: StoryDetailView }) {
           </ul>
         </>
       ) : <p>No indexing feed recorded.</p>}
-      <div className="story-reading-links"><a href="/sources">Browse the source directory <span aria-hidden="true">→</span></a></div>
+      <p className={styles.meta}>These are the feeds and first-seen times recorded for this story. The index does not infer a harvest job from a timestamp or feed match.</p>
+      <div className="story-reading-links"><a href="/sources">Browse the source directory <span aria-hidden="true">→</span></a><a href="/automation#automation-runs">See scheduled intake receipts <span aria-hidden="true">→</span></a></div>
     </section>
   );
 }

@@ -141,7 +141,7 @@ function StoryActionControls({
     return (
       <div className="story-actions">
         <div className="story-actions-left">
-          <Link href={`/signin?returnTo=${accountReturn}`} className="action-btn btn-small">Sign in to vote or save</Link>
+          <Link href={`/signin?returnTo=${accountReturn}`} className="action-btn btn-small">Sign in to save to your list</Link>
           <span className="mono-num" aria-label={`${votes} community votes`}>{votes} {votes === 1 ? "vote" : "votes"}</span>
         </div>
         {showProvenanceLink && <Link href={storyPath} className="provenance-link">Full provenance →</Link>}
