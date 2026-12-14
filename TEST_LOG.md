@@ -29,19 +29,24 @@ The repository has three GitHub Actions workflows. Build A is path-filtered, and
 
 | Workflow | What it runs | Tests |
 |----------|--------------|-------|
-| [Combined CI](.github/workflows/combined-ci.yml) | Type check, then the combined build's unit and acceptance tests against a throwaway Postgres database with synthetic data | 43 tests, including AT-01 to AT-15 end to end |
-| [Build A CI](.github/workflows/build-a-ci.yml) | ESLint, type check, unit tests, then Playwright acceptance tests against Postgres | 17 unit, 33 acceptance |
-| [CI](.github/workflows/ci.yml) (Build B) | Unit, contract and spec acceptance tests | 46 suites; spec acceptance covers 18 of 18 testable requirements |
+| [Combined CI](.github/workflows/combined-ci.yml) | Type check, then the combined build's unit and acceptance tests against a throwaway Postgres database with synthetic data | 189 tests, including AT-01 to AT-15 end to end |
+| [Build A CI](.github/workflows/build-a-ci.yml) | ESLint, type check, unit tests, then Playwright acceptance tests against Postgres | 24 unit, 42 acceptance |
+| [CI](.github/workflows/ci.yml) (Build B) | Unit, contract and spec acceptance tests | 46 suites, all passing; spec acceptance covers 18 of 18 testable requirements |
 
-**CI snapshot, checked December 13:** `main` was at commit `c6af1f8` (merge of PR #34).
-[Combined CI passed](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/49165415649),
-[Build A CI passed](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/49165415666), and
-[Build B CI passed](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/49165415656).
+**CI snapshot, checked December 14:** `main` was at commit `ce18f66`. Each workflow's latest run that
+actually ran its tests passed, and none of the builds' code has changed since that run:
+- **Combined CI:** [189 of 189 tests passed](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/49191059138) at `85a93d6` (the last change to
+  `builds/combined/`). Later commits change only documentation, so Combined CI
+  [passed at `ce18f66`](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/49204109070) without rerunning the tests.
+- **Build A CI:** [24 unit and 42 acceptance tests passed](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/49165415666) at `c6af1f8`;
+  `builds/matt/` hasn't changed since.
+- **Build B CI:** [46 of 46 suites passed](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/49204108850) at `ce18f66`.
+
 Check the [latest runs on `main`](https://github.com/johnaffolter/superintelligence-home-page/actions?query=branch%3Amain) again before submission.
 
 Earlier, commit `529aef6` had [Build A CI](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/47991482583) and
 [Build B CI](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/47991482616) pass, the latter on a re-run (see C3).
-The classmate-testing fixes in [PR #32](https://github.com/johnaffolter/superintelligence-home-page/pull/32) were merged into `bakeoff/v0-john` and are present on `main`; the live deployment has not been verified here.
+The classmate-testing fixes in [PR #32](https://github.com/johnaffolter/superintelligence-home-page/pull/32) were merged into `bakeoff/v0-john` and are present on `main`. Vercel's production deployment of `main` at `ce18f66` succeeded on Dec 14.
 
 | # | What was tested | How | What happened | What we did | Severity |
 |---|-----------------|-----|---------------|-------------|----------|
