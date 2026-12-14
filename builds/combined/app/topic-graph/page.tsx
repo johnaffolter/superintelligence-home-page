@@ -5,6 +5,7 @@ import { BROWSE_TOPIC_GROUPS } from "@/lib/ontology";
 import { GRAPH_METHODS, GRAPH_PRESETS, TOPIC_EDGES, TOPIC_GRAPH_ANCHOR, TOPIC_NODES, parseGraphState, topicGraphHref } from "@/lib/topic-graph";
 import { inspectTopicGraph, topicGraphReceipt } from "@/lib/topic-graph-algorithms";
 import { GraphResult, TopicNeighborhood } from "./graph-result";
+import { TopicUniverse } from "./topic-universe";
 import styles from "./topic-graph.module.css";
 
 export const metadata: Metadata = {
@@ -37,6 +38,14 @@ export default async function TopicGraphPage({ searchParams }: { searchParams: P
           <TopicSelect name="from" label="Focus topic" value={state.from} />
           <button type="submit" className="btn-primary">Explore topic</button>
         </form>
+      </section>
+
+      <section className={styles.overview} aria-labelledby="universe-heading">
+        <div className={styles.overviewIntro}>
+          <div><p className={styles.eyebrow}>The complete map</p><h2 id="universe-heading">A wider view of the ideas</h2><p>See every topic and relationship in the index. Rotate the map, then use the connections below to explore.</p></div>
+          <div className={styles.mapCount}><strong>{TOPIC_NODES.length}</strong><span>topics</span><strong>{TOPIC_EDGES.length}</strong><span>connections</span></div>
+        </div>
+        <TopicUniverse nodes={TOPIC_NODES} edges={TOPIC_EDGES} focus={state.from} />
       </section>
 
       <TopicNeighborhood state={state} />
@@ -80,6 +89,18 @@ export default async function TopicGraphPage({ searchParams }: { searchParams: P
         <p className={styles.note}>{method.description}</p>
         <GraphResult state={state} result={result} />
       </section>
+      </section>
+      <section className={styles.paperSection} aria-labelledby="paper-heading">
+        <div className={styles.paperIntro}>
+          <div><p className={styles.eyebrow}>The ideas behind the map</p><h2 id="paper-heading">Explore the original methods</h2><p>Read the foundational work behind each calculation. These are method references, not evidence for a topic relationship.</p></div>
+          <div className={styles.atlasImage} role="img" aria-label="Illustration of connected research tools and ideas" />
+        </div>
+        <div className={styles.paperGrid}>
+          {(Object.entries(GRAPH_METHODS) as [keyof typeof GRAPH_METHODS, typeof GRAPH_METHODS[keyof typeof GRAPH_METHODS]][]).map(([key, paper]) => <article className={styles.paperCard} key={key}>
+            <a href={paper.url} className={styles.paperCover} aria-label={`Open original reference for ${paper.label}`}><span>METHOD REFERENCE</span><strong>{paper.label}</strong><span>Original publication ↗</span></a>
+            <div><h3>{paper.title}</h3><p>{paper.citation}</p><a href={topicGraphHref({ ...state, method: key }, true)} className="research-text-link">Try {paper.label} <span aria-hidden="true">→</span></a></div>
+          </article>)}
+        </div>
       </section>
       <details id="graph-references" className={`${styles.sources} research-anchor`}>
         <summary>Method, references &amp; limits</summary>
