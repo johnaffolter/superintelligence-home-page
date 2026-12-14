@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { activeTopics, topicActivityWindow } from "../../lib/topic-activity";
+import { ONTOLOGY_TOPICS } from "../../lib/ontology-data";
 import { GRAPH_PRESETS, TOPIC_EDGES, TOPIC_NEIGHBORS, TOPIC_NODES, parseGraphState, topicGraphHref } from "../../lib/topic-graph";
 import { aStar, learnRoute, personalizedPageRank, sageNeighbors, topicGraphReceipt } from "../../lib/topic-graph-algorithms";
 
@@ -9,6 +10,12 @@ const ids = TOPIC_NODES.map(({ id }) => id);
 test("topic registry has canonical nodes, typed edge provenance and inverse labels", () => {
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(TOPIC_NODES.every(({ group }) => Number.isInteger(group)));
+  for (const topic of ONTOLOGY_TOPICS) {
+    const node = TOPIC_NODES.find(({ id }) => id === topic.id)!;
+    assert.equal(node.parentId, topic.parent ?? null);
+    assert.deepEqual(node.phrases, topic.canonicalPhrases);
+    assert.deepEqual(node.extendedTerms, topic.extendedTerms ?? []);
+  }
   assert.equal(TOPIC_EDGES.filter(({ basis }) => basis === "ontology").length, TOPIC_NODES.filter(({ kind }) => kind === "subtopic").length);
   for (const edge of TOPIC_EDGES) {
     const forward = TOPIC_NEIGHBORS.get(edge.from)!.find(({ to }) => to === edge.to)!;
@@ -75,10 +82,10 @@ test("Q-learning runs seeded training and keeps its route separate from the A* b
 });
 
 test("graph state resolves aliases, rejects repeated values and round-trips presets", () => {
-  assert.deepEqual(parseGraphState({ from: "SIM", method: ["qlearning", "astar"], to: "nonsense" }), { from: "self-improvement-memory", to: "governance-policy", method: "astar" });
+  assert.deepEqual(parseGraphState({ from: "SIM", method: ["qlearning", "astar"], to: "nonsense" }), { from: "self-improvement-memory", to: "governance-policy", method: "astar", layout: "families", emphasis: "balanced" });
   for (const { state } of GRAPH_PRESETS) {
     const url = new URL(topicGraphHref(state, true), "https://example.com");
-    assert.deepEqual(parseGraphState(Object.fromEntries(url.searchParams)), state);
+    assert.deepEqual(parseGraphState(Object.fromEntries(url.searchParams)), { ...state, layout: "families", emphasis: "balanced" });
     assert.equal(url.hash, "#graph-results");
   }
 });

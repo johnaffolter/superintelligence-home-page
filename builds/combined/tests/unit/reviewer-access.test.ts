@@ -4,7 +4,9 @@ import { generateReviewPass, readReviewPass, redeemReviewPass, reviewPassesEnabl
 import { REVIEW_TRACKS, ReviewTrackSchema, reviewTrack, reviewerHref } from "../../lib/reviewer-tracks";
 import { limitFor } from "../../lib/limits";
 
-import { AUTH_BODY_MAX_BYTES, AUTH_PASSWORD_MAX, isSameOriginAuthRequest, readAuthPayload, safeReturnPath } from "../../lib/guards";
+import { AUTH_BODY_MAX_BYTES, AUTH_PASSWORD_MAX, isSameOriginAuthRequest, readAuthPayload, readReviewPayload, safeReturnPath } from "../../lib/guards";
+import { POST as flagStoryRoute } from "../../app/api/stories/[id]/flag/route";
+import { POST as verdictRoute } from "../../app/api/review/[id]/verdict/route";
 import { verifyCredentials } from "../../lib/auth";
 import { POST as signOut } from "../../app/api/auth/signout/route";
 
@@ -40,6 +42,33 @@ test("sign-out refuses cross-origin requests before touching the session", async
   const response = await signOut(new Request("https://example.test/api/auth/signout", { method: "POST", headers: { origin: "https://other.test" } }));
   assert.equal(response.status, 403);
   assert.equal(response.headers.has("set-cookie"), false);
+});
+
+test("review payloads preserve native form fields and reject ambiguous or unexpected fields", async () => {
+  const allowed = ["queueId", "verdict", "note", "returnTo"];
+  const form = (body: string) => new Request("https://example.test", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
+  const valid = await readReviewPayload(form("queueId=12&verdict=confirm&note=clear&returnTo=%2Fqueue"), allowed);
+  assert.deepEqual(valid, { ok: true, values: { queueId: "12", verdict: "confirm", note: "clear", returnTo: "/queue" } });
+  const duplicate = await readReviewPayload(form("queueId=12&verdict=confirm&verdict=off_topic"), allowed);
+  assert.equal(duplicate.ok, false);
+  if (!duplicate.ok) assert.equal(duplicate.status, 400);
+  const unexpected = await readReviewPayload(form("queueId=12&verdict=confirm&tier=reviewer"), allowed);
+  assert.equal(unexpected.ok, false);
+  if (!unexpected.ok) assert.equal(unexpected.status, 400);
+  const json = await readReviewPayload(new Request("https://example.test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: "Needs review", returnTo: "/queue" }) }), ["reason", "returnTo"]);
+  assert.deepEqual(json, { ok: true, values: { reason: "Needs review", returnTo: "/queue" } });
+  const tooLarge = await readReviewPayload(form(`note=${"x".repeat(8192)}`), allowed);
+  assert.equal(tooLarge.ok, false);
+  if (!tooLarge.ok) assert.equal(tooLarge.status, 413);
+});
+
+test("review mutations reject cross-origin and missing-origin requests before authentication", async () => {
+  for (const handler of [flagStoryRoute, verdictRoute]) {
+    for (const headers of [new Headers({ origin: "https://other.test" }), new Headers()]) {
+      const response = await handler(new Request("https://example.test/api/review/1", { method: "POST", headers }), { params: Promise.resolve({ id: "1" }) });
+      assert.equal(response.status, 403);
+    }
+  }
 });
 
 const now = 1_800_000_000;

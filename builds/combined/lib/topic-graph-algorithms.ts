@@ -182,5 +182,18 @@ export function inspectTopicGraph(state: GraphState) {
 }
 
 export function topicGraphReceipt(state: GraphState, result = inspectTopicGraph(state)) {
-  return { schemaVersion: GRAPH_VERSION, state, source: "Curated Combined ontology map; not a citation or live-activity graph", methodReference: GRAPH_METHODS[state.method].url, nodes: TOPIC_NODES, edges: TOPIC_EDGES, result };
+  return {
+    schemaVersion: GRAPH_VERSION,
+    state,
+    source: "Curated Combined ontology map; not a citation or live-activity graph",
+    layout: {
+  method: state.layout === "families" ? "fixed-editorial-family-arrangement" : state.layout === "circle" ? "fixed-circle-arrangement" : "focus-and-direct-neighbors-arrangement",
+  emphasis: state.emphasis,
+  interpretation: "Positions are arranged for readability; in the neighborhood view only direct connections are grouped around the focus. Distance and depth do not measure similarity. This is not a UMAP projection or a graph of resolved entities.",
+    },
+    methodReference: GRAPH_METHODS[state.method].url,
+    nodes: TOPIC_NODES,
+    edges: TOPIC_EDGES,
+    result,
+  };
 }

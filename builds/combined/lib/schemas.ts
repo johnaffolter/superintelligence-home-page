@@ -409,9 +409,11 @@ export const AssessmentTrailStepSchema = z.object({
   scheduledRunId: ScheduledRunIdSchema.optional().catch(undefined),
   gateway: z.object({
     durationMs: z.number().int().nonnegative(),
-    inputTokens: z.number().int().nonnegative().optional(),
-    outputTokens: z.number().int().nonnegative().optional(),
-  }).optional(),
+    startedAt: z.iso.datetime().optional().catch(undefined),
+    outcome: z.enum(["response", "invalid-output", "unavailable"]).optional().catch(undefined),
+    inputTokens: z.number().int().nonnegative().optional().catch(undefined),
+    outputTokens: z.number().int().nonnegative().optional().catch(undefined),
+  }).optional().catch(undefined),
 });
 
 export type AssessmentTrailStep = z.infer<typeof AssessmentTrailStepSchema>;

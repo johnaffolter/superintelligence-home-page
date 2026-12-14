@@ -26,21 +26,43 @@ export function FeedToolbar({ query }: { query: FeedQuery }) {
 
   return (
     <section className="workspace-toolbar" aria-label="Feed filters and presets">
+      <div className="feed-choice-intro">
+        <div><strong>Find what matters to you</strong><p>Search and filter the index, or start with a reading strategy.</p></div>
+        <Link href="/saved" className="research-text-link">My saved stories <span aria-hidden="true">→</span></Link>
+      </div>
+      <nav className="feed-quick-choices" aria-label="Start with a reading strategy">
+        <span>Start with</span>
+        {FEED_PRESETS.filter(({ id }) => ["all-si", "best-stories", "empirical-papers"].includes(id)).map((preset) => (
+          <a key={preset.id} href={`${serializeFeedQuery({ preset: preset.id })}#results`} aria-current={((presetSelection?.preset.id === preset.id && !presetSelection.modified) || (!hasCustomState && preset.id === "all-si")) ? "true" : undefined}>
+            {preset.label}
+          </a>
+        ))}
+        <span className="feed-quick-hint">Choosing a strategy replaces your current filters.</span>
+      </nav>
+      <details className="advanced-filters-disclosure" open={!hasCustomState}>
+        <summary id="research-controls" className="research-anchor">Search, sort and filter{hasCustomState ? " · View has active choices" : ""}</summary>
       <form key={currentHref} method="get" action="/#results" className="toolbar-search-zone" aria-label="Search, sort and filter stories">
-        {activeTopic && <input type="hidden" name="topic" value={activeTopic} />}
-
         <div className="primary-controls-grid">
           <label className="control-field search-field">
             <span className="field-caption">Search research</span>
             <input
               type="search"
-              id="research-controls"
-              className="research-anchor"
               name="q"
               defaultValue={query.q}
               placeholder="Title, author, or research topic"
               maxLength={120}
             />
+          </label>
+
+          <label className="control-field topic-field">
+            <span className="field-caption">Topic</span>
+            <select name="topic" defaultValue={activeTopic}>
+              <option value="">All topics</option>
+              {BROWSE_TOPIC_GROUPS.map((group) => <optgroup key={group.id} label={group.label}>
+                {group.topics.map((id) => <option key={id} value={id}>{getBrowseTopic(id)?.label ?? id}</option>)}
+              </optgroup>)}
+              {activeTopic && !BROWSE_TOPIC_GROUPS.some((group) => group.topics.some((id) => id === activeTopic)) && <option value={activeTopic}>{getBrowseTopic(activeTopic)?.label ?? activeTopic}</option>}
+            </select>
           </label>
 
           <label className="control-field sort-field">
@@ -57,7 +79,7 @@ export function FeedToolbar({ query }: { query: FeedQuery }) {
 
           <div className="apply-btn-cell">
             <button type="submit" className="btn-primary">
-              Search
+              Apply view
             </button>
           </div>
         </div>
@@ -110,13 +132,14 @@ export function FeedToolbar({ query }: { query: FeedQuery }) {
           </div>
         </details>
       </form>
+      </details>
 
       <div className="toolbar-top-bar">
         <details className="advanced-filters-disclosure">
           <summary>
-            <span>View presets{presetSelection ? ` · ${presetSelection.modified ? "Based on " : ""}${presetSelection.preset.label}` : ""}</span>
+            <span>Reading strategies{presetSelection ? ` · ${presetSelection.modified ? "Based on " : ""}${presetSelection.preset.label}` : ""}</span>
           </summary>
-          <p className="feed-directory-note">Presets replace your filters and sort.</p>
+          <p className="feed-directory-note">Start with a preset, then refine it above. Choosing a preset replaces your current filters and sort; it does not change the shared index.</p>
           <nav aria-label="View presets">
             <ul className="feed-preset-list">
               {FEED_PRESETS.map((preset) => {

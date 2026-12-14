@@ -46,7 +46,8 @@ test("section navigation distinguishes nested pages from exact routes", () => {
 });
 
 test("the primary navigation and More together cover the public directory without duplicates", () => {
-  assert.deepEqual(PRIMARY_ROUTES, ["home", "brief", "topicGraph"]);
+  assert.deepEqual(PRIMARY_ROUTES, ["home", "brief"]);
+  assert.ok(SECONDARY_NAV_GROUPS.some(({ routes }) => routes.some(([id]) => id === "topicGraph")));
   const destinations = [...PRIMARY_ROUTES, ...SECONDARY_NAV_GROUPS.flatMap(({ routes }) => routes.map(([id]) => id))];
   assert.deepEqual(destinations.sort(), DIRECTORY_ROUTES.map(([id]) => id).sort());
   assert.equal(primaryRouteForPath("/topic-graph"), "topicGraph");

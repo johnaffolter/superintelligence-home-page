@@ -46,7 +46,9 @@ export function RecordedAssessment({ story, evidence }: { story: StoryDetailView
               </> : null}
               {step.confidence > 0 && step.tier !== 3 ? <div><dt>{modelTier ? "Model-reported confidence" : "Recorded rule confidence"}</dt><dd>{Math.round(step.confidence * 100)}%</dd></div> : null}
               {step.gateway ? <>
-                <div><dt>Vercel AI Gateway duration</dt><dd>{step.gateway.durationMs.toLocaleString("en-US")} ms</dd></div>
+                {step.gateway.startedAt ? <div><dt>Attempt started</dt><dd><time dateTime={step.gateway.startedAt}>{step.gateway.startedAt}</time></dd></div> : null}
+                {step.gateway.outcome ? <div><dt>Request outcome</dt><dd>{step.gateway.outcome === "response" ? "Structured response received" : step.gateway.outcome === "invalid-output" ? "Structured output could not be parsed or validated" : "No usable response"}</dd></div> : null}
+                <div><dt>Attempt duration</dt><dd>{step.gateway.durationMs.toLocaleString("en-US")} ms</dd></div>
                 {step.gateway.inputTokens !== undefined ? <div><dt>Input tokens</dt><dd>{step.gateway.inputTokens.toLocaleString("en-US")}</dd></div> : null}
                 {step.gateway.outputTokens !== undefined ? <div><dt>Output tokens</dt><dd>{step.gateway.outputTokens.toLocaleString("en-US")}</dd></div> : null}
               </> : null}

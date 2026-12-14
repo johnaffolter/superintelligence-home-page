@@ -1,7 +1,7 @@
-import { generateText, Output } from "ai";
+import { generateText, NoObjectGeneratedError, Output } from "ai";
 import { reserveAiUnits } from "./usage";
 import { analyzeStory, deterministicScoreFromSignals } from "./analysis";
-import { assessmentModels, evaluateAssessmentRules, GatewayJudgmentSchema, isStructurallyInvalid, MODEL_LIMITS, runModelCascade } from "./assessment-rubric";
+import { assessmentModels, evaluateAssessmentRules, GatewayAttemptError, GatewayJudgmentSchema, isStructurallyInvalid, MODEL_LIMITS, runModelCascade } from "./assessment-rubric";
 import { tagText } from "./ontology";
 import { ROOT_TOPIC_IDS, type AssessmentTrailStep, type SourceKind } from "./schemas";
 
@@ -55,6 +55,7 @@ export async function requestGatewayJudgment(
   tier: 1 | 2 = 1,
 ) {
   const started = performance.now();
+  const startedAt = new Date().toISOString();
   const tags = ["combined-story-assessment", rules.version, `tier-${tier}`];
   const context = { feature: tags[0], rubricVersion: rules.version, tier, model };
   try {
@@ -77,6 +78,8 @@ export async function requestGatewayJudgment(
     });
     const gateway = {
       durationMs: Math.round(performance.now() - started),
+      startedAt,
+      outcome: "response" as const,
       inputTokens: result.totalUsage.inputTokens,
       outputTokens: result.totalUsage.outputTokens,
     };
@@ -84,8 +87,16 @@ export async function requestGatewayJudgment(
     console.info("Story assessment Gateway response", { ...context, ...gateway, responseId: result.response.id });
     return { output, gateway };
   } catch (error) {
-    console.warn("Story assessment Gateway request did not return a usable response", { ...context, durationMs: Math.round(performance.now() - started) });
-    throw error;
+    const structuredError = NoObjectGeneratedError.isInstance(error) ? error : null;
+    const gateway = {
+      startedAt,
+      durationMs: Math.round(performance.now() - started),
+      outcome: structuredError ? "invalid-output" as const : "unavailable" as const,
+      inputTokens: structuredError?.usage?.inputTokens,
+      outputTokens: structuredError?.usage?.outputTokens,
+    };
+    console.warn("Story assessment Gateway request did not return a usable response", { ...context, durationMs: gateway.durationMs });
+    throw new GatewayAttemptError(gateway);
   }
 }
 

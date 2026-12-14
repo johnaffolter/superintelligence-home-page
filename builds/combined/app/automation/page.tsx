@@ -4,7 +4,7 @@ import { RouteHero } from "@/components/route-hero";
 import { ASSESSMENT_GATES } from "@/lib/assessment-rubric";
 import { RULES_SCORE_POLICY } from "@/lib/analysis";
 import { automationSnapshot, OPENAPI_PATH } from "@/lib/automation-contract";
-import { getAutomationSnapshot, getScheduledAssessmentRun } from "@/lib/automation-read";
+import { getAutomationSnapshot, getRunStories, getScheduledAssessmentRun } from "@/lib/automation-read";
 import { ScheduledRunIdSchema } from "@/lib/schemas";
 import { StreamedAnchorFocus } from "@/components/streamed-anchor-focus";
 import { SCORE_GUIDE_HREF, SCORE_LIMIT } from "@/lib/score-reading";
@@ -20,6 +20,7 @@ export default async function AutomationPage({ searchParams }: { searchParams: P
     getAutomationSnapshot().catch(() => null),
     selection.success ? getScheduledAssessmentRun(selection.data).catch(() => undefined) : null,
   ]);
+  const linkedStories = selected ? await getRunStories(selected.id).catch(() => null) : null;
   const runs = recorded?.runs ?? null;
   const receiptRuns = selected ? [selected, ...(runs ?? []).filter(({ id }) => id !== selected.id)] : runs;
   const { graph, schedule, scoring, capabilities } = recorded ?? automationSnapshot([]);
@@ -46,8 +47,14 @@ export default async function AutomationPage({ searchParams }: { searchParams: P
             ))}
           </ol>
         </section>
-        {selection.success ? <StreamedAnchorFocus targets={[`run-${selection.data}`]} /> : null}
+        {selection.success ? <StreamedAnchorFocus targets={[`run-${selection.data}`, "run-evidence"]} /> : null}
         <AutomationRuns runs={receiptRuns} selection={run === undefined ? null : selected ? `Showing linked run ${selected.id}.` : !selection.success ? "Invalid scheduled run ID." : selected === undefined ? "The linked receipt could not be read right now." : `No public scheduled receipt was found for run ${selection.data}.`} />
+        {selected ? <section className={styles.section} aria-labelledby="run-evidence">
+          <h2 className="section-heading research-anchor" id="run-evidence" tabIndex={-1}>Story assessments linked to run {selected.id}</h2>
+          <p className={styles.muted}>Only stories whose current stored assessment names this run are shown. Reassessments can replace older trails; missing links do not prove that no assessment happened. Gateway attempt receipts, when captured, appear in each story’s recorded verdicts and are saved with its current assessment in Neon. They are not full Gateway traces: earlier attempts, overwritten assessments, full prompts, responses, and conversation threads are not stored here.</p>
+          {linkedStories === null ? <p className={styles.notice}>Linked assessments are unavailable right now.</p> : linkedStories.length === 0 ? <p className={styles.notice}>No current story trails name this run.</p> : <ul className={styles.sourceOutcomes}>{linkedStories.slice(0, 20).map((story) => <li key={story.id}><a className="research-text-link" href={`/stories/${story.id}#cascade-heading`}>{story.title}</a></li>)}</ul>}
+          {linkedStories && linkedStories.length > 20 ? <p className={styles.muted}>Showing the 20 most recently assessed linked stories.</p> : null}
+        </section> : null}
         <section className={styles.section} aria-labelledby="automation-scoring">
           <h2 className="section-heading" id="automation-scoring" tabIndex={-1}>Assessment and ranking rules</h2>
           <p className={styles.muted}>Current rubric: <code>{scoring.rubricVersion}</code>. Earlier receipts may reflect prior rules.</p>
