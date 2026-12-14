@@ -11,7 +11,7 @@ A multi-source index for following superintelligence research. The final Combine
 - [Final specification](specs/002-combined-superintelligence-homepage/spec.md) and [original shared specification](specs/001-superintelligence-homepage/spec.md)
 - [Contract and its changelog](CONTRACT.md#8-changelog), [project changelog](CHANGELOG.md), and [working agreement](WORKING_AGREEMENT.md)
 - [Agent log](AGENT_LOG.md), [test log and CI evidence](TEST_LOG.md), and [response to classmate testing](CLASSMATE_TESTING.md)
-- [Presentation slides](docs/presentation/Team7-Presentation.pdf)
+- [Midpoint check](docs/midpoint/midpoint-check.md) (bake-off comparison, submitted Dec 2) and [Presentation slides](docs/presentation/Team7-Presentation.pdf)
 
 The [submission index](SUBMISSION.md) maps each course requirement to its evidence. The site's build-comparison pages show early bake-off results from the two original builds; they are not final results.
 
