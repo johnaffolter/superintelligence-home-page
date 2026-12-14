@@ -10,6 +10,7 @@ made the change. The contract also keeps its own version history in
 
 | Date | Person | Change | Commit(s) |
 |------|--------|--------|-----------|
+| 2026-12-13 | Matt (with Claude Code) | Specs checked against the code and live site. Combined spec: added REQ-021 to REQ-023 and AT-16/AT-17, corrected the scoring factors, brief, presets, themes, source count and sign-up path, and replaced blanket "100%" claims with a success-criteria status table (SC-004 deferred; SC-C01 partly met, 7 of 8 benchmark picks). Shared spec: status Final, linked to that table. | `0614150` |
 | 2026-12-13 | Matt (with Claude Code) | Risks & Governance: updated every status in the shared risk register (spec 001) for the combined build, with evidence from the test log or a reason (10 In place, R6, R7 and R10 Deferred; R5's 20-story check Deferred), and rewrote the combined spec's Section 6 to record outcomes for R5, R3 and R8. | `d9d472e` |
 | 2026-12-13 | Matt (with Claude Code) | Corrected today's dates in the test log, submission page and changelog from Dec 14 (the server's UTC date) to Dec 13. | `06bba71` |
 | 2026-12-13 | Matt (with Claude Code) | Test log and submission page: CI evidence refreshed to Dec 13 with current test counts (Combined 189, Build A 24 unit and 42 acceptance, Build B 46 suites), links to the latest passing runs, and the successful production deployment of `main`. | `8b43b06` |
