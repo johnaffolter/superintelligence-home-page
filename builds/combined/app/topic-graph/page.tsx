@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { StreamedAnchorFocus } from "@/components/streamed-anchor-focus";
 import { BROWSE_TOPIC_GROUPS } from "@/lib/ontology";
@@ -6,6 +7,7 @@ import { GRAPH_METHODS, GRAPH_PRESETS, TOPIC_EDGES, TOPIC_GRAPH_ANCHOR, TOPIC_NO
 import { inspectTopicGraph, topicGraphReceipt } from "@/lib/topic-graph-algorithms";
 import { GraphResult, TopicNeighborhood } from "./graph-result";
 import { TopicUniverse } from "./topic-universe";
+import { TopicStories } from "./topic-stories";
 import styles from "./topic-graph.module.css";
 
 export const metadata: Metadata = {
@@ -49,6 +51,10 @@ export default async function TopicGraphPage({ searchParams }: { searchParams: P
       </section>
 
       <TopicNeighborhood state={state} />
+
+      <Suspense fallback={<section className={styles.storySection} aria-label="Loading research stories"><p>Loading research stories…</p></section>}>
+        <TopicStories state={state} label={TOPIC_NODES.find((node) => node.id === state.from)!.label} />
+      </Suspense>
 
       <section className={styles.analysis} aria-labelledby="graph-analysis-heading">
       <div className={styles.analysisHeading}>
