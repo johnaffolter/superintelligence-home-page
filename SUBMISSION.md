@@ -14,7 +14,7 @@ Due Sunday, December 13, 2026, at 11:59 p.m.
 | Working agreement | [Working agreement](WORKING_AGREEMENT.md) | Team responsibilities and process |
 | Agent log | [Agent log](AGENT_LOG.md) | Human entries and separately labeled transcript evidence |
 | Test log and CI evidence | [Test log](TEST_LOG.md) | Automated, manual, edge-case, usability and security-probing records |
-| Presentation slides | [Team 7 presentation](docs/presentation/Team7-Presentation.pptx) | Slide deck (.pptx, 12 slides) |
+| Presentation slides | [Team 7 presentation (PDF)](docs/presentation/Team7-Presentation.pdf) | [PowerPoint file](docs/presentation/Team7-Presentation.pptx) (download; GitHub can't preview .pptx). The PDF has the 9 presented slides; the .pptx also has 3 hidden backup slides |
 | Response to classmate testing | [Classmate testing response](CLASSMATE_TESTING.md) | Findings, testers, decisions, reasons and change locations |
 
 **Final build:** [Combined site](https://si-home-combined.vercel.app) · [Source and setup](builds/combined/README.md)
