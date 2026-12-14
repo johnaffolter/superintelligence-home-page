@@ -18,10 +18,3 @@ Due Sunday, December 13, 2026, at 11:59 p.m.
 | Response to classmate testing | [Classmate testing response](CLASSMATE_TESTING.md) | Findings, testers, decisions, reasons and change locations |
 
 **Final build:** [Combined site](https://si-home-combined.vercel.app) · [Source and setup](builds/combined/README.md)
-
-## Before submitting
-
-- Confirm the deployed revision and recheck the latest `main` CI runs, especially if another change is merged.
-- Check the class release thread for any additional tester reports and add responses if needed.
-- Review the open and deferred findings in [TEST_LOG.md](TEST_LOG.md) and [CLASSMATE_TESTING.md](CLASSMATE_TESTING.md); do not represent them as resolved without verification.
-- Each partner should review the submission and add any required agent-log entries in their own words.
