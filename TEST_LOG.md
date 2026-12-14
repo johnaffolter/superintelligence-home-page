@@ -42,8 +42,6 @@ actually ran its tests passed, and none of the builds' code has changed since th
   `builds/matt/` hasn't changed since.
 - **Build B CI:** [46 of 46 suites passed](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/49204108850) at `ce18f66`.
 
-Check the [latest runs on `main`](https://github.com/johnaffolter/superintelligence-home-page/actions?query=branch%3Amain) again before submission.
-
 Earlier, commit `529aef6` had [Build A CI](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/47991482583) and
 [Build B CI](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/47991482616) pass, the latter on a re-run (see C3).
 The classmate-testing fixes in [PR #32](https://github.com/johnaffolter/superintelligence-home-page/pull/32) were merged into `bakeoff/v0-john` and are present on `main`. Vercel's production deployment of `main` at `ce18f66` succeeded on Dec 13.
@@ -121,5 +119,4 @@ Run only against our own site, Dec 8.
 ---
 
 Drafted with Claude Code from the project's records (repository files, CI runs, Matt's testing
-notes and classmates' reports) and checks of the live site on Dec 8; to be reviewed and edited
-by Matt and John.
+notes and classmates' reports) and checks of the live site on Dec 8 and Dec 13.
