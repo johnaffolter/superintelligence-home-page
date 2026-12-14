@@ -21,7 +21,6 @@ Due Sunday, December 13, 2026, at 11:59 p.m.
 
 ## Before submitting
 
-- Record both partners' judgments for the 20-story relevance check (SC-004); the results are not yet in the test log.
 - Confirm the deployed revision and recheck the latest `main` CI runs, especially if another change is merged.
 - Check the class release thread for any additional tester reports and add responses if needed.
 - Review the open and deferred findings in [TEST_LOG.md](TEST_LOG.md) and [CLASSMATE_TESTING.md](CLASSMATE_TESTING.md); do not represent them as resolved without verification.
