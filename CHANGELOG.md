@@ -10,6 +10,7 @@ made the change. The contract also keeps its own version history in
 
 | Date | Person | Change | Commit(s) |
 |------|--------|--------|-----------|
+| 2026-12-14 | Matt (with Claude Code) | Added a PDF of the final slides (`docs/presentation/Team7-Presentation.pdf`) because GitHub can't preview .pptx; SUBMISSION.md and the README link the PDF, with the .pptx as a download. | `78aa8b7` |
 | 2026-12-14 | Matt (with Claude Code) | Submission: the presentation slides link now points to Matt's final deck (`docs/presentation/Team7-Presentation.pptx`, replacing the earlier version); removed the live presentation page link; fixed two links to a misspelled repo name. | `6126b93` |
 | 2026-12-14 | Matt (with Claude Code) | Test log: rechecked every Open item on the live site; 7 marked Fixed (by later changes) and 5 Deferred with reasons, so none remain Open. Corrected the commit cited for the "Latest indexed story" label in the classmate testing response. | `d20911c` |
 | 2026-12-13 | John / v0 | Response to classmate testing: every evidence label now has a plain-language description on the brief and story page, with a test that fails if a label ships without one; phone story cards keep the score row on one line. Slides added to `docs/presentation/`; `SUBMISSION.md` maps each submission requirement to its evidence. | [PR #32](https://github.com/johnaffolter/superintelligence-home-page/pull/32) |
