@@ -44,7 +44,7 @@ export default async function TopicGraphPage({ searchParams }: { searchParams: P
 
       <section className={styles.overview} aria-labelledby="universe-heading">
         <div className={styles.overviewIntro}>
-          <div><p className={styles.eyebrow}>The complete map</p><h2 id="universe-heading">A wider view of the ideas</h2><p>See every topic and relationship in the index. Select a point or browse the complete topic list to explore its connections.</p></div>
+          <div><p className={styles.eyebrow}>The complete map</p><h2 id="universe-heading">A wider view of the ideas</h2><p>See every topic and relationship in the index. Select a point or browse the complete topic list to explore its connections.</p><p>Topics are arranged by editorial family for readability. Distance and depth do not measure similarity; this is not a UMAP projection or a graph of resolved entities.</p></div>
           <div className={styles.mapCount}><strong>{TOPIC_NODES.length}</strong><span>topics</span><strong>{TOPIC_EDGES.length}</strong><span>connections</span></div>
         </div>
         <TopicUniverse nodes={TOPIC_NODES.map((node) => ({ ...node, href: `${topicGraphHref({ ...state, from: node.id })}#topic-map` }))} edges={TOPIC_EDGES} focus={state.from} />
