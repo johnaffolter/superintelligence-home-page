@@ -41,6 +41,8 @@ function RunReceipt({ run, open }: { run: AutomationRun; open: boolean }) {
       {assessment ? (
         <p className={styles.muted}>{assessment.attempted} attempted from the backlog · {assessment.rules} rules · {assessment.model} model · {assessment.abstained} abstained · {assessment.failed} failed · {assessment.changedBeforeWrite} no longer pending or input changed{assessment.fixture ? ` · ${assessment.fixture} fixture` : ""}.</p>
       ) : <p className={styles.muted}>{run.status === "legacy" || run.finishedAt ? "Assessment breakdown was not captured in this receipt." : "No assessment breakdown has been recorded for this run."}</p>}
+      <p className={styles.muted}>Recorded phase: {run.phase ?? "not captured"}{run.finishedAt ? ` · Elapsed ${Math.max(0, Math.round((Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000)).toLocaleString("en-US")} seconds` : ""}.</p>
+      <a className="research-text-link" href={`/automation?run=${run.id}#run-evidence`}>View linked story assessments</a>
       <details open={open}>
         <summary>{`Source outcomes for run ${run.id}`}</summary>
         <SourceOutcomes sources={run.sources} />

@@ -39,14 +39,14 @@ export function FeedToolbar({ query }: { query: FeedQuery }) {
         ))}
         <span className="feed-quick-hint">Choosing a strategy replaces your current filters.</span>
       </nav>
+      <details className="advanced-filters-disclosure" open={!hasCustomState}>
+        <summary id="research-controls" className="research-anchor">Search, sort and filter{hasCustomState ? " · View has active choices" : ""}</summary>
       <form key={currentHref} method="get" action="/#results" className="toolbar-search-zone" aria-label="Search, sort and filter stories">
         <div className="primary-controls-grid">
           <label className="control-field search-field">
             <span className="field-caption">Search research</span>
             <input
               type="search"
-              id="research-controls"
-              className="research-anchor"
               name="q"
               defaultValue={query.q}
               placeholder="Title, author, or research topic"
@@ -132,6 +132,7 @@ export function FeedToolbar({ query }: { query: FeedQuery }) {
           </div>
         </details>
       </form>
+      </details>
 
       <div className="toolbar-top-bar">
         <details className="advanced-filters-disclosure">
