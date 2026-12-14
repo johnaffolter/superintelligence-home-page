@@ -4,7 +4,10 @@
 
 **Created**: 2026-11-06
 
-**Status**: Draft (shared bake-off spec; both partners build against it)
+**Status**: Final (the shared requirements for both builds; the final combined build meets them as described in
+[the combined spec](../002-combined-superintelligence-homepage/spec.md))
+
+**Last updated**: 2026-12-13 (risk statuses and success-criteria status for the final build)
 
 **Spec version**: 1.4 (changes are listed in [`CHANGELOG.md`](../../CHANGELOG.md))
 
@@ -273,6 +276,10 @@ separately (for example "frontier model" and "frontier models").
 - **SC-008**: Every requirement above has at least one passing acceptance test in each
   partner's build.
 
+**Status for the final build (Dec 13, 2026):** see the success criteria table in
+[the combined spec, Section 5](../002-combined-superintelligence-homepage/spec.md#5-success-criteria).
+SC-004 (the 20-story check by both partners) was not completed and is deferred (risk R5).
+
 ## Risks & Governance
 
 Areas follow the course's risk map: Data, People, Decisions, Code, Agents, Security and Failure.
@@ -323,7 +330,9 @@ as F9 or S1 refer to [the test log](../../TEST_LOG.md).
 - General AI news that isn't about superintelligence (product launches, everyday AI apps, AI in
   specific industries)
 - Notes on stories, reading lists, a weekly brief, user-suggested sources, email digests and
-  AI-written summaries (possible later additions, not required for the bake-off)
+  AI-written summaries (possible later additions, not required for the bake-off; the combined
+  build later added some, such as the brief, listed in
+  [the combined spec](../002-combined-superintelligence-homepage/spec.md#3-combined-synthesis-requirements-req-c01req-c10))
 - Social media scraping, including Twitter/X
 - Hosting full article text
 - Real-time chat or comments
