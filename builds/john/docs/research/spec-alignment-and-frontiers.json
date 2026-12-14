@@ -30,7 +30,7 @@
     "matches_fetched_origin_main": false,
     "superseded_by": {
       "version": "1.4",
-      "sha256": "897fdcf9b07e71ee77370269cbf4ecdefbc81dd65a24560fecfda0e07b73199d",
+      "sha256": "c50a97d04e17e5d42131a5bf5029ad8c1c4aacbd9484accaf6ea4aa2d0f788ed",
       "requirement_ids": [
         "REQ-001",
         "REQ-002",
@@ -56,7 +56,7 @@
         "REQ-022",
         "REQ-023"
       ],
-      "note": "Spec 1.4 added REQ-021..REQ-023 after this audit; the findings above refer to the 20-REQ version pinned in sha256."
+      "note": "Spec 1.4 added REQ-021..REQ-023 after this audit; the findings above refer to the 20-REQ version pinned in sha256. The Dec 13, 2026 update to the shared spec changed only its status, risk statuses and success-criteria notes; requirements REQ-001 to REQ-023 are unchanged."
     }
   },
   "scope_policy": {
