@@ -263,6 +263,11 @@ html[data-theme="light"] {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   --paper-brass: #9a7020;
+  --graph-canvas: #101e27;
+  --graph-ink: #e6f5f2;
+  --graph-hierarchy: #87b8b8;
+  --graph-editorial: #c2aa79;
+  --graph-focus: #f4d99b;
   --bg: var(--aui-panel, var(--si-bg, #f6f5f1));
   --surface: var(--aui-card, var(--si-surface, #fcfbf9));
   --surface-elevated: var(--aui-card-elevated, var(--si-surface-elevated, #ffffff));
