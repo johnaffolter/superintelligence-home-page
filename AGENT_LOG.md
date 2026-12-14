@@ -62,9 +62,9 @@ Decided to keep a basic auth and it does not have enough application allowance o
 **What the agent got wrong:** There has been a lot of confusion about what sources to use and
 they keep changing.
 
-**How I caught it:**
+**How I caught it:** I paid attention to what the sources in my feed were and noticed that it seemed to vary over time more than I thought it would.
 
-**What I did about it:**
+**What I did about it:** I asked Claude to identify a core list of sources that we would use (e.g. OpenAI and Anthropic's research blogs) and asked it to keep that list of sources consistent going forward.
 
 **Related:** Build A source changes in commits `0f1ef7e` (arXiv narrowed), `6a084f7` (Google News
 searches), `8ba6b97` (history fill), `36081a7` (Anthropic, Meta, xAI, Microsoft AI,
