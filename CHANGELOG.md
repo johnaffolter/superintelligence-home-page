@@ -10,6 +10,7 @@ made the change. The contract also keeps its own version history in
 
 | Date | Person | Change | Commit(s) |
 |------|--------|--------|-----------|
+| 2026-12-13 | Matt (with Claude Code) | Fixed Build B CI, which failed after the shared spec's Dec 13 update: its research-foundations test pins the spec file's fingerprint, so the pinned value was updated (requirements unchanged). | `3a7db7f` |
 | 2026-12-13 | Matt (with Claude Code) | Removed internal to-do notes from the submission documents (the classmate-testing checklist, "check again before submitting" lines and the test log's "to be reviewed" note); the classmate response now says the fixes are deployed and weren't retested. | `cc2d3f2` |
 | 2026-12-13 | Matt (with Claude Code) | Removed the internal "Before submitting" checklist from SUBMISSION.md. | `2aa2c87` |
 | 2026-12-13 | Matt (with Claude Code) | README: links the passing CI runs for all three builds, calls the submission page a submission index (not "outstanding checks"), marks Builds A and B as kept for history, and explains that the bake-off comparison pages are not final results. | `15f07d0` |
