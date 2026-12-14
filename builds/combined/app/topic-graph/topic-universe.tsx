@@ -215,13 +215,25 @@ export function TopicUniverse({ nodes, edges, focus, layout, emphasis }: { nodes
     };
     renderer.domElement.addEventListener("pointerdown", pointerDown);
     renderer.domElement.addEventListener("pointerup", pointerUp);
+    let fittedDistance = 0;
     const resize = () => {
       const width = host.clientWidth, height = host.clientHeight;
       if (!width || !height) return;
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
-      camera.position.z = width < 600 ? 32 : 24;
+      const vertical = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const points = [...positions.values()];
+      const extentX = Math.max(1, ...points.map((point) => Math.abs(point.x))) + 2.5;
+      const extentY = Math.max(1, ...points.map((point) => Math.abs(point.y))) + 1;
+      const depth = Math.max(0, ...points.map((point) => Math.abs(point.z)));
+      const nextFit = Math.max(extentY / vertical, extentX / (vertical * camera.aspect)) + depth + 1;
+      const zoomRatio = fittedDistance ? camera.position.length() / fittedDistance : 1;
+      fittedDistance = nextFit;
+      controls.minDistance = nextFit * .6;
+      controls.maxDistance = nextFit * 1.8;
+      camera.position.setLength(THREE.MathUtils.clamp(nextFit * zoomRatio, controls.minDistance, controls.maxDistance));
       camera.updateProjectionMatrix();
+      controls.update();
       render();
     };
     const observer = new ResizeObserver(resize);

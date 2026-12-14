@@ -7,6 +7,7 @@ import { GRAPH_METHODS, GRAPH_PRESETS, GRAPH_VIEW_PRESETS, TOPIC_EDGES, TOPIC_GR
 import { inspectTopicGraph, topicGraphReceipt } from "@/lib/topic-graph-algorithms";
 import { GraphResult, TopicNeighborhood } from "./graph-result";
 import { TopicUniverse } from "./topic-universe";
+import { ConversationMap } from "./conversation-map";
 import { TopicStories } from "./topic-stories";
 import styles from "./topic-graph.module.css";
 
@@ -33,6 +34,7 @@ export default async function TopicGraphPage({ searchParams }: { searchParams: P
       </header>
 
       <nav aria-label="On this page" className={styles.pageNav}>
+        <a href="#conversation-map-heading">Your material</a>
         <a href="#universe-heading">Full map</a>
         <a href="#topic-map">Connections</a>
         <a href="#topic-stories">Stories</a>
@@ -84,6 +86,8 @@ export default async function TopicGraphPage({ searchParams }: { searchParams: P
           </div>
         </details>
       </section>
+
+      <ConversationMap />
 
       <TopicNeighborhood state={state} />
 
