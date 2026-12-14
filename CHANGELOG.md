@@ -10,6 +10,7 @@ made the change. The contract also keeps its own version history in
 
 | Date | Person | Change | Commit(s) |
 |------|--------|--------|-----------|
+| 2026-12-13 | Matt (with Claude Code) | Added the Dec 2 midpoint check (`docs/midpoint/midpoint-check.md`, unchanged from John's submission) and linked it from SUBMISSION.md and the README, noting that the remaining scoring steps were not completed. | `fdde5c5` |
 | 2026-12-13 | Matt (with Claude Code) | Fixed Build B CI, which failed after the shared spec's Dec 13 update: its research-foundations test pins the spec file's fingerprint, so the pinned value was updated (requirements unchanged). | `3a7db7f` |
 | 2026-12-13 | Matt (with Claude Code) | Removed internal to-do notes from the submission documents (the classmate-testing checklist, "check again before submitting" lines and the test log's "to be reviewed" note); the classmate response now says the fixes are deployed and weren't retested. | `cc2d3f2` |
 | 2026-12-13 | Matt (with Claude Code) | Removed the internal "Before submitting" checklist from SUBMISSION.md. | `2aa2c87` |
