@@ -10,6 +10,7 @@ made the change. The contract also keeps its own version history in
 
 | Date | Person | Change | Commit(s) |
 |------|--------|--------|-----------|
+| 2026-12-13 | Matt (with Claude Code) | Corrected today's dates in the test log, submission page and changelog from Dec 14 (the server's UTC date) to Dec 13. | `06bba71` |
 | 2026-12-13 | Matt (with Claude Code) | Test log and submission page: CI evidence refreshed to Dec 13 with current test counts (Combined 189, Build A 24 unit and 42 acceptance, Build B 46 suites), links to the latest passing runs, and the successful production deployment of `main`. | `8b43b06` |
 | 2026-12-13 | Matt (with Claude Code) | Added a PDF of the final slides (`docs/presentation/Team7-Presentation.pdf`) because GitHub can't preview .pptx; SUBMISSION.md and the README link the PDF, with the .pptx as a download. | `78aa8b7` |
 | 2026-12-13 | Matt (with Claude Code) | Submission: the presentation slides link now points to Matt's final deck (`docs/presentation/Team7-Presentation.pptx`, replacing the earlier version); removed the live presentation page link; fixed two links to a misspelled repo name. | `6126b93` |
