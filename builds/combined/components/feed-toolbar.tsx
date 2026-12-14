@@ -27,9 +27,18 @@ export function FeedToolbar({ query }: { query: FeedQuery }) {
   return (
     <section className="workspace-toolbar" aria-label="Feed filters and presets">
       <div className="feed-choice-intro">
-        <div><strong>Make this index yours</strong><p>Choose a topic and sort, or start with a reading strategy.</p></div>
-        <Link href="/saved" className="research-text-link">My reading list <span aria-hidden="true">→</span></Link>
+        <div><strong>Find what matters to you</strong><p>Search and filter the index, or start with a reading strategy.</p></div>
+        <Link href="/saved" className="research-text-link">My saved stories <span aria-hidden="true">→</span></Link>
       </div>
+      <nav className="feed-quick-choices" aria-label="Start with a reading strategy">
+        <span>Start with</span>
+        {FEED_PRESETS.filter(({ id }) => ["all-si", "best-stories", "empirical-papers"].includes(id)).map((preset) => (
+          <a key={preset.id} href={`${serializeFeedQuery({ preset: preset.id })}#results`} aria-current={((presetSelection?.preset.id === preset.id && !presetSelection.modified) || (!hasCustomState && preset.id === "all-si")) ? "true" : undefined}>
+            {preset.label}
+          </a>
+        ))}
+        <span className="feed-quick-hint">Choosing a strategy replaces your current filters.</span>
+      </nav>
       <form key={currentHref} method="get" action="/#results" className="toolbar-search-zone" aria-label="Search, sort and filter stories">
         <div className="primary-controls-grid">
           <label className="control-field search-field">

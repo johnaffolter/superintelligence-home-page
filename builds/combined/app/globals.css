@@ -5460,6 +5460,11 @@ html.bg-background { background: var(--bg); }
 .feed-choice-intro strong { font-size: 0.9375rem; }
 .feed-choice-intro p { margin: 0.15rem 0 0; color: var(--text-secondary); font-size: 0.875rem; line-height: 1.45; }
 .feed-choice-intro > a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.feed-quick-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.65rem 1rem 0; font-size: 0.875rem; }
+.feed-quick-choices > span:first-child { color: var(--text-secondary); font-weight: 600; }
+.feed-quick-choices > a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.45rem 0.7rem; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); text-decoration: none; }
+.feed-quick-choices > a:hover, .feed-quick-choices > a[aria-current="true"] { background: var(--landmark-bg); border-color: var(--landmark-border); color: var(--landmark-fg); }
+.feed-quick-hint { flex-basis: 100%; color: var(--text-secondary); line-height: 1.45; }
 .research-feed .toolbar-search-zone { padding-block: 0.6rem 0; }
 .research-feed .primary-controls-grid { gap: 0.6rem; }
 .research-feed .control-field { font-size: 0.875rem; font-weight: 600; }
