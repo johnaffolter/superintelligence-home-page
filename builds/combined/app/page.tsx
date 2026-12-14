@@ -7,7 +7,7 @@ import { ResearchMethods } from "@/components/research-methods";
 import { FeedScoreExamples } from "@/components/score-explanation";
 import { StoryCard } from "@/components/story-card";
 import { StreamedAnchorFocus } from "@/components/streamed-anchor-focus";
-import { FEED_TOPICS_ANCHOR, feedStoryAnchor } from "@/lib/feed-return";
+import { FEED_RESUME_ANCHOR, FEED_TOPICS_ANCHOR, feedStoryAnchor, resolveFeedResume } from "@/lib/feed-return";
 import { getCurrentUser } from "@/lib/auth";
 import { PublicFeedBusyError } from "@/lib/db";
 import { getBrowseTopic, normalizeTopicFilter } from "@/lib/ontology";
@@ -37,7 +37,7 @@ export default async function HomePage({
   if (!feed) {
     return (
       <section id="results" tabIndex={-1} className="empty-state" aria-labelledby="feed-busy-heading">
-        <StreamedAnchorFocus targets={["results"]} fallback={storyReturnFallback} />
+        <StreamedAnchorFocus targets={["results"]} fallback={storyReturnFallback} alias={resolveFeedResume(rawParams.resume, []) ? { from: FEED_RESUME_ANCHOR, to: "results" } : undefined} />
         <h1 id="feed-busy-heading">The research feed is busy</h1>
         <p>Your filters are still in the link. Try again in a moment.</p>
         <a href={returnTo} className="btn-secondary">Retry research feed</a>
@@ -45,6 +45,8 @@ export default async function HomePage({
     );
   }
   const { stories, hasMore, totalMatching, topicCounts, topicActivity, topicActivityWindow } = feed;
+  const resume = resolveFeedResume(rawParams.resume, stories.map(({ id }) => id));
+  const legacyReturn = resume ? { from: FEED_RESUME_ANCHOR, to: resume.storyId ? feedStoryAnchor(resume.storyId) : "results" } : undefined;
   const activeTopicLabel = activeTopic?.label;
   const primaryTitle = activeTopicLabel ?? "Research index";
 
@@ -52,7 +54,7 @@ export default async function HomePage({
     <div className="research-feed">
       <ResearchFrontDoor title={primaryTitle} description={activeTopic?.description} topic={activeTopic?.id} filtered={returnTo !== "/"} totalMatching={totalMatching} />
 
-      <StreamedAnchorFocus targets={["research-controls", FEED_TOPICS_ANCHOR, "results", "research-paths", ...stories.map(({ id }) => feedStoryAnchor(id))]} fallback={storyReturnFallback} />
+      <StreamedAnchorFocus targets={["research-controls", FEED_TOPICS_ANCHOR, "results", "research-paths", ...stories.map(({ id }) => feedStoryAnchor(id))]} fallback={storyReturnFallback} alias={legacyReturn} />
       <FeedToolbar query={query} />
 
       <div className="feed-workspace">

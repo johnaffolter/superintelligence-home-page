@@ -106,6 +106,19 @@ export async function readBoundedFields(request: Request, maxBytes: number): Pro
   }
 }
 
+export async function readReviewPayload(request: Request, allowed: readonly string[]): Promise<{ ok: true; values: Record<string, unknown> } | PayloadError> {
+  const fields = await readBoundedFields(request, 8_192);
+  if (!fields.ok) return fields;
+  const names = [...fields.names];
+  if (names.some((name) => !allowed.includes(name))) {
+    return { ok: false, status: 400, message: "Unexpected field." };
+  }
+  if (names.some((name) => fields.getAll(name).length !== 1)) {
+    return { ok: false, status: 400, message: "Duplicate fields are not allowed." };
+  }
+  return { ok: true, values: Object.fromEntries(names.map((name) => [name, fields.getAll(name)[0]])) };
+}
+
 export async function readAuthPayload(request: Request): Promise<{ ok: true; get: (name: string) => string } | PayloadError> {
   const fields = await readBoundedFields(request, AUTH_BODY_MAX_BYTES);
   if (!fields.ok) return fields;
