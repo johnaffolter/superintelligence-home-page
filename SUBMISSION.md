@@ -8,13 +8,13 @@ Due Sunday, December 13, 2026, at 11:59 p.m.
 
 | Requirement | Submission | Evidence or context |
 | --- | --- | --- |
-| Repository and passing CI on `main` | [Repository](https://github.com/johnaffolter/superintelligence-homepage) | On December 13, `main` was at `c6af1f8`; [Combined CI](https://github.com/johnaffolter/superintelligence-homepage/actions/runs/49165415649), [Build A CI](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/49165415666), and [Build B CI](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/49165415656) passed. Check the [latest runs](https://github.com/johnaffolter/superintelligence-home-page/actions?query=branch%3Amain) again before submitting. |
+| Repository and passing CI on `main` | [Repository](https://github.com/johnaffolter/superintelligence-home-page) | On December 13, `main` was at `c6af1f8`; [Combined CI](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/49165415649), [Build A CI](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/49165415666), and [Build B CI](https://github.com/johnaffolter/superintelligence-home-page/actions/runs/49165415656) passed. Check the [latest runs](https://github.com/johnaffolter/superintelligence-home-page/actions?query=branch%3Amain) again before submitting. |
 | Final specification | [Combined spec](specs/002-combined-superintelligence-homepage/spec.md) | [Original shared spec](specs/001-superintelligence-homepage/spec.md) |
 | Contract and full changelog | [Contract](CONTRACT.md), including its [version history](CONTRACT.md#8-changelog) | [Project changelog](CHANGELOG.md) |
 | Working agreement | [Working agreement](WORKING_AGREEMENT.md) | Team responsibilities and process |
 | Agent log | [Agent log](AGENT_LOG.md) | Human entries and separately labeled transcript evidence |
 | Test log and CI evidence | [Test log](TEST_LOG.md) | Automated, manual, edge-case, usability and security-probing records |
-| Presentation slides | [Team 7 presentation](docs/presentation/Team7-Presentation.pptx) | [Live presentation](https://si-home-combined.vercel.app/presentation) |
+| Presentation slides | [Team 7 presentation](docs/presentation/Team7-Presentation.pptx) | Slide deck (.pptx, 12 slides) |
 | Response to classmate testing | [Classmate testing response](CLASSMATE_TESTING.md) | Findings, testers, decisions, reasons and change locations |
 
 **Final build:** [Combined site](https://si-home-combined.vercel.app) · [Source and setup](builds/combined/README.md)
